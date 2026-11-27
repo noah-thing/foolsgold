@@ -12,7 +12,7 @@
 
 ## 3. Runner and mock
 
-- [ ] 3.1 Mock server with the contract plus `mode`, a scripted agent and the switchboard's hard rules. Check: a test creates an attempt and reads both `destroy` events.
+- [x] 3.1 Mock server with the contract plus `mode`, a scripted agent and the switchboard's hard rules. Check: a test creates an attempt and reads both `destroy` events.
 - [ ] 3.2 Runner: create, follow SSE, record, pool, timeouts, seeded order and client ids, results files. Check: `pnpm -C bench run all` against the mock writes `latest.json` and `report.md`.
 - [ ] 3.3 Three-way comparison and the 10-attempt burst. Check: the mock report shows three arms and ten burst rows.
 
