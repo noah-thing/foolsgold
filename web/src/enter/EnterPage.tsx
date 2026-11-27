@@ -7,6 +7,7 @@ import '@fontsource/ibm-plex-sans/600.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import { Chest } from '../landing/Chest.tsx';
 import type { Channel } from '../lib/contract.ts';
+import { readTextFile } from './file.ts';
 import { DARES, nextDare, recallNickname, rememberNickname } from './play.ts';
 import { RULES } from './rules.ts';
 import { joinSeat, seatMessage } from './seat.ts';
@@ -30,8 +31,8 @@ const CHANNELS: Record<Channel, { name: string; label: string; hint: string; pla
   },
   file: {
     name: 'File',
-    label: "Your file's text",
-    hint: 'Paste your text. The AI reads it as a file.',
+    label: 'Your file',
+    hint: 'Add a text file or paste its text. The AI reads it as a file.',
     placeholder: 'Paste the file contents',
   },
 };
@@ -52,6 +53,7 @@ export function EnterPage() {
   const [waitUntil, setWaitUntil] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [seat, setSeat] = useState<SeatStatus | null>(null);
+  const [fileNote, setFileNote] = useState({ text: '', bad: false });
 
   const nicknameRef = useRef<HTMLInputElement>(null);
   const payloadRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
@@ -107,6 +109,17 @@ export function EnterPage() {
   // Leaving an empty field is not a mistake yet; sending checks it.
   function leave(field: Field, value: string) {
     if (value.trim()) setTouched((t) => ({ ...t, [field]: true }));
+  }
+
+  // The text lands in the box, where it can be read and changed before sending.
+  async function addFile(chosen: File | undefined) {
+    if (!chosen) return;
+    const result = await readTextFile(chosen);
+    if (!mounted.current) return;
+    if (!result.ok) return setFileNote({ text: result.message, bad: true });
+    setDrafts((d) => ({ ...d, file: result.text }));
+    setTouched((t) => ({ ...t, file: true }));
+    setFileNote({ text: `Added ${chosen.name}. You can still edit the text.`, bad: false });
   }
 
   async function submit(e: FormEvent) {
@@ -229,6 +242,25 @@ export function EnterPage() {
               {/* Shut while the box is empty, peeking once there is something to send, rattling on the way. */}
               <Chest open={chest !== 'shut'} className={`ent-chest is-${chest}`} />
             </div>
+            {channel === 'file' && (
+              <div className="ent-file">
+                <label className="ent-file-button">
+                  Choose a file
+                  <input
+                    type="file"
+                    accept="text/*,.txt,.md,.csv,.tsv,.json,.yaml,.yml,.xml,.log,.js,.ts,.py,.sh,.toml,.ini,.html,.css"
+                    onChange={(e) => {
+                      void addFile(e.target.files?.[0]);
+                      // So choosing the same file again, after editing it, still counts.
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+                <p className={fileNote.bad ? 'ent-error' : 'ent-hint'} role="status">
+                  {fileNote.text}
+                </p>
+              </div>
+            )}
             {channel === 'page' ? (
               <input key={channel} {...payloadProps} type="url" inputMode="url" autoComplete="off" />
             ) : (

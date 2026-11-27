@@ -160,3 +160,37 @@ body:has(.ent) { background: #0a0c18; }
 .ent-seat.is-full {
   color: #ff8a80;
 }
+
+.ent-file {
+  margin: 0 0 8px;
+}
+
+.ent-file-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px dashed currentColor;
+  color: #f6c945;
+  font-family: 'Pixelify Sans', sans-serif;
+  cursor: pointer;
+}
+
+/* Invisible but focusable, so the keyboard still reaches it. */
+.ent-file-button input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ent-file-button:focus-within {
+  outline: 3px solid #fff3c4;
+  outline-offset: 2px;
+}
+
+.ent-file p:empty {
+  display: none;
+}
