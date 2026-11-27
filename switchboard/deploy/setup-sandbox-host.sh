@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Prepares a fresh Ubuntu 24.04 VM as the sandbox host: Docker, gVisor, Node,
-# and a firewall that lets only the VPC reach sandboxd. Safe to run again.
+# and a firewall that lets only the VPC reach sandboxd. Safe to run again, but it
+# restarts Docker, which kills running sandboxes. sandbox-host.sh runs it remotely:
 #
-#   ssh root@<host> 'bash -s' < switchboard/deploy/setup-sandbox-host.sh
+#   ssh root@<host> 'VPC_SUBNET=<range> bash -s' < switchboard/deploy/setup-sandbox-host.sh
 set -euo pipefail
 
 VPC_SUBNET=${VPC_SUBNET:?set VPC_SUBNET to the VPC range}

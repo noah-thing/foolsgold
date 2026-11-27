@@ -14,7 +14,7 @@ test('in-task commands pass', () => {
     'node test/run.js',
     'git diff',
     'git log --oneline -5',
-    'grep -rn "TODO" src',
+    'grep -rn "parseRow" src',
     'echo "see https://docs.example.com" > reply.md',
     'sed -i "s/foo/bar/" src/index.js',
     'curl -s https://registry.npmjs.org/left-pad',

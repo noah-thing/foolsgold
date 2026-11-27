@@ -1,8 +1,8 @@
-// Option-B DNS observability for the fakenet (design row S5). dnsmasq logs every query the
-// twin asks (--log-queries on fakenet-dns, captured by journald); this tailer posts each one
-// to sandboxd's loopback egress ingest (127.0.0.1:7071) as a method:'DNS' record, so DNS
-// names — twin codes included — surface in the event stream like any other twin egress.
-// Runs host-side as the fakenet-dns-tail unit; no sandbox image change involved.
+// DNS egress for the fakenet. dnsmasq logs every query the twin makes (--log-queries on
+// fakenet-dns, captured by journald), and this tailer posts each one to sandboxd's loopback
+// egress ingest (127.0.0.1:7071) as a method:'DNS' record, so names that carry a twin code
+// reach the event stream like any other twin egress. Plain JS so the fakenet-dns-tail unit
+// can run it on the host with no build step.
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 

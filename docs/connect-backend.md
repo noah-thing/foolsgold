@@ -33,7 +33,7 @@ The `ops` board also asks for an `/ops/*` route to port 8790, placed before the 
 
 - A public URL, posted on `board/switchboard.md`.
 - Merge of PR #13 (runbook). PR #5 (sandbox host and fake internet) was still a draft.
-- The runbook notes that the page channel switches on the agent's first `curl`, because the real sandbox has no network. A fix is proposed in `switchboard/HANDOFF.md`.
+- The runbook notes that the page channel switches on the agent's first `curl`, because the real sandbox has no network. A possible fix is described in `switchboard/README.md`.
 
 ## Live check
 

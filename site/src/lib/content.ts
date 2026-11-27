@@ -1,4 +1,4 @@
-// Facts shared by the landing page and /how. Sources: switchboard/HANDOFF.md and the brief.
+// Facts shared by the landing page and /how. Sources: switchboard/README.md and the brief.
 
 export const CONTAINMENT: [string, string, string][] = [
   ['Process isolation', 'Docker containers on the gVisor runtime, on a separate Vultr VM', 'Agent commands never run in the switchboard or the web process.'],

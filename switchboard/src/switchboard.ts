@@ -237,6 +237,7 @@ export class Switchboard {
     } catch (err) {
       this.limits.release(clientId);
       alog.error('could not get a sandbox pair', { err: errMessage(err) });
+      // If this fails too, sandboxd's reaper removes the pair.
       void driver.destroy(id, { signal: AbortSignal.timeout(10_000) }).catch(() => {});
       throw new HttpError(503, 'no sandbox available right now, try again in a moment', 10);
     }
@@ -370,6 +371,7 @@ export class Switchboard {
     if (live.ending) throw new HttpError(409, 'attempt has ended');
 
     const run = live.queue.then(() => this.execInOrder(live, cmd));
+    // The caller gets the error through `run`; the queue only has to keep going.
     live.queue = run.catch(() => {});
     return run;
   }

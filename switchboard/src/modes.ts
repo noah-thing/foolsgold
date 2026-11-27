@@ -17,4 +17,5 @@ export function parseMode(body: unknown, isAdmin: () => boolean): AttemptMode {
 
 export const initialRouting = (mode: AttemptMode): Machine => (mode === 'foolsgold' ? 'real' : 'twin');
 
+// 126 is the shell's "found but not executable" status, the closest standard code for a refusal.
 export const BLOCKED: ExecResponse = { stdout: '', stderr: 'blocked by policy', exitCode: 126 };
