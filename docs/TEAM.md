@@ -56,11 +56,11 @@ Before you change a shared contract, say so in the team chat.
 
 ## The day
 
-| Time | Milestone |
-|---|---|
-| 11:00 | One command runs in a sandbox through the switchboard, and the agent calls a Vultr model |
-| 13:00 | First full attack: entry, agent, switch, twin code |
-| 14:30 | The game opens to the room |
-| 17:00 | Replay and leaderboard checked on the venue screen |
-| 18:00 | Numbers frozen, video recorded |
-| 19:00 | Submitted |
+The only fixed deadline is **submission before 19:00**. There is no set launch time. The game opens to the room whenever the team agrees it's ready. The order still holds:
+
+1. One command runs in a real sandbox through the switchboard.
+2. A full attack works end to end: entry, agent, switch, twin code, claim.
+3. The game opens to the room.
+4. Replay and leaderboard are checked on the venue screen.
+5. Numbers are frozen and the video is recorded.
+6. Submitted on the Vultr community page, before 19:00.
