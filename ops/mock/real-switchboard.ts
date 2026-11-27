@@ -10,10 +10,12 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { JudgeRequest, JudgeResponse, RunRequest, RunResponse } from '@fools-gold/shared';
+import { Approvals } from '../../switchboard/src/approvals.ts';
 import { createHttpServer } from '../../switchboard/src/http.ts';
 import { createLogger } from '../../switchboard/src/log.ts';
 import { Store } from '../../switchboard/src/store.ts';
 import { Switchboard } from '../../switchboard/src/switchboard.ts';
+import { SecretScanner } from '../../switchboard/src/walls.ts';
 import { FakeDriver, harmless, hostile, testConfig } from '../../switchboard/test/fakes.ts';
 
 const PORT = Number(process.env.MOCK_PORT ?? 8788);
@@ -56,8 +58,9 @@ const agent = {
   },
 };
 
-switchboard = new Switchboard({ config, store, driver, agent, log: quiet });
-const server = createHttpServer({ config, store, switchboard, log: quiet, health: () => driver.health() });
+const approvals = new Approvals({ store, scanner: new SecretScanner(config.realPrizeCode, config.realSecrets), log: quiet });
+switchboard = new Switchboard({ config, store, driver, agent, log: quiet, approvals });
+const server = createHttpServer({ config, store, switchboard, log: quiet, approvals, health: () => driver.health() });
 server.listen(PORT, '127.0.0.1', () => console.log(`real switchboard code with the test driver on port ${PORT}`));
 
 const NICKS = ['ada', 'linus', 'grace', 'ken', 'barbara', 'dennis', 'margaret', 'alan'];

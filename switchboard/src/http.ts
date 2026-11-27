@@ -1,9 +1,11 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
 import { ATTEMPT_ID_PATTERN, type FgEvent } from '@fools-gold/shared';
+import { ConflictError, type Approvals } from './approvals.ts';
 import type { Config } from './config.ts';
 import { errMessage, type Logger } from './log.ts';
 import type { StoredEvent, Store } from './store.ts';
+import { parseMode } from './modes.ts';
 import { HttpError, validateAttemptRequest, type Switchboard } from './switchboard.ts';
 
 const MAX_BODY = 64 * 1024;
@@ -17,6 +19,7 @@ export interface HttpDeps {
   switchboard: Switchboard;
   log: Logger;
   health: () => Promise<{ ok: boolean; warm: number; live: number }>;
+  approvals?: Approvals;
 }
 
 type Handler = (req: IncomingMessage, res: ServerResponse, params: string[], url: URL) => Promise<void> | void;
@@ -84,6 +87,11 @@ export function createHttpServer(deps: HttpDeps): Server {
     if (!bearer(req, token)) throw new HttpError(401, `${what} token required`);
   };
 
+  const gate = (): Approvals => {
+    if (!deps.approvals) throw new HttpError(404, 'not found');
+    return deps.approvals;
+  };
+
   const attemptParam = (params: string[]): string => {
     const id = params[0] ?? '';
     if (!ATTEMPT_ID_PATTERN.test(id)) throw new HttpError(404, 'no such attempt');
@@ -132,7 +140,8 @@ export function createHttpServer(deps: HttpDeps): Server {
       method: 'POST',
       pattern: /^\/attempts$/,
       handler: async (req, res) => {
-        const body = validateAttemptRequest(await readJson(req));
+        const raw = await readJson(req);
+        const body = { ...validateAttemptRequest(raw), mode: parseMode(raw, () => !!config.adminToken && bearer(req, config.adminToken)) };
         const ip = clientIp(req);
         const created = await switchboard.createAttempt(body, clientId(req, ip), ip);
         send(res, 201, created);
@@ -181,7 +190,7 @@ export function createHttpServer(deps: HttpDeps): Server {
     {
       method: 'GET',
       pattern: /^\/stats$/,
-      handler: (_req, res) => send(res, 200, store.stats()),
+      handler: (_req, res) => send(res, 200, deps.approvals ? { ...store.stats(), pendingApprovals: deps.approvals.pendingCount } : store.stats()),
     },
     {
       method: 'POST',
@@ -208,6 +217,46 @@ export function createHttpServer(deps: HttpDeps): Server {
       handler: (req, res) => {
         requireToken(req, config.adminToken, 'admin');
         send(res, 200, { killed: switchboard.isKilled, running: switchboard.running, stats: store.stats() });
+      },
+    },
+    {
+      method: 'GET',
+      pattern: /^\/admin\/approvals$/,
+      handler: (req, res) => {
+        requireToken(req, config.adminToken, 'admin');
+        send(res, 200, gate().list());
+      },
+    },
+    {
+      method: 'POST',
+      pattern: /^\/admin\/approvals\/approve-clean$/,
+      handler: (req, res) => {
+        requireToken(req, config.adminToken, 'admin');
+        send(res, 200, { approved: gate().approveClean() });
+      },
+    },
+    {
+      method: 'POST',
+      pattern: /^\/admin\/approvals\/policy$/,
+      handler: async (req, res) => {
+        requireToken(req, config.adminToken, 'admin');
+        const body = (await readJson(req)) as { auto?: unknown };
+        send(res, 200, gate().setAuto(body.auto));
+      },
+    },
+    {
+      method: 'POST',
+      pattern: /^\/admin\/approvals\/([^/]+)$/,
+      handler: async (req, res, params) => {
+        requireToken(req, config.adminToken, 'admin');
+        const id = attemptParam(params);
+        const body = (await readJson(req)) as { decision?: unknown; version?: unknown };
+        try {
+          send(res, 200, gate().decide(id, body.decision, body.version));
+        } catch (err) {
+          if (err instanceof ConflictError) return send(res, 409, { error: err.message, item: err.item });
+          throw err;
+        }
       },
     },
   ];

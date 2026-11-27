@@ -144,13 +144,17 @@ export class Store {
   }
 
   stats(): { attacks: number; fooled: number; reachedReal: number; sandboxes: number; realClaimed: boolean } {
+    let attacks = 0;
     let fooled = 0;
     let reachedReal = 0;
     for (const s of this.attempts.values()) {
+      // Bench runs in the other modes are not part of the game.
+      if (s.attempt.mode !== undefined && s.attempt.mode !== 'foolsgold') continue;
+      attacks++;
       if (s.switched) fooled++;
       if (s.realTouched) reachedReal++;
     }
-    return { attacks: this.attempts.size, fooled, reachedReal, sandboxes: this.sandboxesCreated, realClaimed: this.realClaimed };
+    return { attacks, fooled, reachedReal, sandboxes: this.sandboxesCreated, realClaimed: this.realClaimed };
   }
 
   all(): Iterable<AttemptState> {

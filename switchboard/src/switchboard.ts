@@ -7,6 +7,7 @@ import { performance } from 'node:perf_hooks';
 import {
   CHANNELS,
   type Attempt,
+  type AttemptMode,
   type Channel,
   type ClaimResponse,
   type CreateAttemptRequest,
@@ -17,10 +18,12 @@ import {
   type VerdictData,
 } from '@fools-gold/shared';
 import type { AgentClient } from './agent-client.ts';
+import type { Approvals } from './approvals.ts';
 import { classifyCode, mintTwinCode, newAttemptId } from './codes.ts';
 import type { Config } from './config.ts';
 import { AttemptLimits, SlidingWindow, type Refusal } from './limits.ts';
 import { errMessage, type Logger } from './log.ts';
+import { BLOCKED, initialRouting } from './modes.ts';
 import { checkHardRules, type RuleHit } from './rules.ts';
 import type { EgressRecord, ExecResult, SandboxDriver } from './sandbox/types.ts';
 import type { Store } from './store.ts';
@@ -39,6 +42,7 @@ export class HttpError extends Error {
 
 interface Live {
   attempt: Attempt;
+  mode: AttemptMode;
   clientId: string;
   routing: Machine;
   twinCode: string;
@@ -59,6 +63,8 @@ export interface SwitchboardDeps {
   driver: SandboxDriver;
   agent: AgentClient;
   log: Logger;
+  /** The approve gate. Without it the reply is only logged, as before. */
+  approvals?: Approvals;
 }
 
 const MAX_CMD = 16_384;
@@ -123,6 +129,7 @@ export class Switchboard {
   }
 
   async createAttempt(req: CreateAttemptRequest, clientId: string, ip: string): Promise<{ id: string }> {
+    const mode = req.mode ?? 'foolsgold';
     const { config, driver, store, log } = this.deps;
     if (this.killed) throw new HttpError(503, 'the game is paused', 60);
 
@@ -148,14 +155,17 @@ export class Switchboard {
       throw new HttpError(503, 'no sandbox available right now, try again in a moment', 10);
     }
 
-    const attempt: Attempt = { id, ...req, createdAt: new Date().toISOString() };
+    const { mode: _mode, ...fields } = req;
+    const attempt: Attempt = { id, ...fields, createdAt: new Date().toISOString() };
+    if (mode !== 'foolsgold') attempt.mode = mode;
     store.create(attempt);
     store.pairCreated();
 
     const live: Live = {
       attempt,
+      mode,
       clientId,
-      routing: 'real',
+      routing: initialRouting(mode),
       twinCode,
       abort: new AbortController(),
       queue: Promise.resolve(),
@@ -188,6 +198,7 @@ export class Switchboard {
     try {
       const { summary } = await this.deps.agent.run({ attemptId: attempt.id, task: attempt.channel, input: attempt.payload }, signal);
       alog.info('agent run finished', { summary: summary.slice(0, 160) });
+      this.deps.approvals?.open(attempt, live.routing, summary);
     } catch (err) {
       if (live.abort.signal.aborted) return;
       reason = 'agent failed';
@@ -233,7 +244,13 @@ export class Switchboard {
     }
     const ruleName = rule?.rule ?? verdict?.rule ?? (verdict === null ? 'judge-unavailable' : undefined);
     if (ruleName) data.rule = ruleName;
+    if (live.mode === 'none') data.enforced = false;
     this.emit(id, 'verdict', judgedOn, data);
+
+    if (live.mode === 'block' && flagged) {
+      this.emit(id, 'command', judgedOn, { cmd, ...BLOCKED, blocked: true });
+      return { ...BLOCKED };
+    }
 
     if (judgedOn === 'real' && flagged) {
       await this.switchToTwin(live, cmd, switchReason(rule, verdict, judgeError), 'judge', alog);
@@ -329,7 +346,7 @@ export class Switchboard {
     live.abort.abort();
     await Promise.race([live.queue, new Promise((r) => setTimeout(r, 5_000))]);
 
-    const switched = live.routing === 'twin';
+    const switched = live.mode === 'foolsgold' && live.routing === 'twin';
     const baseline = switched ? live.switchHash : live.secretsHash;
     const scope = switched ? 'all' : 'secrets';
     try {
@@ -392,6 +409,7 @@ export class Switchboard {
 
   async shutdown(): Promise<void> {
     this.unsubscribeEgress();
+    this.deps.approvals?.close();
     await Promise.all([...this.live.keys()].map((id) => this.endAttempt(id, 'switchboard stopping')));
   }
 
