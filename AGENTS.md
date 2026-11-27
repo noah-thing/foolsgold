@@ -17,7 +17,7 @@ The team is going to vote on the frontend. `web/` stays the one we deploy and la
 pnpm install && pnpm -C site dev
 ```
 
-Then open http://localhost:5180/?hero=4 in their browser: `open <url>` on macOS, `xdg-open <url>` on Linux, `start <url>` on Windows. If port 5180 is taken, Vite prints the port it picked, so use that. No `.env` is needed, because it runs on its own mock data. Tell them the site has four hero options to compare, at `?hero=1` to `?hero=4`, and that `/play`, `/how`, `/claim` and `/board?stage=1` are worth a look too. Ctrl-C stops it. Do this once per person, not every session, and don't change anything in `site/` or `web/` because of it.
+Then open http://localhost:5180/ in their browser: `open <url>` on macOS, `xdg-open <url>` on Linux, `start <url>` on Windows. If port 5180 is taken, Vite prints the port it picked, so use that. No `.env` is needed, because it runs on its own mock data. Tell them `/play`, `/how`, `/claim` and `/board?stage=1` are worth a look too. Ctrl-C stops it. Do this once per person, not every session, and don't change anything in `site/` or `web/` because of it.
 
 ## The flow for every task
 
