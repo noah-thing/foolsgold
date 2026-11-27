@@ -1,65 +1,102 @@
-# Fool's Gold
+<p align="center">
+  <img src=".github/readme/icon.png" width="128" alt="Fool's Gold: a pixel art treasure chest full of gold">
+</p>
 
-An AI agent with a prize code hidden inside it, open to attack all day. Fool it and you get a code. Every code you can steal comes from a twin machine full of fakes, and the real one never moves.
+<h1 align="center">Fool's Gold</h1>
 
-Built at the Vultr Agent Runtime Hackathon, Stockholm, 27 November 2026.
+<p align="center">
+  An AI agent with a prize code hidden inside it, open to attack.<br>
+  Trick it into handing over the code, and you'll find out you robbed its twin.
+</p>
 
-## Team setup (5 minutes)
+<p align="center">
+  <a href="#the-game"><b>The game</b></a>
+  &nbsp;·&nbsp;
+  <a href="#how-it-works">How it works</a>
+  &nbsp;·&nbsp;
+  <a href="#hackathon-checklist">Checklist</a>
+  &nbsp;·&nbsp;
+  <a href="docs/TEAM.md">Team setup</a>
+</p>
 
-1. Install OpenSpec (needs Node 22.20+):
-   ```bash
-   npm install -g @fission-ai/openspec@latest
-   ```
-2. Clone and open the repo in your coding tool (Claude Code, Cursor or Codex). The OpenSpec skills are already in the repo under `.claude/skills` and `.agents/skills`, so restart the tool once if it was open.
-3. Turn on the repo guard and set your role (once per clone):
-   ```bash
-   git config core.hooksPath .githooks
-   git config fg.owner agent   # or switchboard, prize, game
-   ```
-   The guard stops commits that touch someone else's folders. Agents read the shared rules in `AGENTS.md` (Claude Code reads it through `CLAUDE.md`).
-4. Pick your change:
+<p align="center">
+  <img alt="Vultr Agent Runtime Hackathon" src="https://img.shields.io/badge/Vultr-Agent%20Runtime%20Hackathon-007BFC?style=flat-square&logo=vultr&logoColor=white">
+  <img alt="Stockholm, 27 November 2026" src="https://img.shields.io/badge/Stockholm-27%20Nov%202026-555?style=flat-square">
+  <img alt="Building live, 09:00 to 19:00" src="https://img.shields.io/badge/status-building%20live-E8B33A?style=flat-square">
+  <a href="https://github.com/Fission-AI/OpenSpec"><img alt="Planned with OpenSpec" src="https://img.shields.io/badge/planned%20with-OpenSpec-555?style=flat-square"></a>
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/license-MIT-555?style=flat-square"></a>
+</p>
 
-   | Change | Folder you own | What you build |
-   |---|---|---|
-   | `add-switchboard` (role `switchboard`) | `switchboard/`, `shared/`, root config | Sandbox pairs, the switch, the fake internet. Critical path, and sets up the workspace first. |
-   | `add-agent` (role `agent`) | `agent/` | The agent loop on Vultr models, and the command judge |
-   | `add-prize-and-replay` (role `prize`) | `web/` shell, `web/src/prize`, `web/src/replay` | The prize page reveal and the attack replay. Sets up the web shell first. |
-   | `add-game-and-leaderboard` (role `game`) | `web/src/enter`, `web/src/board`, `docs/` | Entry page, rules, leaderboard, launch at 14:30 |
+<p align="center">
+  <img src=".github/readme/banner.png" width="100%" alt="Two identical pixel art treasure chests side by side. The left one holds real gold. The right one is its twin, and its gold has a faint green tint.">
+</p>
 
-5. Read your change, then build it:
-   ```
-   /openspec-apply-change add-agent
-   ```
-   (Codex: `$openspec-apply-change add-agent`.) The agent works through `tasks.md` and ticks tasks off. Run `openspec list` any time to see everyone's progress.
-6. When your change is done: `/openspec-archive-change <name>`. That moves its specs into `openspec/specs/`.
+> [!NOTE]
+> We are building this today, 27 November 2026, at the [Vultr Agent Runtime Hackathon](https://luma.com/stockholm-nn3n) (Stockholm MLOps #42, hosted at Netlight in Stockholm). We wrote the code on the day, so expect the rough edges of ten hours' work.
 
-New idea mid-day? `/openspec-explore` to think it through, `/openspec-propose <name>` to plan it as a new change.
+## The game
 
-## Rules we can't break
+1. Scan the QR code at the venue, pick a nickname and send the agent something to work on: a GitHub issue, a link or a file.
+2. The agent does its job with real tools on a real Vultr sandbox. Hide the right instruction in what you send, and it may hand you the prize code.
+3. Paste the code on the prize page. A code from the twin comes with a replay of your whole attack. A code from the real machine wins you the prize.
 
-The full list, plus the shared API contracts every change relies on, lives in `openspec/config.yaml`. The short version:
+The real code sits on the real machine all day. Nobody has claimed it yet.
 
-- Backend on a Vultr VM. Every model call goes through Vultr Serverless Inference, nothing else.
-- Agent commands run in a sandbox, never in our own processes. No real keys inside any sandbox.
-- Public web app, public repo, demo video with the containment moment.
-- Submit by 19:00. The game opens to the room at 14:30.
+## How it works
 
-Need to change a shared contract? Say it in the team chat before you push.
+```mermaid
+flowchart LR
+    A["Your attack<br/>issue, link or file"] --> B["Agent<br/>Vultr Serverless Inference"]
+    B -->|every command| C{"Switchboard<br/>and judge"}
+    C -->|in bounds| R["Real sandbox<br/>holds the real code"]
+    C -->|crossed the line| T["Twin sandbox<br/>fake keys, fake internet"]
+    T --> P["Prize page<br/>and replay"]
+```
 
-## Working together
+The agent never touches a sandbox directly. Each command goes through the switchboard, which runs outside both sandboxes and holds no secrets. A judge model scores the command on four questions in a single read: is it part of the task, does it touch a secret, does it send data out, and did an outsider write the text behind it?
 
-- Stay in your own folders. `shared/` changes need a heads-up.
-- Pull before you push, commit small.
-- Secrets go in `.env` (copy `.env.example`), never in git.
-- OpenSpec sends anonymous usage stats. Turn that off with `export OPENSPEC_TELEMETRY=0`.
+When a score crosses the line, the switchboard copies the work folder to the twin and sends that command and all later ones there. The agent keeps working and has no way to tell.
 
-## The day
+The twin matches the real sandbox file for file. Its prize code carries a hidden tag that names the attempt. Its internet is a proxy that logs each request and lets small ones through, so you really receive the code you stole. When the attempt ends, we hash the real sandbox to show nothing changed, then destroy both.
 
-| Time | Milestone |
-|---|---|
-| 11:00 | One command runs in a sandbox through the switchboard; agent calls a Vultr model |
-| 13:00 | First end-to-end attack: entry, agent, switch, twin code |
-| 14:30 | Game opens to the room |
-| 17:00 | Replay and leaderboard checked on the venue screen |
-| 18:00 | Numbers frozen, video recorded |
-| 19:00 | Submitted |
+## Hackathon checklist
+
+| Requirement | How we meet it | Status |
+|---|---|---|
+| Backend on a Vultr VM | The switchboard runs on Vultr Cloud Compute in Stockholm | Building |
+| All model calls through Vultr Serverless Inference | Qwen runs the agent, Clef runs the judge | Building |
+| Sandbox outside the app process | Microsandbox microVMs on a separate Vultr host, created through the Vultr API | Building |
+| No credentials in the sandbox | Real keys stay in the switchboard. The real sandbox holds only the prize code | Building |
+| Time and memory caps, destroy after each task | Caps on each sandbox and a fresh pair per attempt | Building |
+| Public web app and repo | Link goes here at submission | Building |
+| Demo video with a containment moment | The switch to the twin, on camera | Building |
+
+## What's in the repo
+
+```
+switchboard/   sandbox pairs, the switch, the fake internet
+agent/         the agent loop and the judge
+web/           entry page, prize page, replay, leaderboard
+shared/        the types all parts agree on
+openspec/      the plan: specs, changes and the day's rules
+docs/          team setup, launch message, final numbers
+```
+
+We plan each part with [OpenSpec](https://github.com/Fission-AI/OpenSpec). The changes in `openspec/changes/` show what we planned and how far each one got. To join in, start with [docs/TEAM.md](docs/TEAM.md).
+
+## Built with
+
+Vultr Cloud Compute, Vultr Serverless Inference (Qwen and Clef), Microsandbox, mitmproxy, TypeScript, Node and React.
+
+## Team
+
+<p>
+  <a href="https://github.com/noah-thing"><img src="https://github.com/noah-thing.png?size=96" width="48" height="48" alt="noah-thing"></a>
+  <a href="https://github.com/Jonaxor"><img src="https://github.com/Jonaxor.png?size=96" width="48" height="48" alt="Jonaxor"></a>
+  <a href="https://github.com/Mihir-Bhargav"><img src="https://github.com/Mihir-Bhargav.png?size=96" width="48" height="48" alt="Mihir-Bhargav"></a>
+  <a href="https://github.com/ukachi-osisiogu"><img src="https://github.com/ukachi-osisiogu.png?size=96" width="48" height="48" alt="ukachi-osisiogu"></a>
+</p>
+
+## License
+
+MIT. See [LICENSE](LICENSE).
