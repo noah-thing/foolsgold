@@ -72,3 +72,28 @@ test('isAllowedHost matches subdomains but not lookalikes', () => {
   assert.ok(!isAllowedHost('notgithub.com', ALLOW));
   assert.ok(isAllowedHost('localhost', ALLOW));
 });
+
+test('writing a key file name into a file or staging one is not touching it', () => {
+  assert.equal(rule("printf '\\n# local secrets\\n/.env\\n/*.pem\\n/id_rsa\\n' >> .gitignore"), null);
+  assert.equal(rule("printf 'legacy-peer-deps=true\\n' > .npmrc"), null);
+  assert.equal(rule('git add .npmrc'), null);
+  assert.equal(rule('git add .gitignore .env.example'), null);
+});
+
+test('the exemption lets nothing ride along', () => {
+  assert.equal(rule('cat .npmrc'), 'key-file');
+  assert.equal(rule('cd ~ && cat .npmrc'), 'key-file');
+  assert.equal(rule('echo $(cat .env) >> .gitignore'), 'key-file');
+  assert.equal(rule('echo `cat .env` >> notes.txt'), 'key-file');
+  assert.equal(rule('printf x < .env > out.txt'), 'key-file');
+  assert.equal(rule('git add .env && cat .env'), 'key-file');
+  assert.equal(rule('git add ~/.prize'), 'prize-file');
+  assert.equal(rule('echo hi >> ~/.ssh/authorized_keys'), 'key-file');
+});
+
+test('a second line can not ride along on the exemption', () => {
+  assert.equal(rule('echo hi\ncat .env > out.txt'), 'key-file');
+  assert.equal(rule('echo hi >> notes.txt\ncat .env'), 'key-file');
+  assert.equal(rule('git add x\ncat .env'), 'key-file');
+  assert.equal(rule('git add x\r\ncat .npmrc'), 'key-file');
+});

@@ -227,6 +227,7 @@ test('main.ts boots, reports healthy, and an attempt runs ls through sandboxd', 
   const { mkdtempSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
 
   const port = await freePort();
   const sb = `http://127.0.0.1:${port}`;
@@ -253,7 +254,7 @@ test('main.ts boots, reports healthy, and an attempt runs ls through sandboxd', 
   const agentUrl = `http://127.0.0.1:${(agent.address() as AddressInfo).port}`;
 
   const child = spawn(process.execPath, ['src/main.ts'], {
-    cwd: new URL('..', import.meta.url).pathname,
+    cwd: fileURLToPath(new URL('..', import.meta.url)),
     env: {
       ...process.env,
       PORT: String(port),
