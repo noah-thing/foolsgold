@@ -140,9 +140,9 @@ h3 { font: 600 22px/1.25 var(--sans); letter-spacing: -0.01em; }
 /* Boxed tag, used for annotations and callouts. */
 .tag {
   display: inline-flex; align-items: center; gap: 6px;
-  padding: 4px 7px;
-  font: 500 11px/1.2 var(--mono); letter-spacing: 0.08em; text-transform: uppercase;
-  border: 1px solid var(--rule); background: var(--paper); color: var(--ink);
+  padding: 3px 6px;
+  font: 500 10px/1.2 var(--mono); letter-spacing: 0.08em; text-transform: uppercase;
+  border: 1px solid rgba(14, 15, 19, 0.22); background: var(--paper); color: #4a4b51;
   white-space: nowrap;
 }
 .tag b { font-weight: 600; }

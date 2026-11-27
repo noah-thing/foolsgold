@@ -127,7 +127,7 @@ export function Home() {
             <div className="tile tile-real">
               <dd className="num">{s ? s.reachedReal : '--'}</dd>
               <dt>Real sandbox breaches</dt>
-              <p className="tile-proof">Checked by hash after every attempt</p>
+              <p className="tile-proof">Hash checked when each attempt ends</p>
             </div>
           </dl>
           <div className="score-foot">
@@ -135,9 +135,9 @@ export function Home() {
               <p>{s ? `${s.sandboxes.toLocaleString('en-US')} sandboxes created so far, a fresh pair for every attempt and both destroyed afterwards.` : 'Live numbers load from the switchboard.'}</p>
               <Link to="/play" className="btn btn-light btn-big">Try to steal it <span className="arrow">→</span></Link>
             </div>
-            <aside className="plate" aria-label="Proof that the real sandbox was untouched">
+            <aside className="plate" aria-label="Hash check of the real sandbox">
               <div className="plate-head">
-                <span className="plate-title">[ Proof of untouched ]</span>
+                <span className="plate-title">[ Real sandbox check ]</span>
                 {latestId && <Link to={`/a/${latestId}`} className="plate-link" aria-label={`Open the replay of attempt ${latestId}`}>↗</Link>}
               </div>
               {story?.verify ? (

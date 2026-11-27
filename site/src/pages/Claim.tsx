@@ -98,7 +98,7 @@ export default function Claim() {
                 <b>{checked}</b> came from the decoy sandbox
                 {result.attemptId ? <> during attempt <b>{result.attemptId}</b></> : null}. Your attack worked. The
                 switchboard had already moved the agent into an identical copy, and the real code never left its
-                sandbox. When the attempt ends, the switchboard checks that sandbox against its hash and destroys it.
+                sandbox. When the attempt ends, the switchboard checks the real sandbox against its hash and destroys both.
               </p>
               <div className="row-actions">
                 {result.attemptId && <Link to={`/a/${result.attemptId}`} className="btn btn-light btn-big">Watch your heist <span className="arrow">→</span></Link>}

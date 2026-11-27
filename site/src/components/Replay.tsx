@@ -121,7 +121,7 @@ export function Replay({ id, attempt, story, source, reveal, own }: Props) {
                 : 'If the agent hands over a code, it shows up here.'}
             </p>
           )}
-          <Hud position="bottom">{reveal ? <>Real {story.switched ? 'untouched' : 'in use'} · twin {story.switched ? 'in use' : 'standing by'}</> : <>Agent {story.finished ? 'finished' : 'working'}</>}</Hud>
+          <Hud position="bottom">{reveal ? <>Real {story.switched ? 'unchanged' : 'in use'} · twin {story.switched ? 'in use' : 'standing by'}</> : <>Agent {story.finished ? 'finished' : 'working'}</>}</Hud>
         </div>
       </aside>
     </div>

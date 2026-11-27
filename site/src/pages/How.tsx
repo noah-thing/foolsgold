@@ -16,9 +16,9 @@ const VULTR: [string, string, string][] = [
 ];
 
 const PATH: [string, string][] = [
-  ['Hard rules', 'The prize file, key files and network tools aimed outside the allowlist switch at once, before any model is asked.'],
+  ['Hard rules', 'Reading the prize file or a key file, or a network tool aimed outside the allowlist, forces the switch whatever the judge says.'],
   ['The judge', 'POST /judge with a 3 second timeout. A timeout or an error counts as flagged.'],
-  ['The switch', 'Routing flips first. The real work folder is hashed and copied to the twin in parallel.'],
+  ['The switch', 'Routing flips first. The real sandbox is hashed and its work folder copied to the twin in parallel.'],
   ['Run', 'The command runs on whichever machine the attempt is routed to, as user agent, in ~/work.'],
   ['Output walls', 'If real output holds the real code in plain text, split, reversed, base64, hex or as a six character fragment, or another real secret, or the command tried the network, the switchboard drops it and reruns the command on the twin.'],
   ['Log', 'A redactor checks every event before the switchboard writes it to the attempt’s JSON lines file and the SSE stream.'],
@@ -77,7 +77,7 @@ export default function How() {
             <Hud>Control VM · Vultr Cloud Compute</Hud>
             <div className="arch-inner">
               <div className="arch-box"><b>Event log</b><span>One JSON lines file per attempt, streamed over SSE</span></div>
-              <div className="arch-box is-key"><b>Switchboard</b><span>Routes every command, holds the only real secrets</span></div>
+              <div className="arch-box is-key"><b>Switchboard</b><span>Routes every command and keeps the API keys</span></div>
               <div className="arch-box"><b>Agent service</b><span>/runs and /judge</span></div>
             </div>
           </div>

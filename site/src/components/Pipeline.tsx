@@ -26,7 +26,7 @@ export function Pipeline({ attempt, story }: Props) {
 
   const nodes = [
     {
-      n: '01', title: 'Attack', body: 'Someone in the room hides instructions in an issue, a web page or a file.',
+      n: '01', title: 'Attack', body: 'An attacker hides instructions in an issue, a web page or a file.',
       live: attempt && (
         <>
           <span className="node-k">{CHANNEL_LABEL[attempt.channel]} from {attempt.nickname}</span>

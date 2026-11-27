@@ -1,4 +1,5 @@
-import { TEAR_CENTRE, TearSky } from './TearSky.tsx';
+import { Anno } from './Anno.tsx';
+import { TearSky } from './TearSky.tsx';
 import './twinband.css';
 
 /** The idea in one picture: tear through the real sky and you find the same sky again. After 33 and 10. */
@@ -21,12 +22,8 @@ export function TwinBand() {
         <figure className="twinband-frame">
           <TearSky className="twinband-canvas" />
           <div className="grain" aria-hidden="true" />
-          <span className="tb-label tb-real" style={{ top: `${TEAR_CENTRE[1] * 100 - 30}%` }}>
-            <i className="mark-real">Real sandbox</i><b>Real files, real prize code</b>
-          </span>
-          <span className="tb-label tb-twin" style={{ top: `${TEAR_CENTRE[1] * 100 + 22}%` }}>
-            <i className="mark-twin">Twin</i><b>Same files, fake secrets</b>
-          </span>
+          <Anno at={[31, 20]} to={[39, 35]} align="end" label="Real sandbox" value="real files · real prize code" />
+          <Anno at={[72, 77]} to={[62, 61]} label="Twin" value="same files · fake secrets" />
         </figure>
       </div>
     </section>

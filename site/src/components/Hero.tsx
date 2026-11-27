@@ -4,7 +4,8 @@ import glassPyrite from '../assets/hero/glass-pyrite.jpg';
 import particlePyrite from '../assets/hero/particle-pyrite.jpg';
 import skyPyrite from '../assets/hero/sky-pyrite.jpg';
 import { Hud } from './bits.tsx';
-import { TEAR_CENTRE, TearSky } from './TearSky.tsx';
+import { Anno } from './Anno.tsx';
+import { TearSky } from './TearSky.tsx';
 import './hero.css';
 
 // Four candidate heroes, switchable with ?hero=1 to 4 while the team picks one.
@@ -49,8 +50,8 @@ function HeroTear() {
         <figure className="h1-frame">
           <TearSky className="h1-canvas" />
           <div className="grain" aria-hidden="true" />
-          <span className="h1-label h1-label-real" style={{ top: `${TEAR_CENTRE[1] * 100 - 6}%` }}><i className="mark-real">Real sandbox</i></span>
-          <span className="h1-label h1-label-twin" style={{ left: `${TEAR_CENTRE[0] * 100 + 15}%`, top: `${TEAR_CENTRE[1] * 100 + 12}%` }}><i className="mark-twin">Twin</i></span>
+          <Anno at={[24, 20]} to={[33, 34]} align="end" label="Real sandbox" value="real files · real prize code" />
+          <Anno at={[79, 74]} to={[63, 58]} label="Twin" value="same files · fake secrets" />
         </figure>
         <div className="h1-copy">
           <p className="eyebrow">{EYEBROW}</p>
@@ -80,7 +81,7 @@ function HeroGlass({ stats }: { stats: Stats | null }) {
           <Actions />
         </div>
         <aside className="h2-card" aria-label="Live count">
-          <span className="code">[ Proof of untouched ]</span>
+          <span className="code">[ Real sandbox check ]</span>
           <span className="h2-card-row"><span>Real sandbox breaches</span><b className="num">{breaches(stats)}</b></span>
         </aside>
       </div>
@@ -106,8 +107,8 @@ function HeroParticle({ stats }: { stats: Stats | null }) {
         </div>
         <div className="h3-right">
           <img src={particlePyrite} alt="A pyrite crystal drawn in glowing blue and coral dots" width={1254} height={1254} />
-          <span className="h3-call h3-call-a">Pyrite · FeS₂<br />looks like gold</span>
-          <span className="h3-call h3-call-b">Every command<br />read before it runs</span>
+          <Anno at={[24, 14]} to={[33, 25]} align="end" label="Pyrite" value="FeS₂ · mistaken for gold" />
+          <Anno at={[66, 86]} to={[56, 74]} label="Every command" value="read before it runs" />
         </div>
       </div>
     </section>

@@ -19,12 +19,6 @@
 .hero-1 { padding: 24px 0 96px; }
 .h1-frame { position: relative; margin: 0; height: clamp(360px, 50vh, 540px); overflow: hidden; }
 .h1-canvas { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--field); }
-.h1-label { position: absolute; padding: 6px 9px; background: rgba(14, 15, 19, 0.82); border: 1px solid rgba(255, 255, 255, 0.7); }
-.h1-label i { font-style: normal; }
-.h1-label .mark-real { color: var(--cobalt-hi); }
-.h1-label .mark-real::before { background: var(--cobalt-hi); }
-.h1-label .mark-twin { color: #ff9a8b; }
-.h1-label-real { left: 6%; }
 .h1-copy { display: grid; justify-items: center; text-align: center; gap: 22px; padding-top: 56px; }
 .h1-copy .hero-display { font-size: clamp(52px, 8vw, 128px); }
 .h1-copy .hero-sentence { color: #34353a; }
@@ -76,15 +70,6 @@
 .h3-stats dt { font: 500 10.5px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-ink); }
 .h3-right { position: relative; overflow: hidden; background: #000; }
 .h3-right img { position: absolute; width: 118%; height: auto; left: -4%; top: 50%; transform: translateY(-50%); }
-.h3-call {
-  position: absolute; padding: 6px 9px; background: rgba(14, 15, 19, 0.85); border: 1px solid rgba(244, 243, 239, 0.4); color: var(--paper);
-  font: 500 10.5px/1.35 var(--mono); letter-spacing: 0.08em; text-transform: uppercase;
-}
-.h3-call::after { content: ''; position: absolute; top: 50%; width: 44px; height: 1px; background: rgba(244, 243, 239, 0.5); }
-.h3-call-a { left: 8%; top: 18%; }
-.h3-call-a::after { left: 100%; }
-.h3-call-b { right: 6%; bottom: 16%; }
-.h3-call-b::after { right: 100%; }
 
 /* 4. Paper left, framed grainy photo right with HUD strips (11) */
 .hero-4 { border-bottom: 1px solid var(--rule); }
@@ -125,8 +110,7 @@
   .h2-tag, .h2-corner { display: none; }
   .h2-copy { margin-top: 8px; }
   .h2-card { min-width: 0; right: auto; }
-  .h3-call { display: none; }
-  .h3-right { min-height: 340px; }
+    .h3-right { min-height: 340px; }
   .h3-right img { width: 130%; left: -15%; }
   .h3-stats { grid-template-columns: 1fr 1fr 1fr; }
   .h3-stats dd { font-size: 18px; }
