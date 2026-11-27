@@ -104,6 +104,7 @@ Never change a contract in `openspec/config.yaml` or a type in `shared/` without
 - Stage files by path. Never `git add -A` or `git add .`.
 - Never force push, `git reset --hard`, `git clean` or rewrite pushed history. That's why you merge main into a pushed branch instead of rebasing it.
 - Delete branches only through `gh pr merge --delete-branch`.
+- Any role may commit `pnpm-lock.yaml` when it adds or changes a dependency in its own package. Commit only what `pnpm install` produced, and never edit it by hand.
 - `pnpm-lock.yaml` conflict: take main's version (`git checkout --theirs pnpm-lock.yaml` during a merge), run `pnpm install`, commit the result.
 
 ## Running things

@@ -43,8 +43,8 @@ if echo "$staged" | grep -q '^board/'; then
   exit 1
 fi
 
-# Everyone may archive into the main specs.
-common='^(openspec/specs/|openspec/changes/archive/|README\.md$)'
+# Everyone may archive into the main specs, and anyone adding a dependency updates the lockfile.
+common='^(openspec/specs/|openspec/changes/archive/|README\.md$|pnpm-lock\.yaml$)'
 
 case "$owner" in
   switchboard) mine='^(switchboard/|shared/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig[^/]*\.json$|\.env\.example$|\.gitignore$|openspec/changes/add-switchboard/)' ;;
