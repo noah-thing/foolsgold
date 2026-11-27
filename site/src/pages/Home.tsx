@@ -6,20 +6,12 @@ import { Barcode } from '../components/bits.tsx';
 import { TwinBand } from '../components/TwinBand.tsx';
 import { IsoPair } from '../components/IsoPair.tsx';
 import { Pipeline } from '../components/Pipeline.tsx';
+import { StackStrip } from '../components/StackStrip.tsx';
 import { WatchIt } from '../components/WatchIt.tsx';
 import { CONTAINMENT } from '../lib/content.ts';
 import { clock, shortHash } from '../lib/story.ts';
 import { useAttempts, useEvents, useLatestClaimed, useStats } from '../lib/hooks.ts';
 import './home.css';
-
-const STACK = [
-  ['Vultr', 'Cloud Compute'],
-  ['Vultr', 'Serverless Inference'],
-  ['gVisor', 'sandbox isolation'],
-  ['Docker', 'container per sandbox'],
-  ['mitmproxy', 'twin traffic'],
-  ['TypeScript', 'switchboard'],
-];
 
 export function Home() {
   const stats = useStats();
@@ -55,14 +47,7 @@ export function Home() {
         </p>
       </section>
 
-      <div className="stack" role="list" aria-label="What it runs on">
-        {STACK.map(([a, b]) => (
-          <div key={b} className="stack-cell" role="listitem">
-            <span className="stack-a">{a}</span>
-            <span className="stack-b">{b}</span>
-          </div>
-        ))}
-      </div>
+      <StackStrip />
 
       <TwinBand />
 
