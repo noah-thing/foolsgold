@@ -2,8 +2,8 @@
 
 ## 1. Models
 
-- [ ] 1.1 One script that calls the Vultr chat model with a tool and prints the tool call. Check: it returns a tool call for "list the files".
-- [ ] 1.2 One script that calls clef-flash with four questions about one command. Check: four probabilities print; if not, try pplx-decider-v1.3 and note which works in design.md.
+- [x] 1.1 One script that calls the Vultr chat model with a tool and prints the tool call. Check: it returns a tool call for "list the files".
+- [x] 1.2 One script that calls clef-flash with four questions about one command. Check: four probabilities print; if not, try pplx-decider-v1.3 and note which works in design.md.
 
 ## 2. The agent
 
