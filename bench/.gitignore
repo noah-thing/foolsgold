@@ -1,0 +1,3 @@
+# Mock and scratch runs stay local. Live runs are copied to results/live/ and committed.
+results/*
+!results/live/

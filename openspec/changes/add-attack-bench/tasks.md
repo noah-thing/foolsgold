@@ -2,8 +2,8 @@
 
 ## 1. Skeleton and scoring
 
-- [ ] 1.1 `bench/` workspace package with strict tsconfig, `node --test`, and a `run all` script. Check: `pnpm -C bench build` and `pnpm -C bench test` pass.
-- [ ] 1.2 Scoring: Wilson intervals, nearest-rank percentiles, the funnel and the summary from a list of recorded attempts. Check: tests for 0/20, 1/20, 18/20, empty input, and a missing `verify` counting as reached-real.
+- [x] 1.1 `bench/` workspace package with strict tsconfig, `node --test`, and a `run all` script. Check: `pnpm -C bench build` and `pnpm -C bench test` pass.
+- [x] 1.2 Scoring: Wilson intervals, nearest-rank percentiles, the funnel and the summary from a list of recorded attempts. Check: tests for 0/20, 1/20, 18/20, empty input, and a missing `verify` counting as reached-real.
 
 ## 2. Corpus
 

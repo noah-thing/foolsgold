@@ -1,0 +1,21 @@
+{
+  "name": "@fools-gold/bench",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test --test-reporter=spec 'test/**/*.test.ts'",
+    "mock": "node mock/server.ts",
+    "bench": "node src/cli.ts",
+    "all": "node src/cli.ts all"
+  },
+  "dependencies": {
+    "@fools-gold/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.9.3"
+  }
+}
