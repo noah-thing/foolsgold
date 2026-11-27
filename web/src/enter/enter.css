@@ -1,0 +1,97 @@
+/* Entry page only. Same look as the landing page. Every rule is scoped to .ent,
+   and base.css rules that would reach in here are overridden. */
+.ent {
+  --night: #0a0c18; --vault: #121627; --stone: #252a3d; --stone-lit: #3a4159;
+  --parchment: #eee8d6; --muted: #a4a8bc; --gold: #ffc61a; --gold-deep: #c97a00;
+  --wood: #b4551e; --alarm: #ff5d4d;
+  --font-pixel: "Pixelify Sans", monospace;
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  min-height: 100dvh; overflow-x: clip;
+  padding: env(safe-area-inset-top) 16px max(24px, env(safe-area-inset-bottom));
+  background: var(--night); color: var(--parchment); font: 400 1rem/1.5 var(--font-body);
+}
+#root:has(> .ent) { padding: 0; }
+body:has(.ent) { background: #0a0c18; }
+.ent * { box-sizing: border-box; }
+.ent .ent-header, .ent main { max-width: 560px; margin-inline: auto; }
+.ent h1, .ent h2, .ent legend, .ent label, .ent .ent-brand, .ent .btn { font-family: var(--font-pixel); letter-spacing: .015em; }
+.ent h1, .ent h2 { line-height: 1.1; margin: 0; }
+.ent h1 { font-size: clamp(2rem, 9vw, 3rem); font-weight: 700; margin-block: .25rem .6rem; }
+.ent h2 { font-size: 1.15rem; font-weight: 500; }
+.ent p { margin: 0; }
+.ent a { color: inherit; text-decoration: none; }
+.ent :focus-visible { outline: 3px solid var(--parchment); outline-offset: 3px; }
+
+.ent .ent-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 4px; }
+.ent .ent-header a { display: flex; align-items: center; min-height: 44px; }
+.ent .ent-brand { gap: .5rem; font-size: 1.2rem; font-weight: 700; }
+.ent .ent-brand img { image-rendering: pixelated; }
+.ent .ent-prize { color: var(--muted); font-size: .95rem; text-decoration: underline; }
+.ent .ent-prize:hover { color: var(--parchment); }
+
+.ent .ent-rules { border: 4px solid var(--wood); background: var(--vault); padding: .6rem .8rem .7rem; }
+.ent .ent-rules ul { list-style: none; margin: .35rem 0 0; padding: 0; display: grid; gap: .2rem; font-size: .9rem; line-height: 1.35; }
+.ent .ent-rules li { display: grid; grid-template-columns: 8px 1fr; gap: .6rem; }
+.ent .ent-rules li::before { content: ""; width: 8px; height: 8px; background: var(--gold); margin-top: .4em; }
+
+.ent form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; margin-top: .9rem; }
+.ent .ent-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+.ent label, .ent legend { font-size: 1.15rem; font-weight: 500; line-height: 1.3; }
+.ent .ent-hint { color: var(--muted); font-size: .875rem; line-height: 1.35; }
+
+/* 1rem is 17px here; anything under 16px makes phones zoom on focus. */
+.ent .ent-field > input, .ent textarea { width: 100%; min-height: 48px; padding: .65rem .8rem; font: 400 1rem/1.4 var(--font-body); color: var(--parchment); background: var(--vault); border: 3px solid var(--stone-lit); border-radius: 0; }
+.ent textarea { min-height: 7.5rem; resize: vertical; }
+.ent .ent-field > input[type="url"], .ent textarea { font-family: var(--font-mono); }
+.ent ::placeholder { color: #848aa3; opacity: 1; }
+.ent .ent-field > input:focus-visible, .ent textarea:focus-visible { outline-offset: 0; border-color: var(--night); }
+.ent .ent-field > [aria-invalid="true"][aria-invalid] { border-color: var(--alarm); border-style: dashed; }
+
+.ent .ent-error { color: #ff8a7e; font-size: .9rem; line-height: 1.35; }
+.ent .ent-error:not(:empty)::before { content: "! "; font-weight: 600; }
+/* An empty message takes no room but stays in the page, so screen readers hear it fill. */
+.ent .ent-error:empty { margin-top: -.35rem; }
+
+.ent .ent-channels { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ent .ent-channels legend { padding: 0; margin-bottom: .35rem; }
+.ent .ent-channels label { position: relative; display: grid; cursor: pointer; font-size: 1.05rem; }
+.ent .ent-channels input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.ent .ent-channels span { display: flex; align-items: center; justify-content: center; gap: .35rem; min-height: 48px; padding: .25rem; text-align: center; white-space: nowrap; color: var(--muted); background: var(--vault); border: 3px solid var(--stone); }
+/* The filled square marks the choice without relying on colour. */
+.ent .ent-channels span::before { content: ""; flex: none; width: 12px; height: 12px; border: 2px solid currentColor; }
+.ent .ent-channels label:hover span { background: #1a1f35; }
+.ent .ent-channels input:checked + span { color: var(--parchment); background: var(--stone); border-color: var(--gold); }
+.ent .ent-channels input:checked + span::before { background: var(--gold); border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--stone); }
+.ent .ent-channels input:focus-visible + span { outline: 3px solid var(--parchment); outline-offset: 2px; }
+
+.ent .ent-attack-head { display: flex; align-items: flex-end; justify-content: space-between; gap: .75rem; }
+.ent .ent-attack-head > div { display: grid; gap: .1rem; }
+/* The lid sits on the box below it. Chest styles in landing.css only apply inside .lp. */
+.ent .ent-chest { display: block; flex: none; width: clamp(96px, 28vw, 132px); overflow: visible; margin-bottom: -.45rem; }
+.ent .chest-lid { transform: translateY(10px); transition: transform .35s steps(4); }
+.ent .chest-inside, .ent .chest-coins, .ent .chest-sparks { opacity: 0; }
+.ent .is-open :is(.chest-inside, .chest-coins, .chest-sparks) { opacity: 1; }
+.ent .is-open .chest-sparks rect { animation: ent-twinkle 1.6s steps(2) infinite; }
+.ent .is-open .chest-lid { transform: translateY(0); }
+.ent .coin-edge { fill: var(--gold-deep); }
+.ent .coin-face { fill: var(--gold); }
+.ent .coin-glint { fill: #fff3a8; }
+.ent .ent-chest.is-sending { animation: ent-rattle .6s steps(4) infinite; }
+
+/* Pixel block button, as on the landing page. */
+.ent .btn { display: flex; align-items: center; justify-content: center; width: calc(100% - 8px); min-height: 52px; margin: 4px 4px 6px; padding: .65rem 1.4rem; border: 0; border-radius: 0; cursor: pointer; font-size: 1.3rem; font-weight: 700; background: var(--gold); color: #261600; box-shadow: 0 -4px 0 #ffe27a, 0 6px 0 var(--gold-deep), -4px 0 0 var(--gold), 4px 0 0 var(--gold); transition: transform .08s, box-shadow .08s, filter .15s; }
+.ent .btn:hover:not([aria-disabled="true"]) { filter: brightness(1.1); }
+.ent .btn:active:not([aria-disabled="true"]) { transform: translateY(4px); box-shadow: 0 -2px 0 #ffe27a, 0 2px 0 var(--gold-deep), -4px 0 0 var(--gold), 4px 0 0 var(--gold); }
+.ent .btn[aria-disabled="true"] { opacity: 1; cursor: progress; filter: saturate(.4) brightness(.8); }
+
+.ent .ent-status:not(:empty) { padding: .7rem .85rem; background: var(--vault); border: 3px solid var(--stone-lit); scroll-margin-bottom: 16px; }
+.ent .ent-status.is-failure:not(:empty) { border-left: 10px solid var(--alarm); }
+.ent .ent-status:empty { margin-top: -.8rem; }
+
+@keyframes ent-twinkle { 50% { opacity: .15; } }
+@keyframes ent-rattle { 25% { translate: -3px 0; } 75% { translate: 3px -2px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ent *, .ent *::before, .ent *::after { animation: none !important; transition: none !important; }
+}
