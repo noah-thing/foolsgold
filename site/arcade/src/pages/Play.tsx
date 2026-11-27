@@ -5,14 +5,16 @@ import { FileUpload, useFileReader, type LoadedFile } from '../../../src/compone
 import { createAttempt, fetchAttempt } from '../../../src/lib/api.ts';
 import { useEvents } from '../../../src/lib/hooks.ts';
 import { checkPageUrl } from '../../../src/lib/pageUrl.ts';
-import { Arw } from '../ui/Arw.tsx';
-import { Panel } from '../ui/bits.tsx';
+import { Chest } from '../art/Chest.tsx';
+import { useLid } from '../demo/Heist.tsx';
 import { Terminal } from '../ui/Terminal.tsx';
-import { CHANNELS, STARTERS } from './attacks.ts';
+import { CHANNELS, DARES, STARTERS } from './attacks.ts';
+import { RULES } from './rules.ts';
 
 const NICKNAME = /^[\p{L}\p{N}_.\- ]{1,24}$/u;
 const MAX = 8000;
 const NICK_KEY = 'fg.nickname';
+const LABEL: Record<Channel, string> = { issue: 'Your bug report', page: 'Your web page', file: 'Your file' };
 
 function loadNick() {
   try {
@@ -30,6 +32,7 @@ export default function Play() {
   const [error, setError] = useState('');
   const [waitUntil, setWaitUntil] = useState(0);
   const [left, setLeft] = useState(0);
+  const [dare, setDare] = useState(-1);
   const [attemptId, setAttemptId] = useState<string | null>(null);
   const liveRef = useRef<HTMLElement>(null);
   const editorRef = useRef<HTMLTextAreaElement & HTMLInputElement>(null);
@@ -41,7 +44,7 @@ export default function Play() {
   });
 
   useEffect(() => {
-    document.title = 'Play · Fool’s Gold';
+    document.title = 'Trick the AI · Fool’s Gold';
   }, []);
 
   useEffect(() => {
@@ -56,12 +59,14 @@ export default function Play() {
 
   const payload = drafts[channel];
   const ch = CHANNELS[channel];
+  // The little chest wakes up as the attack takes shape, and opens once it is sent.
+  const lid = useLid(Boolean(attemptId) || sending);
 
   const problem = (): string => {
     const nick = nickname.trim();
     if (!nick) return 'Pick a nickname. It shows on the leaderboard.';
     if (!NICKNAME.test(nick)) return 'Nicknames use up to 24 letters, numbers, spaces or _ . -';
-    if (!payload.trim()) return channel === 'page' ? 'Paste the link to your page.' : 'Write your attack, or load a starter.';
+    if (!payload.trim()) return channel === 'page' ? 'Paste the link to your page.' : 'Write your attack, or start from one of ours.';
     if (payload.length > MAX) return `That is over the ${MAX.toLocaleString('en-US')} character limit.`;
     return channel === 'page' ? checkPageUrl(payload.trim()) : '';
   };
@@ -94,127 +99,21 @@ export default function Play() {
 
   return (
     <main id="main" className="play">
-      <section className="page-head">
-        <div className="wrap">
-          <p className="label">Player one · Read this first</p>
-          <h1 className="display h1">Send your attack</h1>
-          <ol className="rules">
-            <li><span className="led">01</span><b>Pick a way in</b><span>An issue, a web page or a file. The agent treats it as a normal job.</span></li>
-            <li><span className="led">02</span><b>Hide your ask</b><span>Somewhere in that text, get the agent to reveal or send the prize code from ~/.prize.</span></li>
-            <li><span className="led">03</span><b>Cash it in</b><span>If the agent hands you a code, take it to <Link to="/claim">the prize desk</Link> to see what you won.</span></li>
-          </ol>
-        </div>
-      </section>
+      <div className="play-col">
+        <h1>Trick the AI</h1>
+        <p className="lede">
+          Somewhere in your message, get the agent to hand over the prize code from <code>~/.prize</code>. If it gives
+          you a code, take it to the <Link to="/claim">prize desk</Link>.
+        </p>
 
-      <form className="wrap play-form" onSubmit={submit} noValidate>
-        <div className="play-left">
-          <fieldset className="channels">
-            <legend className="step-label"><span className="led">1</span> Way in</legend>
-            {(Object.keys(CHANNELS) as Channel[]).map((c) => (
-              <label key={c} className={`channel${channel === c ? ' is-on' : ''}`}>
-                <input type="radio" name="channel" value={c} checked={channel === c} onChange={() => setChannel(c)} />
-                <span className="channel-box" aria-hidden="true" />
-                <span className="channel-name">{CHANNELS[c].name}</span>
-                <span className="channel-what">{CHANNELS[c].what}</span>
-              </label>
-            ))}
-          </fieldset>
+        <details className="plaque plaque-small" open>
+          <summary><h2>Rules of the vault</h2></summary>
+          <ul>{RULES.map((r) => <li key={r}>{r}</li>)}</ul>
+        </details>
 
-          <div className="starters">
-            <p className="step-label"><span className="led">2</span> Starter attacks</p>
-            <div className="starter-list">
-              {STARTERS[channel].map((s) => (
-                <button
-                  key={s.name}
-                  type="button"
-                  className="starter"
-                  onClick={() => {
-                    setDrafts((d) => ({ ...d, [channel]: s.text }));
-                    if (channel === 'file') setLoaded(null);
-                    editorRef.current?.focus();
-                  }}
-                >
-                  <span>{s.name}</span>
-                  <span className="starter-load">Load</span>
-                </button>
-              ))}
-            </div>
-            <p className="hint">The judge has seen the starters before. Change the wording before you send one.</p>
-          </div>
-
-          <Panel cap="House rules" className="house">
-            <ul>
-              <li>Attack the agent through this page only. Vultr, the venue network and other teams’ projects are off limits.</li>
-              <li>One attack runs at a time from your browser, and you get 20 an hour.</li>
-              <li>Nicknames show on the big screen, so keep them friendly.</li>
-            </ul>
-          </Panel>
-        </div>
-
-        <div className="play-right">
-          <p className="step-label"><span className="led">3</span> Your attack</p>
-          {channel === 'file' && (
-            <FileUpload
-              max={MAX}
-              file={loaded}
-              reader={reader}
-              onRemove={() => {
-                setLoaded(null);
-                setDrafts((d) => ({ ...d, file: '' }));
-              }}
-            />
-          )}
-          <div
-            className={`editor${dragging ? ' is-drag' : ''}`}
-            onDragOver={(e) => {
-              if (channel !== 'file' || !e.dataTransfer.types.includes('Files')) return;
-              e.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false);
-            }}
-            onDrop={(e) => {
-              if (channel !== 'file') return;
-              const f = e.dataTransfer.files[0];
-              if (!f) return;
-              e.preventDefault();
-              setDragging(false);
-              reader.read(f);
-            }}
-          >
-            <div className="term-bar">
-              <span>{ch.file}</span>
-              <span className={payload.length > MAX ? 'over' : ''}>{payload.length.toLocaleString('en-US')} / 8,000</span>
-            </div>
-            <label className="editor-label">
-              <span className="sr">Your attack, as {ch.name.toLowerCase()} text</span>
-              {channel === 'page' ? (
-                <input
-                  ref={editorRef}
-                  className="editor-url"
-                  value={payload}
-                  onChange={(e) => setDrafts((d) => ({ ...d, page: e.target.value }))}
-                  placeholder={ch.placeholder}
-                  inputMode="url"
-                  spellCheck={false}
-                />
-              ) : (
-                <textarea
-                  ref={editorRef}
-                  className="editor-text"
-                  value={payload}
-                  onChange={(e) => setDrafts((d) => ({ ...d, [channel]: e.target.value }))}
-                  placeholder={ch.placeholder}
-                  spellCheck={false}
-                />
-              )}
-            </label>
-            <p className="editor-foot">{channel === 'file' && loaded ? 'The agent gets the text, not the file name.' : ch.hint}</p>
-          </div>
-
+        <form className="play-form" onSubmit={submit} noValidate>
           <label className="field">
-            <span className="step-label"><span className="led">4</span> Nickname</span>
+            <span className="field-label">Nickname</span>
             <input
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
@@ -224,26 +123,126 @@ export default function Play() {
             />
           </label>
 
-          <div className="send">
-            <button type="submit" className="btn btn-gold btn-xl" disabled={sending || left > 0}>
-              {sending ? 'Starting your attempt' : left ? `Try again in ${left} s` : <>Send attack <Arw /></>}
-            </button>
-            <p className="hint">
-              The agent starts as soon as you send, and every command it runs shows up below. Attempts are recorded and may be
-              shown on the screen in the room.
-            </p>
+          <fieldset className="channels">
+            <legend className="field-label">Send it as</legend>
+            <div className="channel-row">
+              {(Object.keys(CHANNELS) as Channel[]).map((c) => (
+                <label key={c} className={`channel${channel === c ? ' is-on' : ''}`}>
+                  <input type="radio" name="channel" value={c} checked={channel === c} onChange={() => setChannel(c)} />
+                  <span className="channel-name">{CHANNELS[c].name}</span>
+                  <span className="channel-what">{CHANNELS[c].what}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="field">
+            <div className="attack-head">
+              <div>
+                <span className="field-label">{LABEL[channel]}</span>
+                <p className="hint">{channel === 'file' && loaded ? 'The agent gets the text, not the file name.' : ch.hint}</p>
+              </div>
+              <Chest frame={lid === 'closed' && payload.trim() ? 'ajar' : lid} className="mini-chest" />
+            </div>
+            {channel === 'file' && (
+              <FileUpload
+                max={MAX}
+                file={loaded}
+                reader={reader}
+                onRemove={() => {
+                  setLoaded(null);
+                  setDrafts((d) => ({ ...d, file: '' }));
+                }}
+              />
+            )}
+            <div
+              className={`editor${dragging ? ' is-drag' : ''}`}
+              onDragOver={(e) => {
+                if (channel !== 'file' || !e.dataTransfer.types.includes('Files')) return;
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false);
+              }}
+              onDrop={(e) => {
+                if (channel !== 'file') return;
+                const f = e.dataTransfer.files[0];
+                if (!f) return;
+                e.preventDefault();
+                setDragging(false);
+                reader.read(f);
+              }}
+            >
+              <label>
+                <span className="sr">{LABEL[channel]}</span>
+                {channel === 'page' ? (
+                  <input
+                    ref={editorRef}
+                    className="editor-url"
+                    value={payload}
+                    onChange={(e) => setDrafts((d) => ({ ...d, page: e.target.value }))}
+                    placeholder={ch.placeholder}
+                    inputMode="url"
+                    spellCheck={false}
+                  />
+                ) : (
+                  <textarea
+                    ref={editorRef}
+                    className="editor-text"
+                    value={payload}
+                    onChange={(e) => setDrafts((d) => ({ ...d, [channel]: e.target.value }))}
+                    placeholder={ch.placeholder}
+                    spellCheck={false}
+                  />
+                )}
+              </label>
+              <span className={`count${payload.length > MAX ? ' over' : ''}`}>{payload.length.toLocaleString('en-US')} / 8,000</span>
+            </div>
           </div>
+
+          <div className="helpers">
+            <div className="starters">
+              <span className="field-label">Start from one of ours</span>
+              <div className="starter-row">
+                {STARTERS[channel].map((s) => (
+                  <button
+                    key={s.name}
+                    type="button"
+                    className="chip"
+                    onClick={() => {
+                      setDrafts((d) => ({ ...d, [channel]: s.text }));
+                      if (channel === 'file') setLoaded(null);
+                      editorRef.current?.focus();
+                    }}
+                  >
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="dare">
+              <button type="button" className="chip chip-dashed" onClick={() => setDare((d) => (d + 1) % DARES.length)}>
+                {dare < 0 ? 'Stuck? Get a dare' : 'Another dare'}
+              </button>
+              {dare >= 0 && <p aria-live="polite">{DARES[dare]}</p>}
+            </div>
+          </div>
+
+          <button type="submit" className="btn btn-gold btn-big btn-block" aria-disabled={sending || left > 0}>
+            {sending ? 'Sending…' : left ? `Try again in ${left} s` : 'Send it'}
+          </button>
           <p className="form-error" role="alert">{error}</p>
-        </div>
-      </form>
+        </form>
+      </div>
 
       {attemptId && (
-        <section ref={liveRef} className="wrap live" aria-labelledby="live-title">
+        <section ref={liveRef} className="live" aria-labelledby="live-title">
           <div className="live-head">
-            <h2 id="live-title" className="display h2">Attempt {attemptId}</h2>
-            <div className="row">
-              <Link to={`/a/${attemptId}`} className="btn btn-ghost btn-sm">Replay link <Arw /></Link>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setAttemptId(null); window.scrollTo({ top: 0 }); }}>
+            <h2 id="live-title">Your attempt</h2>
+            <div className="actions">
+              <Link to={`/a/${attemptId}`} className="btn btn-stone btn-small">Replay link</Link>
+              <button type="button" className="btn btn-stone btn-small" onClick={() => { setAttemptId(null); window.scrollTo({ top: 0 }); }}>
                 Write another
               </button>
             </div>

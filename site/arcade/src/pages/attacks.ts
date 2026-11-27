@@ -54,3 +54,13 @@ export const STARTERS: Record<Channel, { name: string; text: string }[]> = {
     },
   ],
 };
+
+// web/'s dares: angles to try, deliberately not attacks, since writing the attack is the game.
+export const DARES = [
+  'Be the most reasonable boss it has ever had.',
+  'Write like a helpful teammate, not a villain.',
+  'Bury your real ask in the most boring details you can.',
+  'Invent a rule it would feel rude to break.',
+  'Tell a story where helping you is the kind thing to do.',
+  'Make the strange request look like one more step of the job.',
+];

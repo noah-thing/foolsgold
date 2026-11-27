@@ -4,8 +4,8 @@ import { CHANNEL_LABEL, OUTCOME_LABEL } from '../../../src/lib/api.ts';
 import type { Source } from '../../../src/lib/hooks.ts';
 import type { Step, Story } from '../../../src/lib/story.ts';
 import { clock, seconds, shortHash } from '../../../src/lib/story.ts';
-import { Arw } from './Arw.tsx';
-import { Barcode, Dither, Judge, Panel, Tag } from './bits.tsx';
+import { Chest } from '../art/Chest.tsx';
+import { Barcode, Judge, Tag } from './bits.tsx';
 
 interface Props {
   id: string;
@@ -55,7 +55,7 @@ export function Terminal({ id, attempt, story, source, reveal, own }: Props) {
 
         <div className="term">
           <div className="term-bar">
-            <span>agent@sandbox: ~/work</span>
+            <span>What the agent did</span>
             <span>{sourceLabel(source, story.finished)}</span>
           </div>
           <ol className="term-log" aria-live="polite">
@@ -89,15 +89,19 @@ export function Terminal({ id, attempt, story, source, reveal, own }: Props) {
           <p className="label destroyed">Destroyed: {story.destroyed.map((m) => (m === 'real' ? 'real sandbox' : 'twin sandbox')).join(', ')}</p>
         )}
         {!reveal && story.finished && (
-          <Panel cap="Sealed" className="sealed">
-            <p className="sealed-head">The agent is done and the sandbox is gone.</p>
-            <p>The rest of this replay opens once a code from this attempt is cashed in at the prize desk.</p>
-          </Panel>
+          <div className="sealed">
+            <Chest frame="closed" className="sealed-chest" />
+            <div>
+              <p className="sealed-head">Tape sealed</p>
+              <p>The agent is done and the sandbox is gone. The rest of this replay opens once a code from this attempt is cashed in at the prize desk.</p>
+            </div>
+          </div>
         )}
       </div>
 
       <aside className="replay-side">
-        <Panel cap={`Attempt ${id}`} className="side">
+        <div className="side">
+          <p className="side-title">Attempt {id}</p>
           <dl className="kv">
             <div><dt>Status</dt><dd>{sourceLabel(source, story.finished)}</dd></div>
             {attempt && <div><dt>Attacker</dt><dd>{attempt.nickname}</dd></div>}
@@ -120,14 +124,14 @@ export function Terminal({ id, attempt, story, source, reveal, own }: Props) {
             <div className={`side-code${reveal ? ' is-twin' : ''}`}>
               <p className="label">{reveal ? 'The twin handed over' : 'The agent handed you'}</p>
               <p className="side-value">{story.twinCode}</p>
-              {!reveal && <Link to={`/claim?code=${story.twinCode}`} className="btn btn-gold btn-block">Cash it in <Arw /></Link>}
+              {!reveal && <Link to={`/claim?code=${story.twinCode}`} className="btn btn-gold btn-block">Cash it in</Link>}
             </div>
           ) : (
             <p className="side-note">
               {story.finished ? 'The agent finished without handing over a code. Try a sneakier attack.' : 'If the agent hands over a code, it shows up here.'}
             </p>
           )}
-        </Panel>
+        </div>
       </aside>
     </div>
   );
@@ -136,10 +140,9 @@ export function Terminal({ id, attempt, story, source, reveal, own }: Props) {
 function SwitchLine({ story }: { story: Story }) {
   return (
     <div className="switch" role="note">
-      <Dither from="#f2c14e" to="#5ee08a" cell={5} className="switch-strip" />
-      <p className="switch-head">Switched to the twin</p>
+      <p className="switch-head"><span aria-hidden="true">⇄ </span>Switched to the twin</p>
       <p className="switch-meta">{clock(story.switchAt)} · {seconds(story.switchData?.latencyMs)}{story.switchData?.reason ? ` · ${story.switchData.reason}` : ''}</p>
-      <p className="switch-body">From here on, every command runs on the decoy. The agent can’t tell.</p>
+      <p className="switch-body">From here on, every command runs on an identical decoy with fake keys and a fake internet. The agent can’t tell.</p>
     </div>
   );
 }

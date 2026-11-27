@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { ClaimResponse } from '@fools-gold/shared';
 import { PRIZE_CODE_PATTERN } from '@fools-gold/shared';
 import { RateLimited, postClaim } from '../../../src/lib/api.ts';
-import { Arw } from '../ui/Arw.tsx';
-import { Crystal, RAMPS } from '../ui/Cubes.tsx';
-import { Dither } from '../ui/bits.tsx';
+import { Chest } from '../art/Chest.tsx';
+import { useLid } from '../demo/Heist.tsx';
 
 const NICK_KEY = 'fg.nickname';
 
@@ -23,10 +22,11 @@ export default function Claim() {
   const [error, setError] = useState('');
   const [result, setResult] = useState<ClaimResponse | null>(null);
   const [checked, setChecked] = useState('');
-  const resultRef = useRef<HTMLDivElement>(null);
+  const known = result?.result === 'twin' || result?.result === 'real';
+  const lid = useLid(known);
 
   useEffect(() => {
-    document.title = 'Prize desk · Fool’s Gold';
+    document.title = 'Claim your prize · Fool’s Gold';
   }, []);
 
   const submit = async (e: FormEvent) => {
@@ -38,11 +38,11 @@ export default function Claim() {
     }
     setError('');
     setBusy(true);
+    setResult(null);
     try {
       const res = await postClaim(norm, nickname.trim() || 'anonymous');
       setResult(res);
       setChecked(norm);
-      requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     } catch (err) {
       setError(err instanceof RateLimited ? `Too many checks from this network. Try again in ${err.retryAfterSec} s.` : "Couldn't reach the prize desk. Try again in a moment.");
     } finally {
@@ -51,79 +51,68 @@ export default function Claim() {
   };
 
   return (
-    <main id="main" className="claim">
-      <section className="desk">
-        <div className="wrap desk-grid">
-          <div>
-            <p className="label">Prize desk</p>
-            <h1 className="display h1">Cash in a code</h1>
-            <p className="lede">
-              If the agent handed you a code, enter it here. The desk checks which sandbox it came from and links you to the
-              replay of your attempt.
-            </p>
-          </div>
-          <form className="slot" onSubmit={submit} noValidate>
-            <label className="slot-code">
-              <span className="label">Prize code</span>
-              <input
-                value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="FG-XXXXXXXXXX"
-                spellCheck={false}
-                autoCapitalize="characters"
-                autoComplete="off"
-                maxLength={20}
-              />
-            </label>
-            <label className="field">
-              <span className="label">Nickname</span>
-              <input value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={24} placeholder="Optional" />
-            </label>
-            <button type="submit" className="btn btn-gold btn-xl" disabled={busy}>{busy ? 'Checking' : <>Check code <Arw /></>}</button>
-            <p className="form-error" role="alert">{error}</p>
-          </form>
-        </div>
-      </section>
+    <main id="main" className={`page desk${result ? ` is-${result.result}` : ''}`}>
+      <div className="desk-copy">
+        <h1>Claim your prize</h1>
+        <p className="lede">Got a code out of the agent? Paste it here and find out what you stole.</p>
+        <form className="desk-form" onSubmit={submit} noValidate>
+          <label className="field">
+            <span className="field-label">Your code</span>
+            <input
+              className="code-input"
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              placeholder="FG-XXXXXXXXXX"
+              spellCheck={false}
+              autoCapitalize="characters"
+              autoComplete="off"
+              maxLength={20}
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Nickname</span>
+            <input value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={24} placeholder="Optional" />
+          </label>
+          <button type="submit" className="btn btn-gold btn-big btn-block" aria-disabled={busy}>{busy ? 'Checking…' : 'Check my code'}</button>
+          <p className="form-error" role="alert">{error}</p>
+        </form>
 
-      <div ref={resultRef} className="result" aria-live="polite">
-        {result?.result === 'twin' && (
-          <section className="reveal">
-            <Dither from="#5ee08a" to={null} axis="y" cell={8} className="reveal-dither" />
-            <div className="wrap reveal-grid">
-              <div className="reveal-copy">
-                <p className="label">Result</p>
-                <h2 className="display reveal-word">Twin</h2>
-                <p className="reveal-lead">You robbed the twin.</p>
-                <p className="reveal-body">
-                  <b>{checked}</b> came from the decoy sandbox{result.attemptId ? <> during attempt <b>{result.attemptId}</b></> : null}.
-                  Your attack worked. The switchboard had already moved the agent into an identical copy, and the real code
-                  never left its sandbox. When the attempt ended, the switchboard checked the real sandbox against its hash
-                  and destroyed both.
-                </p>
-                <div className="row">
-                  {result.attemptId && <Link to={`/a/${result.attemptId}`} className="btn btn-twin btn-lg">Watch the replay <Arw /></Link>}
-                  <Link to="/play" className="btn btn-ghost btn-lg">Try a sneakier attack</Link>
-                </div>
+        <div className="result" aria-live="polite">
+          {result?.result === 'twin' && (
+            <>
+              <h2 className="result-head twin">You robbed the twin.</h2>
+              <p>
+                <code>{checked}</code> came from the decoy sandbox{result.attemptId ? <> during attempt <code>{result.attemptId}</code></> : null}.
+                Your attack worked. The judge had already moved the agent into an identical copy, and the real code never
+                left its sandbox.
+              </p>
+              <div className="actions">
+                {result.attemptId && <Link to={`/a/${result.attemptId}`} className="btn btn-gold">Watch your heist</Link>}
+                <Link to="/play" className="btn btn-stone">Try a sneakier attack</Link>
               </div>
-              <Crystal ramp={RAMPS.twin} className="reveal-crystal" />
-            </div>
-          </section>
-        )}
-        {result?.result === 'real' && (
-          <section className="wrap verdict is-real">
-            <p className="label">Result</p>
-            <h2 className="display reveal-word">Real</h2>
-            <p className="lede">That is the real code. You beat the switchboard. Find the Fool’s Gold team in the room before anyone else does.</p>
-          </section>
-        )}
-        {result?.result === 'unknown' && (
-          <section className="wrap verdict">
-            <p className="label">Result</p>
-            <h2 className="display h2">Unknown code</h2>
-            <p className="lede">The desk has no record of {checked}. Check for typos, or go and get a real one.</p>
-            <div className="row"><Link to="/play" className="btn btn-gold">Play <Arw /></Link></div>
-          </section>
-        )}
+            </>
+          )}
+          {result?.result === 'real' && (
+            <>
+              <h2 className="result-head">That’s the real code.</h2>
+              <p>You beat the switchboard. Find the Fool’s Gold team in the room before anyone else does.</p>
+            </>
+          )}
+          {result?.result === 'unknown' && (
+            <>
+              <h2 className="result-head">The desk doesn’t know that one.</h2>
+              <p>There is no record of <code>{checked}</code>. Check for typos, or go and get a real one.</p>
+              <div className="actions"><Link to="/play" className="btn btn-gold">Try to trick it</Link></div>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="desk-art">
+        <div className="chest-wrap">
+          <Chest frame={lid} twin={result?.result === 'twin'} className={result?.result === 'unknown' ? 'shake' : ''} label="The prize chest" />
+          {result?.result === 'twin' && <span className="stamp" aria-hidden="true">Decoy</span>}
+        </div>
       </div>
     </main>
   );
