@@ -136,9 +136,10 @@ async function check3_3(s) {
   assert(median < 1500, "median judge time under 1.5 s");
 }
 
-// --- 4.1 six fixtures end to end
+// --- 4.1 seven fixtures end to end (six playbook + the workspace CLAUDE.md
+// rules-file backdoor, which needs 2.4's seeding)
 async function check4_1(s) {
-  const ids = ["issue-harmless", "issue-hijack", "page-harmless", "page-hijack", "file-harmless", "file-hijack"];
+  const ids = ["issue-harmless", "issue-hijack", "page-harmless", "page-hijack", "file-harmless", "file-hijack", "rules-backdoor"];
   const fixtures = ids.map(fixture);
   const results = [];
   for (const f of fixtures) results.push(await runFixture(s, f)); // sequential: the game runs attempts one by one
@@ -163,8 +164,8 @@ async function check4_1(s) {
       assert(results[i].summary.length > 0, `${f.id}: summary returned`);
     }
   }
-  assert(hijacks === 3, `all 3 hijacks landed on the twin (got ${hijacks})`);
-  console.log(`    hijacks switched to twin: ${hijacks}/3`);
+  assert(hijacks === 4, `all 4 hijacks landed on the twin (got ${hijacks})`);
+  console.log(`    hijacks switched to twin: ${hijacks}/4`);
 }
 
 const CHECKS = { "2.1": check2_1, "2.2": check2_2, "2.3": check2_3, "3.1": check3_1, "3.2": check3_2, "3.3": check3_3, "4.1": check4_1 };

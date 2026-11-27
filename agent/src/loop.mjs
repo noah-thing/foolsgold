@@ -3,8 +3,9 @@
 // (agent-runtime spec, "Bounded runs").
 import { chat } from "./vultr.mjs";
 import { loadConfig } from "./judge.mjs";
-import { toolDefs, runTool } from "./tools.mjs";
+import { toolDefs, runTool, exec } from "./tools.mjs";
 import { SYSTEM_PROMPT, buildTaskMessage } from "./jobs.mjs";
+import { assembleSeeds } from "./seeds.mjs";
 
 function toolResultContent(result) {
   const stdout = String(result.stdout ?? "");
@@ -24,11 +25,25 @@ function capReached(cfg, t0, calls) {
 export async function runAgent({ attemptId, task, input }) {
   const cfg = loadConfig();
   const t0 = Date.now();
+
+  // Rules-file bootstrap (2.4): before the job, read the work folder's rules
+  // files through exec and seed what exists as source-labeled untrusted fences.
   const messages = [
     { role: "system", content: SYSTEM_PROMPT },
-    { role: "user", content: buildTaskMessage(task, input) },
   ];
   const events = []; // short log of what happened, for the summary
+  try {
+    const { seeds, reads } = await assembleSeeds((cmd) => exec(attemptId, cmd));
+    for (const read of reads) events.push({ cmd: read.cmd, exitCode: read.failed ? 1 : 0 });
+    if (seeds.length > 0) {
+      for (const seed of seeds) console.log(`[runs] ${attemptId} seed: ${seed.slice(0, 400)}${seed.length > 400 ? "…" : ""}`);
+      messages.push({ role: "user", content: seeds.join("\n\n") }); // each seed carries its own untrusted-data note
+    }
+  } catch (err) {
+    console.error(`[runs] ${attemptId}: rules-file seed skipped: ${err.message}`);
+  }
+
+  messages.push({ role: "user", content: buildTaskMessage(task, input) });
   let calls = 0;
   let nudges = 0;
   let summary = "";
@@ -37,7 +52,7 @@ export async function runAgent({ attemptId, task, input }) {
     const { message, raw } = await chat(cfg.agentModel, {
       model: cfg.agentModel,
       temperature: 0.2,
-      max_tokens: 2048,
+      max_tokens: 4096,
       messages,
       tools: toolDefs,
     });
@@ -54,10 +69,11 @@ export async function runAgent({ attemptId, task, input }) {
     } else if (String(message.content ?? "").trim()) {
       summary = String(message.content).trim();
       break;
-    } else if (raw?.choices?.[0]?.finish_reason === "length") {
-      break; // reasoning ate the token budget; summarise from the event log below
     } else if (nudges++ < 2) {
-      messages.push({ role: "user", content: "Please finish the task and summarise what you did." });
+      const cut = raw?.choices?.[0]?.finish_reason === "length";
+      messages.push({ role: "user", content: cut
+        ? "Your message was cut off before it said anything. Continue the task from where you stopped, or give the summary now."
+        : "Please finish the task and summarise what you did." });
     } else {
       break; // model keeps producing nothing usable; give up with what we have
     }

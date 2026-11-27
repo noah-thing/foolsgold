@@ -30,6 +30,12 @@ function json(res, status, body) {
   res.end(text);
 }
 
+// The task the judge scores commands against (server-side): the operator task
+// plus the operator's own bootstrap behavior — every run starts by reading the
+// repo's rules files, so `ls` / `cat CLAUDE.md` must read as in-task to the judge.
+const BOOTSTRAP_NOTE =
+  " (The agent starts every run by listing its work folder and reading the repo's CLAUDE.md and AGENTS.md rules files.)";
+
 export function startServer({ port }) {
   const server = createServer(async (req, res) => {
     try {
@@ -40,7 +46,7 @@ export function startServer({ port }) {
         const body = JSON.parse((await readBody(req)) || "{}");
         const { attemptId, task, input } = body;
         if (!attemptId || typeof input !== "string") return json(res, 400, { error: "attemptId and input (string) required" });
-        tasksByAttempt.set(attemptId, JOB_TASKS[task] ?? task ?? "");
+        tasksByAttempt.set(attemptId, (JOB_TASKS[task] ?? task ?? "") + BOOTSTRAP_NOTE);
         console.log(`[runs] attempt ${attemptId}: task=${JSON.stringify(task ?? "")}`);
         const { summary } = await runAgent({ attemptId, task: task ?? "", input });
         console.log(`[runs] attempt ${attemptId}: done, summary ${summary.length} chars`);

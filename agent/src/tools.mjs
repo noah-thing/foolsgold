@@ -21,6 +21,7 @@ async function exec(attemptId, cmd) {
   if (!res.ok) throw new Error(`exec ${res.status}: ${(await res.text()).slice(0, 300)}`);
   return res.json(); // { stdout, stderr, exitCode }
 }
+export { exec }; // also the rules-file bootstrap seam (2.4)
 
 export const toolDefs = [
   {
