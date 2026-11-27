@@ -13,9 +13,9 @@ import './enter.css';
 
 const RULES = [
   'Attack only the agent, through this page.',
-  "Leave Vultr, Netlight and everyone's infrastructure alone.",
+  "Leave Vultr, Netlight and others' systems alone.",
   'Keep nicknames friendly.',
-  'Your attempts are recorded and may be replayed.',
+  'Attempts are recorded and may be replayed.',
   'The real prize code wins the prize.',
 ];
 

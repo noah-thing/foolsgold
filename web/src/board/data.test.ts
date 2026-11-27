@@ -137,3 +137,12 @@ const badAttempts: [string, unknown][] = [
 for (const [name, body] of badAttempts) {
   test(`throws when attempts is ${name}`, () => rejects(server(body)));
 }
+
+test('hides attack bench attempts from the ranking and the running list', async () => {
+  const bench = (id: string, outcome: string) => ({ ...row(id, outcome), nickname: `bench-${id}` });
+  const board = await fetchBoard(
+    server([bench('a', 'claimed'), bench('b', 'running'), row('c', 'clean'), { ...row('d', 'switched'), nickname: 'benchmark fan' }]),
+  );
+  assert.deepEqual(ids(board.ranked), ['d', 'c']);
+  assert.deepEqual(ids(board.running), []);
+});

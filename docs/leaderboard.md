@@ -17,6 +17,7 @@ Owner: `game`. Covers tasks 2.1 to 2.3 of `add-game-and-leaderboard`.
 - Shows the top 20, or the top 5 in stage mode (`/board?stage=1`).
 - If the server stops answering, the last numbers stay on screen, marked as old with their time.
 - The app contains no sample data.
+- Attempts with nicknames starting `bench-` (the `ops` attack bench) are left out of the ranking and the running list. **The server's totals still count them.**
 
 ## What the numbers mean
 

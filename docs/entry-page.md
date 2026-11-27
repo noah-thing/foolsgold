@@ -54,7 +54,7 @@ Sending needs a switchboard on port 8787. The web test server (`pnpm mock`) has 
 ## Known gaps
 
 - Not yet tried against a live backend with real sandboxes and agent.
-- The page doesn't fit on one phone screen: players scroll to reach Send. Task 1.1 asks for one screen.
+- The form, Send button included, fits one screen in phone-sized browser frames (360 to 430 px wide). Not yet tried on a real phone.
 - The screen has no automated tests.
 - Not tested: a real phone, keyboard-only use, screen readers, reduced motion, the countdown reaching zero.
 - The server's nickname pattern rejects names with combining marks, such as many Hindi names. Changing it belongs to `switchboard`.

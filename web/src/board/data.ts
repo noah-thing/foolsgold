@@ -65,6 +65,8 @@ function toRows(body: unknown): Row[] {
     }
     // A newer server may add outcomes; leave those rows out rather than lose the whole board.
     if (!OUTCOMES.includes(outcome!)) return [];
+    // The ops team's attack bench asked to stay off the board.
+    if (nickname.startsWith('bench-')) return [];
     return [{ id, nickname, channel: channel!, createdAt, outcome: outcome! }];
   });
 }
