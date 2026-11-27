@@ -15,9 +15,8 @@ export type {
   Verdict,
 } from '@fools-gold/shared';
 
-// ---- Event `data` shapes ----
-// The fields the replay reads. Every one is optional here so the page degrades instead of
-// crashing if the switchboard sends less.
+// The event `data` fields the replay reads. Every one is optional here so the page degrades
+// instead of crashing if the switchboard sends less.
 
 export type CommandData = Partial<Shared.CommandData>;
 export type VerdictData = Partial<Shared.VerdictData>;

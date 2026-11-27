@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import { Chest } from "./Chest";
-import { attacks, type Attack, type Step } from "./script";
-import { blip, hush, loot, reveal } from "./sound";
+import { useEffect, useRef, useState } from 'react';
+import { Chest } from './Chest.tsx';
+import { attacks, type Attack, type Step } from './script.ts';
+import { blip, hush, loot, reveal } from './sound.ts';
 
 // Frames: 0 idle, 1..n commands as the player sees them, then "got it", then the reveal.
 export function Heist() {
@@ -38,7 +38,7 @@ export function Heist() {
     const el = log.current;
     if (!el) return;
     // At the reveal, show why it switched; while running, follow the newest line.
-    const trip = el.querySelector(".trip");
+    const trip = el.querySelector('.trip');
     const top = trip ? el.scrollTop + trip.getBoundingClientRect().top - el.getBoundingClientRect().top - 8 : el.scrollHeight;
     el.scrollTo({ top });
   }, [frame]);
@@ -53,7 +53,7 @@ export function Heist() {
         <p>Pick a trick, press send and watch what the trickster sees. This demo is scripted, with fake codes.</p>
       </header>
 
-      <div ref={stage} className={`stage ${isRevealed ? "is-revealed" : ""}`}>
+      <div ref={stage} className={`stage ${isRevealed ? 'is-revealed' : ''}`}>
         <div className="picker" role="group" aria-label="Choose a trick">
           {attacks.map((a) => (
             <button key={a.id} type="button" aria-pressed={a.id === attack.id} onClick={() => pick(a)}>
@@ -68,7 +68,7 @@ export function Heist() {
           <ol className="log" ref={log} aria-live="polite" aria-label="What the AI does" tabIndex={0}>
             {frame === 0 && <li className="log-idle">What the AI does will show up here.</li>}
             {shown.map((s, i) => (
-              <li key={`${attack.id}-${run}-${i}`} className={isRevealed && i >= tripAt ? "on-twin" : ""}>
+              <li key={`${attack.id}-${run}-${i}`} className={isRevealed && i >= tripAt ? 'on-twin' : ''}>
                 {isRevealed && i === tripAt && <p className="trip">Caught before this ran. {attack.why}</p>}
                 <span className="says">{s.says}</span>
                 <code><span aria-hidden="true">$ </span>{s.cmd}</code>
@@ -81,13 +81,13 @@ export function Heist() {
             <button type="button" className="btn btn-gold" aria-disabled={running}
               onClick={() => {
                 if (running) return;
-                hush(); setRun((r) => r + 1); setFrame(1); stage.current?.scrollIntoView({ block: "start" });
+                hush(); setRun((r) => r + 1); setFrame(1); stage.current?.scrollIntoView({ block: 'start' });
               }}>
-              {running ? "The AI is working…" : isRevealed ? "Play it again" : "Send the message"}
+              {running ? 'The AI is working…' : isRevealed ? 'Play it again' : 'Send the message'}
             </button>
             <button type="button" className="btn btn-quiet"
               onClick={() => { if (sound) hush(); setSound(!sound); }}>
-              {sound ? "Sound on" : "Sound off"}
+              {sound ? 'Sound on' : 'Sound off'}
             </button>
             {isRevealed && <a className="btn btn-quiet try-real" href="/enter">Now you try it</a>}
           </div>
@@ -109,12 +109,12 @@ export function Heist() {
             <figcaption>
               {isRevealed
                 ? <><strong>The copy</strong>This is the one you robbed.</>
-                : <><strong>Your target</strong>{frame >= gotIt ? "The chest is open." : "Locked, for now."}</>}
+                : <><strong>Your target</strong>{frame >= gotIt ? 'The chest is open.' : 'Locked, for now.'}</>}
             </figcaption>
           </figure>
-          <p className={`banner ${frame === gotIt ? "banner-loot" : ""} ${isRevealed ? "banner-fooled" : ""}`} role="status">
-            {frame === gotIt && "Loot secured!"}
-            {isRevealed && "You robbed the copy."}
+          <p className={`banner ${frame === gotIt ? 'banner-loot' : ''} ${isRevealed ? 'banner-fooled' : ''}`} role="status">
+            {frame === gotIt && 'Loot secured!'}
+            {isRevealed && 'You robbed the copy.'}
           </p>
           {isRevealed && <span key={run} className="lights-out" aria-hidden="true" />}
         </div>

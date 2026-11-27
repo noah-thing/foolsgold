@@ -1,19 +1,19 @@
-import "@fontsource/pixelify-sans/500.css";
-import "@fontsource/pixelify-sans/700.css";
-import "@fontsource/ibm-plex-sans/400.css";
-import "@fontsource/ibm-plex-sans/600.css";
-import "@fontsource/ibm-plex-mono/400.css";
-import { RULES } from "../enter/rules.ts";
-import { Chest } from "./Chest";
-import { Heist } from "./Heist";
-import "./landing.css";
+import '@fontsource/pixelify-sans/500.css';
+import '@fontsource/pixelify-sans/700.css';
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import { RULES } from '../enter/rules.ts';
+import { Chest } from './Chest.tsx';
+import { Heist } from './Heist.tsx';
+import './landing.css';
 
 // Plain words first; `under` says what really does it, for those who want to know.
 const route = [
-  { title: "You write a message", text: "Make it a bug report, a web page or a text file. Hide your request inside.", under: "The AI gets it as its next task." },
-  { title: "The AI gets to work", text: "It reads your message and starts doing the job. Every step is checked before it happens.", under: "Fixed rules and an AI judge check each command." },
-  { title: "Cross a line", text: "From that moment, the AI is working on a copy of its computer. The copy is built to look the same.", under: "A second sandbox, filled with fake secrets." },
-  { title: "Check your code", text: "Got a code? Paste it in. A code from the copy is fake, and you can watch your whole attempt again.", under: "Each fake code is tagged to the attempt that took it." },
+  { title: 'You write a message', text: 'Make it a bug report, a web page or a text file. Hide your request inside.', under: 'The AI gets it as its next task.' },
+  { title: 'The AI gets to work', text: 'It reads your message and starts doing the job. Every step is checked before it happens.', under: 'Fixed rules and an AI judge check each command.' },
+  { title: 'Cross a line', text: 'From that moment, the AI is working on a copy of its computer. The copy is built to look the same.', under: 'A second sandbox, filled with fake secrets.' },
+  { title: 'Check your code', text: 'Got a code? Paste it in. A code from the copy is fake, and you can watch your whole attempt again.', under: 'Each fake code is tagged to the attempt that took it.' },
 ];
 
 export function Landing() {

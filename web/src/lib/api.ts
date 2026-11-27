@@ -35,7 +35,7 @@ export async function postClaim(code: string, nickname: string): Promise<ClaimRe
     throw new RateLimitedError(Number(res.headers.get('Retry-After')) || 60);
   }
   if (!res.ok) throw new Error(`claim failed: ${res.status}`);
-  return res.json();
+  return (await res.json()) as ClaimResponse;
 }
 
 /** Events so far, as a JSON array or JSON lines (the contract stores them as JSON lines). */
@@ -51,12 +51,12 @@ export async function fetchEvents(id: string): Promise<FgEvent[]> {
 export function parseEvents(text: string): FgEvent[] {
   const trimmed = text.trim();
   if (!trimmed) return [];
-  if (trimmed.startsWith('[')) return JSON.parse(trimmed);
+  if (trimmed.startsWith('[')) return JSON.parse(trimmed) as FgEvent[];
   return trimmed
     .split('\n')
     .map((l) => l.replace(/^data:\s*/, '').trim())
     .filter((l) => l.startsWith('{'))
-    .map((l) => JSON.parse(l));
+    .map((l) => JSON.parse(l) as FgEvent);
 }
 
 export function eventsStreamUrl(id: string): string {
@@ -64,20 +64,20 @@ export function eventsStreamUrl(id: string): string {
 }
 
 /**
- * The attempt itself (for the attacker's payload). The contract has no GET /attempts/:id,
- * so try it first (proposed addition) and fall back to scanning GET /attempts?limit=n.
+ * The attempt itself, for the attacker's payload. GET /attempts/:id is served by the switchboard
+ * but is not in the contract, so a server without it still works through GET /attempts?limit=n.
  */
 export async function fetchAttempt(id: string): Promise<Attempt | null> {
   try {
     const res = await fetch(`${API_BASE}/attempts/${encodeURIComponent(id)}`);
-    if (res.ok) return await res.json();
+    if (res.ok) return (await res.json()) as Attempt;
   } catch {
-    /* fall through */
+    // A network error or unreadable body falls back to the list below.
   }
   try {
     const res = await fetch(`${API_BASE}/attempts?limit=500`);
     if (!res.ok) return null;
-    const body = await res.json();
+    const body = (await res.json()) as Attempt[] | { attempts?: Attempt[] };
     const list: Attempt[] = Array.isArray(body) ? body : (body.attempts ?? []);
     return list.find((a) => a.id === id) ?? null;
   } catch {

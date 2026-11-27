@@ -9,6 +9,7 @@ const api = { target, changeOrigin: true };
 export default defineConfig({
   plugins: [react()],
   server: {
+    // Listen on the LAN too, so phones in the room can open the dev server.
     host: true,
     port: 5173,
     proxy: {

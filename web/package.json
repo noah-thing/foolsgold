@@ -2,6 +2,7 @@
   "name": "@fools-gold/web",
   "private": true,
   "version": "0.0.0",
+  "description": "The Fool's Gold player site: landing, attack entry, leaderboard, prize desk and replay.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,6 +10,7 @@
     "mock": "node scripts/mock-switchboard.ts",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
+    "test": "node --test \"src/**/*.test.ts\" \"scripts/*.test.ts\"",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -5,12 +5,6 @@ import { Landing } from './landing/Landing.tsx';
 import { PrizePage } from './prize/PrizePage.tsx';
 import { ReplayPage } from './replay/ReplayPage.tsx';
 
-// App shell, shared by add-prize-and-replay and add-game-and-leaderboard.
-// Game owner: add your routes below, e.g.
-//   <Route path="/" element={<EnterPage />} />       from ./enter/
-//   <Route path="/board" element={<BoardPage />} />  from ./board/
-// Editing this file is fine for both roles; tell the team chat when you do.
-
 export function App() {
   // The landing, entry and board pages bring their own headers.
   const onLanding = useLocation().pathname === '/';
@@ -32,13 +26,13 @@ export function App() {
         <Route path="/board" element={<BoardPage />} />
         <Route path="/prize" element={<PrizePage />} />
         <Route path="/replay/:id" element={<ReplayPage />} />
-        <Route path="*" element={<Placeholder />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </>
   );
 }
 
-function Placeholder() {
+function NotFound() {
   return (
     <main className="page">
       <h1>Fool's Gold</h1>
