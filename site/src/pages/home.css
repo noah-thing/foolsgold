@@ -113,6 +113,7 @@
   .kv div { grid-template-columns: 1fr; gap: 6px; }
   .contain-ink { padding: 20px var(--side); }
   .contain-corner .code { font-size: 10px; }
+  .contain-head .code:last-child { display: none; }
   .score-inner { padding-top: 72px; padding-bottom: 72px; }
   .tile { padding: 20px 16px 18px; }
   .tile dt { font-size: 14px; }

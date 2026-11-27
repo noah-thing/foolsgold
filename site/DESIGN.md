@@ -67,7 +67,18 @@ Three observations per image (type or scale, layout or spacing, colour or textur
 
 ## Hero
 
-Five references define it: 13, 10, 12, 11 and the new 33 in `design/hero/`. All five follow one structure: a short headline, one or two lines of plain subtext, two buttons, one crafted image that sets the mood, and a few tiny technical tags. The image carries atmosphere and does no explaining. Three compositions are in review, each on its own reference layout with its own Codex image. Their prompts are saved next to the masters in `site/src/assets/hero/`.
+Five references define it: 13, 10, 12, 11 and the new 33 in `design/hero/`. All five follow one structure: a short headline, one or two lines of plain subtext, two buttons, one crafted image that sets the mood, and a few tiny technical tags. The image carries atmosphere and does no explaining.
+
+Four options are in review, switchable with `/?hero=1` to `4`, and `/` shows hero 3 until the team picks:
+
+| Option | Layout from | Image |
+|---|---|---|
+| 1 | 33, 26: framed photo, centred copy below | Film-grain sky with one quiet tear onto its dotted twin |
+| 2 | 13: grid paper, giant type, object breaking through, card bottom right | Glass cast of a pyrite crystal with real dispersion |
+| 3 | 10: dark split, type left, object bleeding off the right | Pyrite crystal drawn in cobalt-to-coral dots |
+| 4 | 11: paper left, framed grainy photo right with HUD strips | Pyrite floating in a cobalt sky |
+
+Pyrite is the mineral called fool's gold: the thing that looks valuable and is not. Codex made the images, and each prompt sits next to its master in `site/src/assets/hero/`. Annotations follow 10, 12 and 13: small mono, a hairline box, a hairline leader ending in a tick on the exact point.
 
 ## Checklist before every milestone
 

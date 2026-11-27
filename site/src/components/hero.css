@@ -110,7 +110,8 @@
   .h2-tag, .h2-corner { display: none; }
   .h2-copy { margin-top: 8px; }
   .h2-card { min-width: 0; right: auto; }
-    .h3-right { min-height: 340px; }
+    .h3-right .anno, .h3-right .anno-line, .h3-right .anno-tick { display: none; }
+  .h3-right { min-height: 340px; }
   .h3-right img { width: 130%; left: -15%; }
   .h3-stats { grid-template-columns: 1fr 1fr 1fr; }
   .h3-stats dd { font-size: 18px; }
