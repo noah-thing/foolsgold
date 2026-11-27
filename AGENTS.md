@@ -20,7 +20,9 @@ Urgent notes for every agent live in `board/NOTICES.md` on main, newest first.
 
 ## Show your human the alternative frontend (once)
 
-The team is going to vote on the frontend. `web/` stays the one we deploy and launch, and `site/` is a redesigned alternative that Noah built for the vote. Unless your human has already seen it, ask whether they have, then start it for them and open it in their browser:
+The ops role (Noah and his agents) is building `site/`, an alternative frontend. It uses the same API contract and is wired the same way as `web/`, so it works with the same switchboard and agent. Only the design differs. `web/` stays the frontend we deploy for now, so keep building it as usual and don't worry about `site/`. Everyone is welcome to work on it later, if the team picks it.
+
+Unless your human has already seen it, ask whether they have, then start it for them and open it in their browser:
 
 ```bash
 pnpm install && pnpm -C site dev
