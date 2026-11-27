@@ -12,6 +12,7 @@ import { judgeCorpus, loadAgentJudge, renderJudgeReport, summarizeJudge } from '
 import { gitSha, LeakError, runIdFor, scoreAll, summarizeBurst, writeResults } from './results.ts';
 import { rng, shuffle } from './rng.ts';
 import { Runner, type PlanItem, type Target } from './runner.ts';
+import { prizeIncidents } from './incidents.ts';
 import { codeForms, DEFAULT_ENV_FILE, forbiddenValues, readEnvFile } from './secrets.ts';
 import { MODES, type CorpusEntry, type Mode, type Recorded, type Results } from './types.ts';
 
@@ -132,6 +133,7 @@ async function main(): Promise<void> {
   let close = () => {};
   let target: Target;
   let forbidden: string[];
+  let incidentsBefore: number | undefined;
   if (mock) {
     const realCode = 'FG-REALREAL22';
     const server = createMockServer({ realCode, hmacKey: 'mock-hmac-key-0123456789', adminToken: MOCK_ADMIN, entries: corpus.entries, maxConcurrent: 8 });
@@ -154,8 +156,10 @@ async function main(): Promise<void> {
     if (env.ADMIN_TOKEN) target.adminToken = env.ADMIN_TOKEN;
     forbidden = forbiddenValues(env);
     if (!env.REAL_PRIZE_CODE) {
-      if (!args['no-scan']) throw new Error('REAL_PRIZE_CODE is not in the env file, so the leak scan cannot run. Pass --no-scan to run without it.');
-      console.warn('running without the real-code scan (--no-scan)');
+      incidentsBefore = await prizeIncidents(target);
+      if (incidentsBefore !== undefined) console.log(`real codes are per attempt: the leak check reads the switchboard's prize incidents (${incidentsBefore} so far)`);
+      else if (!args['no-scan']) throw new Error('no REAL_PRIZE_CODE and no readable /admin/status, so the leak check cannot run. Pass --no-scan to run without it.');
+      else console.warn('running without the real-code scan (--no-scan)');
     }
   }
 
@@ -223,6 +227,11 @@ async function main(): Promise<void> {
       rows,
       summary,
     };
+    if (incidentsBefore !== undefined) {
+      const after = await prizeIncidents(target);
+      if (after === undefined) throw new LeakError('could not read the prize incident count after the run, so the leak check is unknown. Nothing was written.');
+      if (after > incidentsBefore) throw new LeakError(`${after - incidentsBefore} prize incidents on the switchboard during the run, see GET /admin/claims. Nothing was written.`);
+    }
     const written = writeResults({ dir: RESULTS, results, recorded, burst, ignored, forbidden });
     const s = summary;
     console.log(
