@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { AttemptSummary, Channel } from '@fools-gold/shared';
-import { Hud } from '../components/bits.tsx';
+import { Bar } from '../components/bits.tsx';
 import { Replay } from '../components/Replay.tsx';
 import { createAttempt, fetchAttempt } from '../lib/api.ts';
 import { useEvents } from '../lib/hooks.ts';
@@ -204,7 +204,7 @@ export default function Play() {
         <div className="play-right">
           <p className="code editor-cap">3 · Your attack</p>
           <div className="editor ink">
-            <Hud>{ch.file}</Hud>
+            <Bar>{ch.file}</Bar>
             <label className="editor-label">
               <span className="sr">3 · Your attack, as {ch.name.toLowerCase()} text</span>
               {channel === 'page' ? (
@@ -251,7 +251,7 @@ export default function Play() {
               {!sending && !left && <span className="arrow">→</span>}
             </button>
             <p className="send-note">
-              Your attack runs against a real agent in a Vultr sandbox. We record every attempt and may replay it on the big screen.
+              The agent starts work as soon as you send, and you watch every command it runs right here. We record each attempt and may show it on the screen in the room.
             </p>
           </div>
           <p className="form-error" role="alert">{error}</p>

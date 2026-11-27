@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Hud } from '../components/bits.tsx';
+import { Bar } from '../components/bits.tsx';
 import { IsoPair } from '../components/IsoPair.tsx';
 import { CONTAINMENT } from '../lib/content.ts';
 import './pages.css';
@@ -74,7 +74,7 @@ export default function How() {
           </div>
           <div className="arch-link"><span className="code">HTTPS · /api</span></div>
           <div className="arch-node arch-control ink">
-            <Hud>Control VM · Vultr Cloud Compute</Hud>
+            <Bar>Control VM · Vultr Cloud Compute</Bar>
             <div className="arch-inner">
               <div className="arch-box"><b>Event log</b><span>One JSON lines file per attempt, streamed over SSE</span></div>
               <div className="arch-box is-key"><b>Switchboard</b><span>Routes every command and keeps the API keys</span></div>
@@ -87,12 +87,12 @@ export default function How() {
           </div>
           <div className="arch-row">
             <div className="arch-node arch-sandbox ink">
-              <Hud>Sandbox host · Vultr Cloud Compute</Hud>
+              <Bar>Sandbox host · Vultr Cloud Compute</Bar>
               <div className="arch-inner">
                 <div className="arch-box"><b>sandboxd</b><span>Warm pool of 4 pairs, reaper at 5:00</span></div>
                 <div className="arch-pair">
-                  <div className="arch-box is-real"><span className="mark-real">Real</span><span>gVisor, no network, prize 0400</span></div>
-                  <div className="arch-box is-twin"><span className="mark-twin">Twin</span><span>gVisor, logged web traffic, tagged code</span></div>
+                  <div className="arch-box is-real"><b>Real sandbox</b><span>gVisor, no network, prize file root-only</span></div>
+                  <div className="arch-box is-twin"><b>Twin</b><span>gVisor, logged web traffic, tagged code</span></div>
                 </div>
                 <div className="arch-box"><b>fakenet</b><span>mitmproxy, logs every request</span></div>
               </div>
@@ -171,7 +171,7 @@ export default function How() {
           once on the twin after the copy. Its output from the real side goes nowhere.
         </p>
         <div className="row-actions">
-          <Link to="/play" className="btn btn-primary btn-big">Try to break it <span className="arrow">→</span></Link>
+          <Link to="/play" className="btn btn-primary btn-big">Try to steal it <span className="arrow">→</span></Link>
           <a href="https://github.com/noah-thing/fools-gold" className="btn btn-ghost btn-big">Read the source</a>
         </div>
       </section>

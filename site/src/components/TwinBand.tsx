@@ -15,8 +15,9 @@ export function TwinBand() {
             The real one holds the prize code. The twin holds fake secrets.
           </p>
           <p>
-            The moment a command crosses the line, the agent keeps working in the twin, so the code it hands over is a
-            fake. The attacker finds out at the prize desk.
+            A switchboard outside both sandboxes runs every command the agent sends. The moment a command crosses the
+            line, it sends that command and every later one to the twin, so the code the agent hands over is a fake.
+            The attacker finds out at the prize desk.
           </p>
         </div>
         <figure className="twinband-frame">

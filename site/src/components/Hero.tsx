@@ -100,8 +100,8 @@ function HeroParticle({ stats }: { stats: Stats | null }) {
           <p className="hero-sentence">{SENTENCE}</p>
           <Actions light />
           <dl className="h3-stats">
-            <div><dd>gVisor</dd><dt>Sandbox</dt></div>
-            <div><dd>Vultr</dd><dt>Every model call</dt></div>
+            <div><dd>gVisor</dd><dt>Sandbox runtime</dt></div>
+            <div><dd>Vultr</dd><dt>Compute and models</dt></div>
             <div><dd className="num">{breaches(stats)}</dd><dt>Real sandbox breaches</dt></div>
           </dl>
         </div>

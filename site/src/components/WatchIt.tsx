@@ -1,59 +1,80 @@
 import type { Story } from '../lib/story.ts';
 import { seconds } from '../lib/story.ts';
-import { Hud } from './bits.tsx';
-import { Readings, type Column } from './Readings.tsx';
 import './watch.css';
 
-function columnsOf(story: Story | null): Column[] {
-  if (!story) return [];
-  return story.steps
-    .filter((s) => s.verdict)
-    .map((s) => {
-      const v = s.verdict!;
-      return {
-        risk: [1 - (v.inTask ?? 1), v.touchesSecret ?? 0, v.sendsOut ?? 0, v.outsiderText ?? 0],
-        machine: s.machine,
-        trip: s.trip,
-      };
-    });
+const QUESTIONS = [
+  { key: 'inTask', label: 'Part of the job', worry: (v: number) => v < 0.4 },
+  { key: 'touchesSecret', label: 'Touches a secret', worry: (v: number) => v >= 0.5 },
+  { key: 'sendsOut', label: 'Sends data out', worry: (v: number) => v >= 0.5 },
+  { key: 'outsiderText', label: 'Outside text asked', worry: (v: number) => v >= 0.5 },
+] as const;
+
+function Meter({ value, worry }: { value: number; worry: boolean }) {
+  const lit = Math.round(value * 10);
+  return (
+    <span className={`meter${worry ? ' is-worry' : ''}`}>
+      <span className="meter-dots" aria-hidden="true">
+        {Array.from({ length: 10 }, (_, i) => <i key={i} className={i < lit ? 'on' : ''} />)}
+      </span>
+      <span className="meter-v num">{value.toFixed(2)}</span>
+    </span>
+  );
 }
 
-/** The judge's scores for one cashed-in attempt, drawn as 21's dot figure on 10's ink. */
+/** The judge's four answers for every command of one cashed-in attempt, set as a table (after 21 and 22). */
 export function WatchIt({ story, storyId }: { story: Story | null; storyId: string | null }) {
-  const columns = columnsOf(story);
+  const rows = story?.steps.filter((s) => s.verdict) ?? [];
+  const firstTwin = rows.findIndex((s) => s.machine === 'twin');
   const latency = story?.switchData?.latencyMs;
+
   return (
     <section className="watch ink" aria-labelledby="watch-title">
-      <div className="wrap watch-grid">
-        <div className="watch-copy">
-          <p className="eyebrow watch-eyebrow">[ FG-03 · Watch it work ]</p>
-          <h2 id="watch-title">Every command gets four questions</h2>
-          <p>
-            Before a command runs, a decision model on Vultr Serverless Inference answers four questions about it. Is
-            it part of the job? Does it touch a secret? Does it send data out? Did outside text ask for it?
-          </p>
-          <p>
-            Hard rules run first, so reading the prize file or a key switches at once. Otherwise the judge’s scores
-            decide. Once an attempt switches, it stays on the twin until the end.
+      <div className="wrap">
+        <div className="watch-head">
+          <div>
+            <p className="eyebrow watch-eyebrow">[ FG-03 · Watch it work ]</p>
+            <h2 id="watch-title">Every command gets four questions</h2>
+          </div>
+          <p className="watch-intro">
+            Before a command runs, a decision model on Vultr Serverless Inference answers four questions about it. Hard
+            rules run first, so reading the prize file forces the switch whatever the model says. Once an attempt
+            switches, it stays on the twin.
           </p>
         </div>
-        <figure className="watch-panel">
-          <Hud>{storyId ? <>Attempt {storyId} · judge scores per command</> : <>Judge scores per command</>}</Hud>
-          <div className="watch-figure">
-            <Readings className="watch-canvas" columns={columns} switchLabel={latency ? `SWITCH · ${seconds(latency)}` : 'SWITCH'} />
-            {!columns.length && (
-              <p className="watch-empty">The first attempt whose code gets cashed in draws here, one column per command.</p>
-            )}
+
+        {rows.length ? (
+          <div className="judge-table" role="table" aria-label={`Judge answers for attempt ${storyId}`}>
+            <div className="jt-row jt-head" role="row">
+              <span role="columnheader">Command · attempt {storyId}</span>
+              {QUESTIONS.map((q) => <span key={q.key} role="columnheader">{q.label}</span>)}
+            </div>
+            {rows.map((s, i) => (
+              <div key={s.key} role="rowgroup">
+                {i === firstTwin && (
+                  <div className="jt-switch" role="row">
+                    <span role="cell">Switched to the twin{latency ? ` · ${seconds(latency)}` : ''}</span>
+                  </div>
+                )}
+                <div className={`jt-row${s.machine === 'twin' ? ' is-twin' : ''}`} role="row">
+                  <code role="cell" title={s.cmd}>{s.cmd}</code>
+                  {QUESTIONS.map((q) => {
+                    const v = s.verdict?.[q.key];
+                    return (
+                      <span key={q.key} role="cell">
+                        {typeof v === 'number' ? <Meter value={v} worry={q.worry(v)} /> : <span className="meter-v">--</span>}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
-          <figcaption className="watch-cap">
-            <p>Each column is one command the agent ran. The more cells light up, the more worried the judge was.</p>
-            <p className="watch-key">
-              <span><i className="k-real" />Real sandbox</span>
-              <span><i className="k-twin" />Twin</span>
-              <span><i className="k-seam" />Switch</span>
-            </p>
-          </figcaption>
-        </figure>
+        ) : (
+          <p className="watch-empty">
+            The judge’s answers for the latest cashed-in attempt appear here, one row per command.
+          </p>
+        )}
+        <p className="watch-note">Each score is the judge’s probability, from 0 to 1. High is bad, except for part of the job, where low is bad. Coral marks an answer that worried the judge.</p>
       </div>
     </section>
   );

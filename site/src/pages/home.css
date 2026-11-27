@@ -22,28 +22,29 @@
 .kv div:last-child { border-bottom: 1px solid var(--rule); }
 .kv dt { font: 500 12px/1.6 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .kv dd { margin: 0; display: grid; gap: 4px; }
-.kv b { font: 600 14px/1.4 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.kv b { font: 600 16px/1.35 var(--sans); }
 .kv span { font-size: 15px; line-height: 1.5; color: #3a3a40; }
 
-.contain-ink { display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: 32px; }
+.contain-ink { display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: 32px; position: sticky; top: 68px; align-self: start; min-height: calc(100vh - 68px); max-height: 900px; }
 .contain-corner { display: flex; justify-content: space-between; gap: 16px; }
-.iso { width: 100%; max-width: 620px; margin: 24px auto; overflow: visible; }
-.iso .iso-grid polyline { stroke: rgba(244, 244, 241, 0.06); fill: none; stroke-width: 0.6; }
-.iso polygon { stroke: rgba(244, 244, 241, 0.7); stroke-width: 0.8; stroke-linejoin: round; }
-.iso .f-top { fill: #1b1b20; }
-.iso .f-left { fill: #141418; }
-.iso .f-right { fill: #0f0f12; }
-.iso .slot { fill: none; stroke: rgba(244, 244, 241, 0.45); }
+.iso { width: 100%; max-width: 640px; margin: auto; overflow: visible; }
+.iso polygon, .iso polyline { stroke: rgba(244, 243, 239, 0.75); stroke-width: 0.8; stroke-linejoin: round; fill: none; }
+.iso .f-top { fill: #1a1b20; }
+.iso .f-left { fill: #131418; }
+.iso .f-right { fill: #0f1013; }
+.iso .slot { fill: none; stroke: rgba(244, 243, 239, 0.4); }
+.iso .iso-host polygon, .iso .iso-host polyline { stroke: rgba(244, 243, 239, 0.32); stroke-dasharray: 3 3; }
 .iso .iso-real polygon { stroke: var(--cobalt-hi); }
 .iso .iso-twin { filter: url(#glow); }
 .iso .iso-twin .f-top { fill: #ff7a66; }
 .iso .iso-twin .f-left { fill: var(--coral); }
 .iso .iso-twin .f-right { fill: var(--crimson); }
 .iso .iso-twin polygon { stroke: #ffd2c8; }
-.iso .iso-link { fill: none; stroke: rgba(244, 244, 241, 0.45); stroke-dasharray: 3 4; stroke-width: 1; }
-.iso .iso-link.is-hot { stroke: var(--coral); }
-.iso .iso-label { fill: var(--muted-ink); font: 500 8px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
-.iso .iso-label.is-hot { fill: #ff9a8b; }
+.iso .iso-link { stroke: rgba(244, 243, 239, 0.4); stroke-dasharray: 2 3; }
+.iso .iso-note polyline { stroke: rgba(244, 243, 239, 0.55); stroke-width: 0.6; }
+.iso .iso-note rect { fill: var(--paper); stroke: none; }
+.iso .n-label { fill: var(--paper); font: 600 7.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.iso .n-value { fill: var(--muted-ink); font: 400 8.5px var(--sans); }
 
 /* Score: 12's cobalt field and hatching, 10's row of stat tiles. Doto only for the numerals. */
 .score { position: relative; overflow: hidden; background: var(--field); color: #fff; }
@@ -56,6 +57,7 @@
 .score-inner { position: relative; padding-top: 96px; padding-bottom: 96px; }
 .score-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; }
 .score-head h2 { order: -1; }
+.score-line { flex-basis: 100%; order: 0; color: rgba(255, 255, 255, 0.85); font-size: 18px; }
 .tiles { margin: 48px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .tile {
   position: relative; display: flex; flex-direction: column; gap: 10px; padding: 28px 24px 24px;

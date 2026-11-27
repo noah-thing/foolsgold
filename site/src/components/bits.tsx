@@ -24,6 +24,11 @@ export function Barcode({ value, className }: { value: string; className?: strin
   );
 }
 
+/** A plain caption bar along the top of a panel. */
+export function Bar({ children }: { children: ReactNode }) {
+  return <div className="bar">{children}</div>;
+}
+
 /** Framed-panel strip: ">>>> TEXT ‹‹‹‹". */
 export function Hud({ children, position = 'top' }: { children: ReactNode; position?: 'top' | 'bottom' }) {
   return (

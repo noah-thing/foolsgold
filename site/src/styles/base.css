@@ -150,18 +150,15 @@ h3 { font: 600 22px/1.25 var(--sans); letter-spacing: -0.01em; }
 /* Section code like [ FG-02 · THE LOOP ] */
 .eyebrow { font: 500 12px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; }
 
-/* Real is solid, the twin is hatched. Colour is never the only cue. */
+/* Machine names are spelled out, so colour is never the only cue. */
 .mark-real, .mark-twin {
-  display: inline-flex; align-items: center; gap: 6px;
+  display: inline-flex; align-items: center;
   font: 600 11px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase;
 }
-.mark-real::before, .mark-twin::before { content: ''; width: 10px; height: 10px; }
-.mark-real::before { background: var(--cobalt); }
-.mark-twin::before {
-  background: repeating-linear-gradient(135deg, var(--coral) 0 2px, transparent 2px 4px);
-  outline: 1px solid var(--coral); outline-offset: -1px;
-}
-.ink .mark-real::before, .on-ink .mark-real::before { background: var(--cobalt-hi); }
+.mark-real { color: var(--cobalt); }
+.mark-twin { color: var(--coral-lo); }
+.ink .mark-real, .on-ink .mark-real { color: var(--cobalt-hi); }
+.ink .mark-twin, .on-ink .mark-twin { color: #ff9a8b; }
 
 .num { font-variant-numeric: tabular-nums; }
 

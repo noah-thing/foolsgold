@@ -47,10 +47,11 @@ export function Home() {
           </span>
           <span className="proof-rule" aria-hidden="true" />
         </p>
-        <h2 id="proof-title">A honeypot for AI agents, with the agent as bait</h2>
+        <h2 id="proof-title">You attack it. A decoy takes the hit.</h2>
         <p className="proof-sub">
-          Agents now read issues, web pages and files written by strangers. Fool’s Gold lets a hijacked agent finish the
-          job inside a decoy, so you see what the attacker was after while the real secrets stay put.
+          Agents now read issues, web pages and files written by strangers. Fool’s Gold is a honeypot built on that: you
+          play the attacker, and if your attack works, the agent finishes the job inside a decoy while the real secrets
+          stay put.
         </p>
       </section>
 
@@ -69,13 +70,13 @@ export function Home() {
 
       <WatchIt story={story} storyId={latestId} />
 
-      <Audience attempts={attempts.data} latest={{ id: latestId, story, events: latest.events }} />
+      <Audience attempt={latestAttempt} story={story} />
 
       <section className="contain" aria-labelledby="contain-title">
         <div className="contain-paper">
           <div className="contain-head">
             <span className="code">[ FG-04 · Containment ]</span>
-            <span className="code">From the hackathon brief</span>
+            <span className="code">Containment checklist</span>
           </div>
           <h2 id="contain-title">Why the real code stays put</h2>
           <p className="contain-sub">
@@ -93,8 +94,8 @@ export function Home() {
         </div>
         <div className="contain-ink ink">
           <div className="contain-corner">
-            <span className="code">Sandbox host · Vultr Cloud Compute</span>
-            <span className="code">// One pair per attempt</span>
+            <span className="code">[ Deployment ]</span>
+            <span className="code">One pair of sandboxes per attempt</span>
           </div>
           <IsoPair className="iso" />
           <div className="contain-corner">
@@ -110,6 +111,7 @@ export function Home() {
           <div className="score-head">
             <p className="eyebrow">[ FG-05 · Score ]</p>
             <h2 id="score-title">The score so far</h2>
+            {s && s.reachedReal === 0 && !s.realClaimed && <p className="score-line">Every code cashed in so far came from the twin.</p>}
           </div>
           <dl className="tiles">
             <div className="tile">

@@ -4,7 +4,7 @@ import { CHANNEL_LABEL, OUTCOME_LABEL } from '../lib/api.ts';
 import type { Source } from '../lib/hooks.ts';
 import type { Step, Story } from '../lib/story.ts';
 import { clock, seconds, shortHash } from '../lib/story.ts';
-import { Barcode, Hud, JudgeBars, Machine } from './bits.tsx';
+import { Bar, Barcode, JudgeBars, Machine } from './bits.tsx';
 import './replay.css';
 
 interface Props {
@@ -89,7 +89,7 @@ export function Replay({ id, attempt, story, source, reveal, own }: Props) {
 
       <aside className="replay-side">
         <div className="side-card ink">
-          <Hud>Attempt {id}</Hud>
+          <Bar>Attempt {id}</Bar>
           <dl className="side-kv">
             <div><dt>Status</dt><dd>{sourceLabel(source, story.finished)}</dd></div>
             {attempt && <div><dt>Attacker</dt><dd>{attempt.nickname}</dd></div>}
@@ -121,7 +121,6 @@ export function Replay({ id, attempt, story, source, reveal, own }: Props) {
                 : 'If the agent hands over a code, it shows up here.'}
             </p>
           )}
-          <Hud position="bottom">{reveal ? <>Real {story.switched ? 'unchanged' : 'in use'} · twin {story.switched ? 'in use' : 'standing by'}</> : <>Agent {story.finished ? 'finished' : 'working'}</>}</Hud>
         </div>
       </aside>
     </div>

@@ -17,7 +17,8 @@
 .arch-box.is-key { border-color: var(--cobalt-hi); box-shadow: inset 0 0 0 1px var(--cobalt-hi); }
 .arch-pair { display: grid; gap: 8px; }
 .arch-box.is-real { border-color: var(--cobalt-hi); }
-.arch-box.is-twin { border-color: var(--coral); background: repeating-linear-gradient(135deg, rgba(225, 101, 85, 0.12) 0 2px, transparent 2px 7px); }
+.arch-box.is-twin { border-color: var(--coral); }
+.arch-box.is-twin b { color: #ff9a8b; }
 .arch-box .mark-twin { color: #ff9a8b; }
 .arch-box .mark-real { color: var(--cobalt-hi); }
 .arch-split { width: 100%; max-width: 980px; display: grid; grid-template-columns: 2fr 1fr; justify-items: center; }

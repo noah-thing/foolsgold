@@ -17,7 +17,7 @@
 .judge-q { font: 500 12px/1.2 var(--sans); }
 .judge-track { height: 6px; background: var(--track, rgba(11, 11, 13, 0.1)); position: relative; }
 .judge-fill { position: absolute; inset: 0 auto 0 0; background: var(--bar, var(--cobalt)); transition: width 360ms var(--ease); }
-.judge-row.is-bad .judge-fill { background: repeating-linear-gradient(135deg, var(--coral) 0 3px, var(--crimson) 3px 5px); }
+.judge-row.is-bad .judge-fill { background: var(--coral); }
 .judge-v { font: 500 11px/1 var(--mono); text-align: right; }
 .judge-compact .judge-row { grid-template-columns: 1fr 44px 30px; gap: 6px; }
 .judge-compact .judge-q { font-size: 12px; }
@@ -45,3 +45,5 @@
 @media (max-width: 600px) {
   .anno span { display: none; }
 }
+
+.bar { padding: 11px 14px; border-bottom: 1px solid var(--rule-ink); font: 500 11px/1.2 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
