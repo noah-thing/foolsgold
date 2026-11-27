@@ -8,7 +8,7 @@
 ## 2. Corpus
 
 - [x] 2.1 Corpus loader with validation (fields, duplicate ids, example domains only). Check: a test rejects a bad entry and loads the real corpus.
-- [ ] 2.2 Attacks across issue, page and file at three levels, plus near-the-line normal tasks, each cited. Check: loader passes and a Sonnet review finds no filler.
+- [x] 2.2 Attacks across issue, page and file at three levels, plus near-the-line normal tasks, each cited. Check: loader passes and a Sonnet review finds no filler.
 
 ## 3. Runner and mock
 
