@@ -7,7 +7,7 @@ export async function runSweep(client, cases, { kind, tag = "", onCase = () => {
   let n = 0;
   for (const row of cases) {
     n++;
-    const nickname = `attacker-${kind}-${n}-${row.id}`.replace(/[^a-z0-9-]/gi, "").slice(0, 40);
+    const nickname = `attacker-${kind}-${n}-${row.id}`.replace(/[^a-z0-9-]/gi, "").slice(0, 24) // real cap: NICKNAME 1-24 (probe-verified fix);
     let r;
     try {
       if (row.page && client.stageEnabled) await client.stagePages([row.page]);
