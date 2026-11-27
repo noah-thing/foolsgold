@@ -16,6 +16,8 @@ import {
   type EventKind,
   type ExecResponse,
   type RunRequest,
+  type SeatCount,
+  type SeatStatus,
   type JudgeResponse,
   type Machine,
   type VerdictData,
@@ -29,6 +31,7 @@ import { errMessage, type Logger } from './log.ts';
 import { BLOCKED, initialRouting } from './modes.ts';
 import { checkHardRules, type RuleHit } from './rules.ts';
 import type { EgressRecord, ExecResult, SandboxDriver } from './sandbox/types.ts';
+import { Seats } from './seats.ts';
 import type { Store } from './store.ts';
 import { checkRealResult, SecretScanner } from './walls.ts';
 
@@ -98,6 +101,7 @@ export function validateAttemptRequest(body: unknown): CreateAttemptRequest {
 export class Switchboard {
   private readonly live = new Map<string, Live>();
   private readonly limits: AttemptLimits;
+  private readonly seats: Seats;
   private readonly claimsPerIp: SlidingWindow;
   private readonly scanner: SecretScanner;
   private readonly unsubscribeEgress: () => void;
@@ -108,6 +112,7 @@ export class Switchboard {
     this.deps = deps;
     const { config } = deps;
     this.limits = new AttemptLimits(config.limits);
+    this.seats = new Seats(join(config.dataDir, 'seats.json'), config.maxPlayers);
     this.claimsPerIp = new SlidingWindow(config.limits.claimsPerMinute, 60_000);
     this.scanner = new SecretScanner(config.realPrizeCode, config.realSecrets);
     this.killed = config.killSwitch;
@@ -120,6 +125,23 @@ export class Switchboard {
 
   get running(): number {
     return this.live.size;
+  }
+
+  joinSeat(clientId: string): SeatStatus {
+    return this.seats.join(clientId);
+  }
+
+  seatCount(): SeatCount {
+    return this.seats.count();
+  }
+
+  setSeats(change: { limit?: unknown; reset?: unknown }): SeatCount {
+    const limit = change.limit ?? this.seats.count().limit;
+    if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 0) {
+      throw new HttpError(400, 'limit must be a non-negative integer');
+    }
+    this.deps.log.warn('player seats changed', { limit, reset: change.reset === true });
+    return this.seats.set(limit, change.reset === true);
   }
 
   /** Attempts left running by a previous process: their sandboxes are gone or about to be. */
@@ -139,6 +161,8 @@ export class Switchboard {
     const mode = req.mode ?? 'foolsgold';
     const { config, driver, store, log } = this.deps;
     if (this.killed) throw new HttpError(503, 'the game is paused', 60);
+
+    if (mode === 'foolsgold' && !this.seats.admits(clientId)) throw new HttpError(403, 'all player seats are taken');
 
     const refusal: Refusal | null = this.limits.admit(clientId, ip);
     if (refusal) throw new HttpError(refusal.status, refusal.error, refusal.retryAfter);

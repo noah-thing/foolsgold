@@ -208,6 +208,24 @@ export function createHttpServer(deps: HttpDeps): Server {
     },
     {
       method: 'GET',
+      pattern: /^\/seats$/,
+      handler: (_req, res) => send(res, 200, switchboard.seatCount()),
+    },
+    {
+      method: 'POST',
+      pattern: /^\/seats$/,
+      handler: (req, res) => send(res, 200, switchboard.joinSeat(clientId(req, clientIp(req)))),
+    },
+    {
+      method: 'POST',
+      pattern: /^\/admin\/seats$/,
+      handler: async (req, res) => {
+        requireToken(req, config.adminToken, 'admin');
+        send(res, 200, switchboard.setSeats((await readJson(req)) as { limit?: unknown; reset?: unknown }));
+      },
+    },
+    {
+      method: 'GET',
       pattern: /^\/stats$/,
       handler: (_req, res) => send(res, 200, deps.approvals ? { ...store.stats(), pendingApprovals: deps.approvals.pendingCount } : store.stats()),
     },

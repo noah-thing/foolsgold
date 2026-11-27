@@ -6,6 +6,7 @@ export type SubmitResult =
   | { ok: true; id: string }
   | { ok: false; kind: 'wait'; message: string; retryAfterSec: number }
   | { ok: false; kind: 'invalid'; message: string }
+  | { ok: false; kind: 'full'; message: string }
   | { ok: false; kind: 'down'; message: string };
 
 const ID_KEY = 'fg.clientId';
@@ -36,7 +37,7 @@ const SLOW =
 
 let memoryId: string | undefined;
 
-function clientId(): string {
+export function clientId(): string {
   try {
     const saved = localStorage.getItem(ID_KEY);
     if (saved && CLIENT_ID.test(saved)) return saved;
@@ -81,6 +82,9 @@ export async function createAttempt(
     }
 
     const error = typeof body.error === 'string' ? body.error : '';
+    if (res.status === 403 && /seats are taken/.test(error)) {
+      return { ok: false, kind: 'full', message: 'All player seats are taken. You can still watch on the leaderboard.' };
+    }
     if (res.status === 400 || res.status === 413) {
       return { ok: false, kind: 'invalid', message: invalidMessage(error) };
     }

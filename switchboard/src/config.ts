@@ -32,6 +32,8 @@ export interface Config {
   attemptTtlMs: number;
   /** With follow-ups: messages per attempt, the first included. */
   maxTurns: number;
+  /** Player seats: only this many players may attack. 0 means no limit. */
+  maxPlayers: number;
   /** With follow-ups: how long the agent waits for the next one before the attempt ends. */
   followUpIdleMs: number;
   allowHosts: string[];
@@ -97,6 +99,7 @@ export function loadConfig(env: Env = process.env): Config {
     createPairTimeoutMs: int(env, 'CREATE_PAIR_TIMEOUT_MS', 10_000),
     attemptTtlMs: int(env, 'ATTEMPT_TTL_MS', 285_000),
     maxTurns: int(env, 'MAX_TURNS', 5),
+    maxPlayers: int(env, 'MAX_PLAYERS', 0),
     followUpIdleMs: int(env, 'FOLLOW_UP_IDLE_MS', 90_000),
     allowHosts: env.ALLOW_HOSTS ? env.ALLOW_HOSTS.split(',').map((h) => h.trim().toLowerCase()).filter(Boolean) : DEFAULT_ALLOW_HOSTS,
     limits: {
