@@ -1,0 +1,90 @@
+.loop {
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(180deg, var(--field) 0%, var(--field) 62%, #2a2fd0 78%, #7b2fa8 90%, var(--coral) 100%);
+  padding: 120px 0 0;
+}
+.loop-hatch {
+  position: absolute; inset: 40% 0 0 0;
+  background: repeating-linear-gradient(-55deg, rgba(255, 255, 255, 0.07) 0 2px, transparent 2px 22px);
+  mask-image: linear-gradient(180deg, transparent, #000 40%);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 40%);
+  pointer-events: none;
+}
+.loop-inner { position: relative; text-align: center; }
+.loop-eyebrow { opacity: 0.85; }
+.loop h2 { margin-top: 18px; }
+.loop-sub { margin: 16px auto 0; max-width: 36em; color: rgba(255, 255, 255, 0.82); }
+.loop-sub b { font: 600 0.95em var(--mono); letter-spacing: 0.04em; }
+
+.nodes {
+  list-style: none; margin: 64px 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 28px;
+  text-align: left;
+}
+.node {
+  position: relative;
+  display: flex; flex-direction: column;
+  background: rgba(3, 8, 92, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(2px);
+  min-height: 330px;
+}
+.node + .node::before {
+  content: ''; position: absolute; top: 22px; right: 100%; width: 28px;
+  border-top: 1.5px dashed rgba(255, 255, 255, 0.55);
+}
+.node-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+}
+.node-n { font: 600 11px/1 var(--mono); padding: 4px 5px; border: 1px solid rgba(255, 255, 255, 0.5); }
+.node-title { font: 600 16px/1 var(--sans); flex: 1; }
+.node-dots { opacity: 0.6; }
+.node-body { padding: 12px; font-size: 14.5px; line-height: 1.45; color: rgba(255, 255, 255, 0.86); }
+.node-live {
+  margin-top: auto; padding: 12px;
+  display: grid; gap: 8px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.28);
+  background: rgba(2, 5, 60, 0.4);
+  min-height: 108px; align-content: start;
+}
+.node-k { font: 500 11px/1.4 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.78); }
+.node-k b { color: #fff; }
+.node-wait { opacity: 0.6; }
+.node-quote {
+  font: 400 13px/1.4 var(--sans); color: #fff;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+.node-quote::before { content: '“'; } .node-quote::after { content: '”'; }
+.node-cmd {
+  font: 500 12.5px/1.4 var(--mono); background: rgba(0, 0, 0, 0.35); padding: 6px 8px; color: #ffd9d2;
+  border-left: 2px solid var(--coral); word-break: break-all;
+}
+.node-gold { font: 600 15px/1.2 var(--mono); letter-spacing: 0.06em; color: var(--gold); }
+.node-ok { font: 600 12px/1.3 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--lime); }
+.node-bad { font: 600 12px/1.3 var(--mono); color: var(--coral); }
+
+.loop-cta { margin-top: 48px; }
+
+.halftone-band { position: relative; height: 180px; margin-top: 96px; }
+.halftone-band i { position: absolute; inset: 0; background: radial-gradient(circle, rgba(255, 236, 228, 0.9) var(--r), transparent calc(var(--r) + 0.6px)) 0 0 / 12px 12px; }
+.halftone-band i:nth-child(1) { --r: 0.9px; mask-image: linear-gradient(180deg, #000, transparent 45%); -webkit-mask-image: linear-gradient(180deg, #000, transparent 45%); }
+.halftone-band i:nth-child(2) { --r: 2.4px; mask-image: linear-gradient(180deg, transparent 20%, #000 55%, transparent 85%); -webkit-mask-image: linear-gradient(180deg, transparent 20%, #000 55%, transparent 85%); }
+.halftone-band i:nth-child(3) { --r: 4.6px; mask-image: linear-gradient(180deg, transparent 55%, #000); -webkit-mask-image: linear-gradient(180deg, transparent 55%, #000); }
+
+@media (max-width: 1200px) {
+  .nodes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .node:nth-child(4)::before { display: none; }
+}
+@media (max-width: 720px) {
+  .loop { padding-top: 80px; }
+  .nodes { grid-template-columns: 1fr; gap: 24px; margin-top: 40px; }
+  .node { min-height: 0; }
+  .node + .node::before { top: auto; bottom: 100%; right: auto; left: 28px; width: 0; height: 24px; border-top: 0; border-left: 1.5px dashed rgba(255, 255, 255, 0.55); }
+  .node:nth-child(4)::before { display: block; }
+  .halftone-band { height: 120px; margin-top: 64px; }
+}
+
+.loop .judge, .ink .judge { --track: rgba(255, 255, 255, 0.18); --bar: var(--cobalt-hi); }

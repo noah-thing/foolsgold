@@ -1,0 +1,17 @@
+.page-pad { padding-top: 56px; padding-bottom: 112px; }
+.page-head { padding: 40px 0 48px; border-bottom: 1px solid var(--rule); }
+.page-head-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: end; }
+.page-title { margin: 22px 0 18px; font: 600 clamp(44px, 6vw, 84px)/1 var(--sans); letter-spacing: -0.035em; }
+.mono-id { font-family: var(--display); font-weight: 900; font-variation-settings: 'ROND' 100; letter-spacing: 0; color: var(--cobalt); }
+.row-actions { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 32px; }
+
+.spec { margin: 0; }
+.spec div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--rule); }
+.spec div:last-child { border-bottom: 1px solid var(--rule); }
+.spec dt { font: 500 12px/1.4 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.spec dd { margin: 0; font: 500 14px/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; text-align: right; }
+.spec .spec-hi { color: var(--cobalt); }
+
+@media (max-width: 900px) {
+  .page-head-grid { grid-template-columns: 1fr; gap: 24px; }
+}

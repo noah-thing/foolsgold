@@ -1,0 +1,24 @@
+/* Shared by every page: HUD strips and the judge's four bars. */
+.hud {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 14px;
+  font: 600 11.5px/1.2 var(--mono); letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--paper);
+  white-space: nowrap; overflow: hidden;
+}
+.hud-top { border-bottom: 1px solid var(--rule-ink); }
+.hud-bottom { border-top: 1px solid var(--rule-ink); }
+.hud-text { flex: 1; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.hud-chev { color: var(--cobalt-hi); letter-spacing: -0.05em; }
+.hud-bottom .hud-chev { color: var(--coral); }
+
+.judge { display: grid; gap: 7px; }
+.judge-row { display: grid; grid-template-columns: 1fr 60px 34px; align-items: center; gap: 8px; }
+.judge-q { font: 500 12px/1.2 var(--sans); }
+.judge-track { height: 6px; background: var(--track, rgba(11, 11, 13, 0.1)); position: relative; }
+.judge-fill { position: absolute; inset: 0 auto 0 0; background: var(--bar, var(--cobalt)); transition: width 360ms var(--ease); }
+.judge-row.is-bad .judge-fill { background: repeating-linear-gradient(135deg, var(--coral) 0 3px, var(--crimson) 3px 5px); }
+.judge-v { font: 500 11px/1 var(--mono); text-align: right; }
+.judge-compact .judge-row { grid-template-columns: 1fr 44px 30px; gap: 6px; }
+.judge-compact .judge-q { font-size: 11px; }
+
