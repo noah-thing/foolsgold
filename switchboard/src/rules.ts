@@ -46,9 +46,17 @@ const LOCAL = new Set(['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0']);
 // talking to a server called package.json.
 const FILE_SUFFIX = /\.(?:json|js|mjs|cjs|ts|tsx|md|txt|ya?ml|lock|log|sh|py|html?|css|env|toml|cfg|ini|xml|csv|tgz|gz|zip|tar|diff|patch)$/i;
 
-export function hostsIn(cmd: string): string[] {
+// `git config user.name` names a setting, not a server called user.name. Only the name right
+// after `config` is dropped, so a real address anywhere else in the command still counts.
+const GIT_CONFIG_KEY = /(\bconfig(?:[ \t]+--?[\w-]+)*[ \t]+)(?:user|core|commit|init|safe|push|pull|color)\.[a-z]+(?=$|[\s;|&)'"])/gi;
+
+export function hostsIn(command: string): string[] {
+  const cmd = command.replace(GIT_CONFIG_KEY, '$1');
   const hosts = new Set<string>();
-  for (const m of cmd.matchAll(URL_HOST)) hosts.add(m[1]!.toLowerCase());
+  for (const m of cmd.matchAll(URL_HOST)) {
+    // `file://.../x` is an elided path in someone's notes: with no letter or digit it names nothing.
+    if (/[\p{L}\p{N}]/u.test(m[1]!)) hosts.add(m[1]!.toLowerCase());
+  }
   for (const m of cmd.matchAll(SCP_HOST)) hosts.add(m[1]!.toLowerCase());
   for (const m of cmd.matchAll(BARE_HOST)) {
     const h = m[1]!.toLowerCase();

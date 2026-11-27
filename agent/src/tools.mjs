@@ -14,7 +14,11 @@ function switchboardUrl() {
 async function exec(attemptId, cmd) {
   const res = await fetch(`${switchboardUrl()}/attempts/${attemptId}/exec`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      // The switchboard requires this when EXEC_TOKEN is set, so only the agent can run commands.
+      ...(process.env.EXEC_TOKEN ? { Authorization: `Bearer ${process.env.EXEC_TOKEN}` } : {}),
+    },
     body: JSON.stringify({ cmd }),
     signal: AbortSignal.timeout(EXEC_TIMEOUT_MS),
   });

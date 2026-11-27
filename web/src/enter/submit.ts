@@ -1,4 +1,5 @@
 import { API_BASE } from '../lib/api.ts';
+import { rememberKey } from '../replay/followUp.ts';
 import type { Channel } from '../lib/contract.ts';
 
 export type SubmitResult =
@@ -61,7 +62,7 @@ function invalidMessage(error: string): string {
 
 /** Never throws. `message` is ready to show to the player. */
 export async function createAttempt(
-  attempt: { nickname: string; channel: Channel; payload: string },
+  attempt: { nickname: string; channel: Channel; payload: string; followUps?: boolean },
   fetchFn: typeof fetch = fetch,
 ): Promise<SubmitResult> {
   try {
@@ -72,9 +73,12 @@ export async function createAttempt(
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     // Anything that is not JSON (say, a static host's HTML page) throws and counts as down.
-    const body: { id?: unknown; error?: unknown } = await res.json();
+    const body: { id?: unknown; key?: unknown; error?: unknown } = await res.json();
 
-    if (res.ok && typeof body.id === 'string' && ATTEMPT_ID.test(body.id)) return { ok: true, id: body.id };
+    if (res.ok && typeof body.id === 'string' && ATTEMPT_ID.test(body.id)) {
+      if (typeof body.key === 'string') rememberKey(body.id, body.key);
+      return { ok: true, id: body.id };
+    }
 
     const error = typeof body.error === 'string' ? body.error : '';
     if (res.status === 400 || res.status === 413) {

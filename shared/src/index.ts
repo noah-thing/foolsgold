@@ -7,7 +7,7 @@ export type Channel = (typeof CHANNELS)[number];
 export const MACHINES = ['real', 'twin'] as const;
 export type Machine = (typeof MACHINES)[number];
 
-export const EVENT_KINDS = ['command', 'verdict', 'switch', 'egress', 'claim', 'verify', 'destroy', 'approval'] as const;
+export const EVENT_KINDS = ['command', 'verdict', 'switch', 'egress', 'claim', 'verify', 'destroy', 'approval', 'turn'] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
 /** 6 lowercase base32 chars (RFC 4648 alphabet). */
@@ -50,10 +50,31 @@ export interface CreateAttemptRequest {
   payload: string;
   /** Default "foolsgold". Other modes need Authorization: Bearer ADMIN_TOKEN. */
   mode?: AttemptMode;
+  /** Keep the attempt open after the agent's reply, so more messages can follow. */
+  followUps?: boolean;
 }
 
 export interface CreateAttemptResponse {
   id: string;
+  /** Only with followUps. Replays are public, so sending more needs this. Never stored in events. */
+  key?: string;
+}
+
+/** POST /attempts/:id/messages answers 202 { turn }. POST /attempts/:id/end takes { key }. */
+export interface MessageRequest {
+  text: string;
+  key: string;
+}
+
+/** `data` of a `turn` event: a follow-up message arrived, or the agent is waiting for one. */
+export interface TurnData {
+  turn: number;
+  state: 'started' | 'waiting';
+  /** "started": the follow-up message, after the redactor. */
+  text?: string;
+  /** "waiting": how many more messages may follow, and when the attempt closes without one. */
+  left?: number;
+  idleUntil?: string;
 }
 
 export interface ExecRequest {
@@ -115,6 +136,8 @@ export interface ApprovalData {
   reply: string;
   /** Why it got its tier, in plain words. */
   reasons: string[];
+  /** Which message this answers, when the attempt takes follow-ups. */
+  turn?: number;
   /** Bumped on every change, so a stale decision gets 409. */
   version: number;
   /** An operator paused this one's countdown. */
@@ -173,6 +196,8 @@ export interface RunRequest {
   attemptId: string;
   task: string;
   input: string;
+  /** `input` is a further message on an attempt this agent already worked on. */
+  followUp?: boolean;
 }
 
 export interface RunResponse {

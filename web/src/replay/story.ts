@@ -1,10 +1,12 @@
 import type {
+  ApprovalData,
   ClaimData,
   CommandData,
   EgressData,
   FgEvent,
   Machine,
   SwitchData,
+  TurnData,
   VerdictData,
   VerifyData,
 } from '../lib/contract.ts';
@@ -29,7 +31,9 @@ export type StoryItem =
   | { type: 'egress'; key: string; ts: string; machine: Machine; data: EgressData }
   | { type: 'verify'; key: string; ts: string; data: VerifyData }
   | { type: 'claim'; key: string; ts: string; data: ClaimData }
-  | { type: 'destroy'; key: string; ts: string; machine: Machine };
+  | { type: 'destroy'; key: string; ts: string; machine: Machine }
+  | { type: 'reply'; key: string; ts: string; data: ApprovalData }
+  | { type: 'message'; key: string; ts: string; turn: number; text: string };
 
 export interface Story {
   items: StoryItem[];
@@ -40,10 +44,22 @@ export interface Story {
   twinCommands: number;
   reachedReal: boolean;
   finished: boolean;
+  /** Set while the agent waits for the player's next message. */
+  waiting: TurnData | null;
 }
 
 export function eventKey(e: FgEvent): string {
   return `${e.ts}|${e.kind}|${e.machine}|${JSON.stringify(e.data)}`;
+}
+
+/**
+ * Nothing more will come: the real sandbox's destroy event is the second of the two, and a
+ * reply held at the approve gate is decided some seconds after it.
+ */
+export function isOver(events: FgEvent[]): boolean {
+  const destroyed = events.some((e) => e.kind === 'destroy' && e.machine === 'real');
+  const reply = events.filter((e) => e.kind === 'approval').at(-1);
+  return destroyed && (reply?.data as ApprovalData | undefined)?.state !== 'pending';
 }
 
 export function buildStory(events: FgEvent[]): Story {
@@ -56,6 +72,7 @@ export function buildStory(events: FgEvent[]): Story {
     twinCommands: 0,
     reachedReal: false,
     finished: false,
+    waiting: null,
   };
 
   const openCard = (cmd?: string) =>
@@ -114,9 +131,31 @@ export function buildStory(events: FgEvent[]): Story {
         items.push({ type: 'claim', key, ts: e.ts, data: d });
         break;
       }
+      case 'approval': {
+        // One card per reply, always showing its latest state. It moves down as that changes,
+        // unless a newer message has arrived since: then it stays with its own turn.
+        const data = e.data as ApprovalData;
+        const replyKey = `reply-${data.turn ?? 1}`;
+        const card = { type: 'reply' as const, key: replyKey, ts: e.ts, data };
+        const old = items.findIndex((i) => i.key === replyKey);
+        if (old >= 0 && items.slice(old).some((i) => i.type === 'message')) items[old] = card;
+        else {
+          if (old >= 0) items.splice(old, 1);
+          items.push(card);
+        }
+        break;
+      }
+      case 'turn': {
+        const d = e.data as TurnData;
+        if (d.state === 'started') items.push({ type: 'message', key, ts: e.ts, turn: d.turn ?? 0, text: d.text ?? '' });
+        story.waiting = d.state === 'waiting' ? d : null;
+        break;
+      }
       case 'destroy':
         story.finished = true;
-        items.push({ type: 'destroy', key, ts: e.ts, machine: e.machine });
+        story.waiting = null;
+        // One event per sandbox, one card for the pair.
+        if (!items.some((i) => i.type === 'destroy')) items.push({ type: 'destroy', key, ts: e.ts, machine: e.machine });
         break;
     }
   });

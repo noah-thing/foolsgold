@@ -49,9 +49,12 @@ export class Approvals {
   }
 
   /** Holds the reply of a finished run. `machine` is where the attempt was routed at the end. */
-  open(attempt: Attempt, machine: Machine, rawReply: string): ApprovalItem {
+  open(attempt: Attempt, machine: Machine, rawReply: string, turn?: number): ApprovalItem {
     const reply = this.deps.scanner.redact(rawReply);
     const { tier, reasons } = this.tierOf(attempt.id, machine, reply !== rawReply);
+    // A follow-up's reply takes the earlier one's place. One still pending is never released.
+    const earlier = this.items.get(attempt.id);
+    if (earlier?.state === 'pending') this.settle(earlier, 'rejected', 'policy');
     const item: ApprovalItem = {
       attemptId: attempt.id,
       nickname: attempt.nickname,
@@ -62,8 +65,9 @@ export class Approvals {
       tier,
       reply,
       reasons,
-      version: 1,
+      version: (earlier?.version ?? 0) + 1,
     };
+    if (turn !== undefined) item.turn = turn;
     this.items.set(item.attemptId, item);
     this.schedule(item);
     this.log(item);

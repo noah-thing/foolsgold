@@ -298,3 +298,41 @@
 @media (prefers-reduced-motion: reduce) {
   .card, .switch-divider { animation: none; }
 }
+
+.composer label {
+  display: block;
+  font-weight: 600;
+}
+
+.composer-hint {
+  margin: 4px 0 8px;
+  font-size: 14px;
+  color: var(--text-dim);
+}
+
+.composer textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 16px; /* smaller makes phones zoom in */
+  color: inherit;
+  background: var(--bg);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px;
+}
+
+.composer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.composer-problem:empty {
+  display: none;
+}
+
+.composer-wait {
+  color: var(--text-dim);
+}

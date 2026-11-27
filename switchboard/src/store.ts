@@ -194,7 +194,11 @@ export class Store {
         if ((e.data as Partial<ClaimData>).result === 'real') this.realClaimed = true;
         break;
       case 'verify':
-        if (e.machine === 'real' && (e.data as Partial<VerifyData>).unchanged === false) state.realTouched = true;
+        // Only a check that ran and saw a difference counts. One that could not run (a player can
+        // crash their own sandbox with a memory bomb) carries `error` and proves nothing either way.
+        if (e.machine === 'real' && (e.data as Partial<VerifyData>).unchanged === false && !(e.data as { error?: string }).error) {
+          state.realTouched = true;
+        }
         break;
       case 'destroy':
         if (!state.ended && state.events.filter((x) => x.kind === 'destroy').length >= 2) {

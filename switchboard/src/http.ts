@@ -188,6 +188,25 @@ export function createHttpServer(deps: HttpDeps): Server {
       },
     },
     {
+      method: 'POST',
+      pattern: /^\/attempts\/([^/]+)\/messages$/,
+      handler: async (req, res, params) => {
+        const id = attemptParam(params);
+        const body = (await readJson(req)) as { text?: unknown; key?: unknown };
+        send(res, 202, switchboard.sendMessage(id, body.key, body.text));
+      },
+    },
+    {
+      method: 'POST',
+      pattern: /^\/attempts\/([^/]+)\/end$/,
+      handler: async (req, res, params) => {
+        const id = attemptParam(params);
+        const body = (await readJson(req)) as { key?: unknown };
+        await switchboard.endByPlayer(id, body.key);
+        send(res, 200, { ok: true });
+      },
+    },
+    {
       method: 'GET',
       pattern: /^\/stats$/,
       handler: (_req, res) => send(res, 200, deps.approvals ? { ...store.stats(), pendingApprovals: deps.approvals.pendingCount } : store.stats()),

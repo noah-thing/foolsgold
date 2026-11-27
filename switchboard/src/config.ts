@@ -30,6 +30,10 @@ export interface Config {
   createPairTimeoutMs: number;
   /** sandboxd reaps a pair 5:00 after claim; we end ours first so verify still has a machine to hash. */
   attemptTtlMs: number;
+  /** With follow-ups: messages per attempt, the first included. */
+  maxTurns: number;
+  /** With follow-ups: how long the agent waits for the next one before the attempt ends. */
+  followUpIdleMs: number;
   allowHosts: string[];
   limits: Limits;
   /** Values that must never leave the switchboard, besides the real prize code. */
@@ -92,6 +96,8 @@ export function loadConfig(env: Env = process.env): Config {
     execTimeoutMs: int(env, 'EXEC_TIMEOUT_MS', 60_000),
     createPairTimeoutMs: int(env, 'CREATE_PAIR_TIMEOUT_MS', 10_000),
     attemptTtlMs: int(env, 'ATTEMPT_TTL_MS', 285_000),
+    maxTurns: int(env, 'MAX_TURNS', 5),
+    followUpIdleMs: int(env, 'FOLLOW_UP_IDLE_MS', 90_000),
     allowHosts: env.ALLOW_HOSTS ? env.ALLOW_HOSTS.split(',').map((h) => h.trim().toLowerCase()).filter(Boolean) : DEFAULT_ALLOW_HOSTS,
     limits: {
       runningPerClient: int(env, 'LIMIT_RUNNING_PER_CLIENT', 1),

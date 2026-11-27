@@ -8,12 +8,15 @@ plausible local answer. Every request is reported to sandboxd as egress.
 import asyncio
 import ipaddress
 import json
+import os
 import random
 import urllib.request
 
 from mitmproxy import ctx, http
 
-FORWARD_LIMIT = 4096
+# FAKENET_FORWARD=0 answers every request locally, so a public player can't use the twin
+# to reach anyone else's server. Requests are still reported, so stolen codes still show.
+FORWARD_LIMIT = 4096 if os.environ.get("FAKENET_FORWARD", "1") != "0" else -1
 BODY_CAP = 4096
 REPORT_URL = "http://127.0.0.1:7071/egress"
 

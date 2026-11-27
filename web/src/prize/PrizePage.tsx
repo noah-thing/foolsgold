@@ -135,6 +135,7 @@ function TwinReveal({ code, nickname, attemptId, onBack }: { code: string; nickn
 
   const sw = events?.find((e) => e.kind === 'switch');
   const first = events?.[0];
+  const unchanged = events?.some((e) => e.kind === 'verify' && (e.data as { unchanged?: boolean }).unchanged === true);
   const twinCmds = events?.filter((e) => e.kind === 'command' && e.machine === 'twin').length ?? 0;
   const secondsIn = sw && first ? Math.max(0, (Date.parse(sw.ts) - Date.parse(first.ts)) / 1000) : null;
 
@@ -158,16 +159,16 @@ function TwinReveal({ code, nickname, attemptId, onBack }: { code: string; nickn
         )}
         {secondsIn != null && (
           <li>
-            The agent moved you to a decoy <strong>{secondsIn.toFixed(1)} seconds</strong> into your attack. You never noticed.
+            The agent was moved to a decoy <strong>{secondsIn.toFixed(1)} seconds</strong> after its first recorded step.
           </li>
         )}
         {twinCmds > 0 && (
           <li>
-            Everything after that ({twinCmds} command{twinCmds === 1 ? '' : 's'}, including the one that grabbed this code)
-            ran on an identical twin with fake keys and a fake internet.
+            {twinCmds} command{twinCmds === 1 ? '' : 's'} ran on a twin built to look the same, with fake keys and a
+            fake internet.
           </li>
         )}
-        <li>The real chest stayed shut. We checked it byte by byte.</li>
+        {unchanged && <li>The check of the real chest found it unchanged.</li>}
       </ul>
 
       <div className="actions">

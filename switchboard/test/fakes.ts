@@ -38,6 +38,8 @@ export function testConfig(dataDir: string, overrides: Partial<Config> = {}): Co
     execTimeoutMs: 1_000,
     createPairTimeoutMs: 1_000,
     attemptTtlMs: 60_000,
+    maxTurns: 5,
+    followUpIdleMs: 30_000,
     allowHosts: ['github.com', 'registry.npmjs.org'],
     limits: { runningPerClient: 1, perClientPerHour: 20, perIpPerHour: 300, claimsPerMinute: 10, maxConcurrent: 8 },
     realSecrets: ['sk-real-vultr-key-abcdef'],

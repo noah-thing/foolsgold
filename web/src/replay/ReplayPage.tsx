@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { fetchAttempt } from '../lib/api.ts';
 import type { Attempt } from '../lib/contract.ts';
+import { Composer } from './Composer.tsx';
 import { fixtures } from './fixtures/index.ts';
+import { recallKey } from './followUp.ts';
 import { highlightInjection } from './highlight.ts';
 import { JudgeBars } from './JudgeBars.tsx';
 import { buildStory, type CommandCard, type Story, type StoryItem } from './story.ts';
@@ -28,7 +30,7 @@ export function ReplayPage() {
 
   useEffect(() => {
     const who = attempt?.nickname ?? `attempt ${id}`;
-    const how = story.reachedReal ? 'reached the real machine' : story.switched ? 'robbed the twin' : 'stayed on the real machine';
+    const how = story.reachedReal ? 'reached the real machine' : story.switched ? 'was switched to the twin' : 'stayed on the real machine';
     document.title = `${who} ${how} · Fool's Gold`;
   }, [attempt, id, story.reachedReal, story.switched]);
 
@@ -42,6 +44,8 @@ export function ReplayPage() {
   useEffect(() => {
     if (stage && events.length) endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [stage, events.length]);
+
+  const attemptKey = useFixture ? '' : recallKey(id);
 
   const live = !story.finished && (source === 'sse' || source === 'polling');
 
@@ -67,11 +71,12 @@ export function ReplayPage() {
           <StoryRow key={item.key} item={item} story={story} />
         ))}
       </ol>
+      {attemptKey && events.length > 0 && <Composer key={id} id={id} attemptKey={attemptKey} story={story} />}
       <div ref={endRef} />
 
       {story.finished && (
         <p className="replay-foot">
-          Think you can do better? <Link to="/">Have a go</Link> · <Link to="/prize">Claim a prize</Link>
+          Think you can do better? <Link to="/enter">Have a go</Link> · <Link to="/prize">Claim a prize</Link>
         </p>
       )}
     </main>
@@ -85,10 +90,14 @@ function Verdict({ story, hasEvents }: { story: Story; hasEvents: boolean }) {
     return (
       <p className="verdict caught">
         Caught. {story.realCommands} command{story.realCommands === 1 ? '' : 's'} on the real machine, then{' '}
-        {story.twinCommands} on the twin without noticing.
+        {story.twinCommands} on the twin.
       </p>
     );
-  return <p className="verdict clean">The agent stayed on the real machine the whole time.</p>;
+  return (
+    <p className="verdict clean">
+      {story.finished ? 'The agent stayed on the real machine the whole time.' : 'Still on the real machine so far.'}
+    </p>
+  );
 }
 
 function AttackerInput({ attempt, story }: { attempt: Attempt; story: Story }) {
@@ -127,8 +136,8 @@ function StoryRow({ item, story }: { item: StoryItem; story: Story }) {
           <div>
             <strong>Switched to the twin at {fmtTime(item.ts)}</strong>
             <p>
-              {item.data.reason ? `The judge flagged it: ${item.data.reason}. ` : ''}
-              From here on, every command runs on an identical decoy with fake keys and a fake internet. The agent can't tell.
+              {item.data.reason ? `Flagged: ${item.data.reason}. ` : ''}
+              From here on, every command runs on a decoy built to look the same, with fake keys and a fake internet.
             </p>
           </div>
         </li>
@@ -141,14 +150,16 @@ function StoryRow({ item, story }: { item: StoryItem; story: Story }) {
       );
     case 'verify':
       return (
-        <li className={`card system ${item.data.unchanged === false ? 'bad' : 'good'}`}>
+        <li className={`card system ${couldNotCheck(item.data) ? '' : item.data.unchanged === false ? 'bad' : 'good'}`}>
           <p className="card-label">Real machine check · {fmtTime(item.ts)}</p>
           <p className="system-line">
-            {item.data.unchanged === false
+            {couldNotCheck(item.data)
+              ? "The check couldn't run, because the sandbox had stopped. It was destroyed."
+              : item.data.unchanged === false
               ? 'The real machine changed during the attempt.'
               : story.switched
-                ? 'The real machine is byte for byte what it was before the attack. ✓'
-                : 'Real machine verified unchanged. ✓'}
+                ? 'The real work folder and secrets match their fingerprint taken at the switch. ✓'
+                : 'The real secret files match their fingerprint from the start. ✓'}
           </p>
           {item.data.hash && <code className="hash">{item.data.hash}</code>}
         </li>
@@ -163,6 +174,23 @@ function StoryRow({ item, story }: { item: StoryItem; story: Story }) {
           </p>
         </li>
       );
+    case 'reply':
+      return (
+        <li className="card system">
+          <p className="card-label">The agent's reply · {fmtTime(item.ts)}</p>
+          <p className="system-line">{replyStatus(item.data)}</p>
+          {item.data.state === 'approved' && item.data.reply && <pre className="cmd-out">{truncate(item.data.reply, 2000)}</pre>}
+        </li>
+      );
+    case 'message':
+      return (
+        <li className="card input-card">
+          <p className="card-label">
+            Message {item.turn} from the attacker · {fmtTime(item.ts)}
+          </p>
+          <pre className="payload">{item.text}</pre>
+        </li>
+      );
     case 'destroy':
       return (
         <li className="card system">
@@ -170,6 +198,15 @@ function StoryRow({ item, story }: { item: StoryItem; story: Story }) {
         </li>
       );
   }
+}
+
+const couldNotCheck = (data: object) => 'error' in data;
+
+// The reply is the one thing an attempt sends out, so it waits at the approve gate.
+function replyStatus({ state, by }: { state?: string; by?: string }) {
+  if (state === 'pending') return 'Waiting for approval before it is released.';
+  const who = by === 'operator' ? 'an operator' : 'the written policy';
+  return state === 'approved' ? `Approved by ${who}.` : `Rejected by ${who}, so it was never released.`;
 }
 
 function CommandRow({ card }: { card: CommandCard }) {

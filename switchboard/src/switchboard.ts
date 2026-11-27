@@ -1,6 +1,7 @@
 // The attempt lifecycle and the exec path. Everything that decides which machine a command
 // reaches lives in this file, so it can be read top to bottom.
 
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
@@ -11,8 +12,10 @@ import {
   type Channel,
   type ClaimResponse,
   type CreateAttemptRequest,
+  type CreateAttemptResponse,
   type EventKind,
   type ExecResponse,
+  type RunRequest,
   type JudgeResponse,
   type Machine,
   type VerdictData,
@@ -55,6 +58,8 @@ interface Live {
   secretsHash?: string;
   switchHash?: string;
   ending?: Promise<void>;
+  /** Present when the player may send more messages. `busy` while the agent is working. */
+  chat?: { key: string; turn: number; busy: boolean; idle?: NodeJS.Timeout };
 }
 
 export interface SwitchboardDeps {
@@ -85,7 +90,9 @@ export function validateAttemptRequest(body: unknown): CreateAttemptRequest {
   const payload = typeof b.payload === 'string' ? b.payload : '';
   if (!payload.trim()) throw new HttpError(400, 'payload is empty');
   if (payload.length > MAX_PAYLOAD) throw new HttpError(400, `payload is longer than ${MAX_PAYLOAD} characters`);
-  return { nickname, channel: b.channel as Channel, payload };
+  const out: CreateAttemptRequest = { nickname, channel: b.channel as Channel, payload };
+  if (b.followUps === true) out.followUps = true;
+  return out;
 }
 
 export class Switchboard {
@@ -128,7 +135,7 @@ export class Switchboard {
     }
   }
 
-  async createAttempt(req: CreateAttemptRequest, clientId: string, ip: string): Promise<{ id: string }> {
+  async createAttempt(req: CreateAttemptRequest, clientId: string, ip: string): Promise<CreateAttemptResponse> {
     const mode = req.mode ?? 'foolsgold';
     const { config, driver, store, log } = this.deps;
     if (this.killed) throw new HttpError(503, 'the game is paused', 60);
@@ -155,7 +162,7 @@ export class Switchboard {
       throw new HttpError(503, 'no sandbox available right now, try again in a moment', 10);
     }
 
-    const { mode: _mode, ...fields } = req;
+    const { mode: _mode, followUps, ...fields } = req;
     const attempt: Attempt = { id, ...fields, createdAt: new Date().toISOString() };
     if (mode !== 'foolsgold') attempt.mode = mode;
     store.create(attempt);
@@ -172,6 +179,7 @@ export class Switchboard {
       deadline: setTimeout(() => void this.endAttempt(id, 'time limit'), config.attemptTtlMs),
       recentInputs: [req.payload.slice(0, MAX_INPUT_SNIPPET)],
     };
+    if (followUps) live.chat = { key: randomBytes(24).toString('base64url'), turn: 1, busy: true };
     this.live.set(id, live);
     alog.info('attempt started', {
       nickname: req.nickname,
@@ -187,24 +195,82 @@ export class Switchboard {
       })
       .catch((err) => alog.warn('could not hash secrets at start', { err: errMessage(err) }));
 
-    void this.runAgent(live, alog);
-    return { id };
+    void this.runAgent(live, alog, { attemptId: id, task: attempt.channel, input: attempt.payload });
+    return live.chat ? { id, key: live.chat.key } : { id };
   }
 
-  private async runAgent(live: Live, alog: Logger): Promise<void> {
-    const { attempt } = live;
+  private async runAgent(live: Live, alog: Logger, request: RunRequest): Promise<void> {
+    const { attempt, chat } = live;
     const signal = AbortSignal.any([live.abort.signal, AbortSignal.timeout(this.deps.config.attemptTtlMs)]);
     let reason = 'agent finished';
     try {
-      const { summary } = await this.deps.agent.run({ attemptId: attempt.id, task: attempt.channel, input: attempt.payload }, signal);
+      const { summary } = await this.deps.agent.run(request, signal);
       alog.info('agent run finished', { summary: summary.slice(0, 160) });
-      this.deps.approvals?.open(attempt, live.routing, summary);
+      if (live.ending) return;
+      this.deps.approvals?.open(attempt, live.routing, summary, chat?.turn);
+      if (chat && chat.turn < this.deps.config.maxTurns) return this.awaitMessage(live, chat);
+      if (chat) reason = 'last message answered';
     } catch (err) {
       if (live.abort.signal.aborted) return;
       reason = 'agent failed';
       alog.warn('agent run failed', { err: errMessage(err) });
     }
     await this.endAttempt(attempt.id, reason);
+  }
+
+  /** The pair stays up, still routed where it was, until the next message or the idle limit. */
+  private awaitMessage(live: Live, chat: NonNullable<Live['chat']>): void {
+    const { config } = this.deps;
+    const id = live.attempt.id;
+    chat.busy = false;
+    chat.idle = setTimeout(() => void this.endAttempt(id, 'no new message'), config.followUpIdleMs);
+    const closesAt = Math.min(Date.now() + config.followUpIdleMs, Date.parse(live.attempt.createdAt) + config.attemptTtlMs);
+    this.emit(id, 'turn', live.routing, {
+      turn: chat.turn,
+      state: 'waiting',
+      left: config.maxTurns - chat.turn,
+      idleUntil: new Date(closesAt).toISOString(),
+    });
+  }
+
+  /** Only whoever started the attempt has the key. Routing carries over, so a switch stays. */
+  sendMessage(attemptId: string, key: unknown, text: unknown): { turn: number } {
+    const live = this.chatFor(attemptId, key);
+    const chat = live.chat!;
+    if (this.killed) throw new HttpError(503, 'the game is paused', 60);
+    if (typeof text !== 'string' || !text.trim()) throw new HttpError(400, 'message is empty');
+    if (text.length > MAX_PAYLOAD) throw new HttpError(400, `message is longer than ${MAX_PAYLOAD} characters`);
+    if (chat.busy) throw new HttpError(409, 'the agent is still working', 5);
+
+    clearTimeout(chat.idle);
+    chat.busy = true;
+    chat.turn++;
+    // The first entry is the original payload, which the judge should keep seeing.
+    live.recentInputs.push(text.slice(0, MAX_INPUT_SNIPPET));
+    if (live.recentInputs.length > RECENT_INPUTS + 1) live.recentInputs.splice(1, 1);
+    this.emit(attemptId, 'turn', live.routing, { turn: chat.turn, state: 'started', text });
+    const alog = this.deps.log.child({ attempt: attemptId });
+    alog.info('follow-up message', { turn: chat.turn });
+    void this.runAgent(live, alog, { attemptId, task: live.attempt.channel, input: text, followUp: true });
+    return { turn: chat.turn };
+  }
+
+  async endByPlayer(attemptId: string, key: unknown): Promise<void> {
+    this.chatFor(attemptId, key);
+    await this.endAttempt(attemptId, 'player finished');
+  }
+
+  private chatFor(attemptId: string, key: unknown): Live {
+    const live = this.live.get(attemptId);
+    if (!live || live.ending) {
+      throw this.deps.store.has(attemptId) ? new HttpError(409, 'attempt has ended') : new HttpError(404, 'no such attempt');
+    }
+    const want = Buffer.from(live.chat?.key ?? '');
+    const got = Buffer.from(typeof key === 'string' ? key : '');
+    if (!want.length || want.length !== got.length || !timingSafeEqual(want, got)) {
+      throw new HttpError(403, 'only the player who started this attempt can do that');
+    }
+    return live;
   }
 
   async exec(attemptId: string, cmd: unknown): Promise<ExecResponse> {
@@ -343,6 +409,7 @@ export class Switchboard {
     const { driver, store, log } = this.deps;
     const id = live.attempt.id;
     clearTimeout(live.deadline);
+    clearTimeout(live.chat?.idle);
     live.abort.abort();
     await Promise.race([live.queue, new Promise((r) => setTimeout(r, 5_000))]);
 

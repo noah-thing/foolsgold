@@ -116,6 +116,7 @@ export function EnterPage() {
       nickname: cleanNickname(nickname),
       channel,
       payload: channel === 'page' ? draft.trim() : draft,
+      followUps: true,
     });
     // The player may have left for another page while we waited; do not pull them back.
     if (!mounted.current) return;

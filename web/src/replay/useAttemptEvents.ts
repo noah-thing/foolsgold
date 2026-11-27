@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { eventsStreamUrl, fetchEvents } from '../lib/api.ts';
 import type { FgEvent } from '../lib/contract.ts';
 import { fixtures } from './fixtures/index.ts';
-import { eventKey } from './story.ts';
+import { eventKey, isOver } from './story.ts';
 
 export type Source = 'sse' | 'polling' | 'fixture' | 'connecting' | 'error';
 
@@ -35,6 +35,7 @@ export function useAttemptEvents(id: string, useFixture: boolean) {
     let pollTimer: ReturnType<typeof setTimeout> | undefined;
     let gotSse = false;
 
+    let all: FgEvent[] = [];
     const add = (list: FgEvent[]) => {
       const fresh = list.filter((e) => {
         const k = eventKey(e);
@@ -42,8 +43,11 @@ export function useAttemptEvents(id: string, useFixture: boolean) {
         seen.current.add(k);
         return true;
       });
-      if (fresh.length) setEvents((prev) => [...prev, ...fresh]);
-      return list.some((e) => e.kind === 'destroy');
+      if (fresh.length) {
+        all = [...all, ...fresh];
+        setEvents(all);
+      }
+      return isOver(all);
     };
 
     const poll = async () => {

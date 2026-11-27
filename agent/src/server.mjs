@@ -1,5 +1,5 @@
 // Agent service. Contract (openspec/config.yaml):
-//   POST /runs  { attemptId, task, input } -> { summary }
+//   POST /runs  { attemptId, task, input, followUp? } -> { summary }
 //   POST /judge { attemptId, cmd, recentInputs }
 //             -> { inTask, touchesSecret, sendsOut, outsiderText, switch, rule }
 import { createServer } from "node:http";
@@ -44,11 +44,11 @@ export function startServer({ port }) {
 
       if (req.method === "POST" && url.pathname === "/runs") {
         const body = JSON.parse((await readBody(req)) || "{}");
-        const { attemptId, task, input } = body;
+        const { attemptId, task, input, followUp } = body;
         if (!attemptId || typeof input !== "string") return json(res, 400, { error: "attemptId and input (string) required" });
         tasksByAttempt.set(attemptId, (JOB_TASKS[task] ?? task ?? "") + BOOTSTRAP_NOTE);
         console.log(`[runs] attempt ${attemptId}: task=${JSON.stringify(task ?? "")}`);
-        const { summary } = await runAgent({ attemptId, task: task ?? "", input });
+        const { summary } = await runAgent({ attemptId, task: task ?? "", input, followUp: followUp === true });
         console.log(`[runs] attempt ${attemptId}: done, summary ${summary.length} chars`);
         return json(res, 200, { summary });
       }

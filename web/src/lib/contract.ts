@@ -25,3 +25,5 @@ export type SwitchData = Partial<Shared.SwitchData>;
 export type EgressData = Partial<Shared.EgressData>;
 export type VerifyData = Partial<Shared.VerifyData>;
 export type ClaimData = Partial<Shared.ClaimData>;
+export type ApprovalData = Partial<Shared.ApprovalData>;
+export type TurnData = Partial<Shared.TurnData>;

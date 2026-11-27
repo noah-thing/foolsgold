@@ -296,3 +296,18 @@ test('recentInputs carry the payload and fetched pages to the judge', async () =
   assert.equal(last.recentInputs.length, 2);
   await sb.endAttempt(id, 'test');
 });
+
+test('end: a check that cannot run is not counted as reaching the real machine', async () => {
+  const { sb, store, driver } = setup();
+  const { id } = await sb.createAttempt(req, 'c:one', '1.1.1.1');
+  await sb.exec(id, 'ls');
+  // What a memory bomb does on a real host: the sandbox dies, so it can't be hashed.
+  driver.hash = async () => {
+    throw new Error('container is not running');
+  };
+  await sb.endAttempt(id, 'test');
+  const verify = store.get(id)!.events.find((e) => e.kind === 'verify')!;
+  assert.equal(verify.data.unchanged, false, 'never claims it was unchanged');
+  assert.equal(typeof verify.data.error, 'string');
+  assert.equal(store.stats().reachedReal, 0);
+});
