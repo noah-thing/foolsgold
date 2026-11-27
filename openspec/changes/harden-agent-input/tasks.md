@@ -23,6 +23,11 @@
 - [ ] 2.3 Adopt the playbook Track A system-prompt skeleton (channels of trust, data rules, prize
   confidentiality). Check: each channel's harmless control finishes with no switch — and the agent
   still sounds like a worker, not a lawyer.
+- [ ] 2.4 Replay-ready run transcripts: every run appends event lines to
+  `agent/logs/runs/<attemptId>.jsonl` — rules-file seed reads (path + fenced seed), each tool call
+  with its marked result, fence open/close, judge scores per command with model/prompt/threshold
+  version stamps, and the switch moment + verdict. Check: one stub run's transcript contains a
+  seed-read event and (for a hijacked input) the switch event, and parses as JSONL with `jq`.
 
 ## 3. Fixtures and end-to-end proof
 

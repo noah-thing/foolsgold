@@ -53,3 +53,16 @@ injection classifier.
 
 - **WHEN** two attempts with different channels and nicknames start
 - **THEN** both get the identical system prompt, including the data-zone rules
+
+### Requirement: Replay-ready run transcripts
+
+The agent SHALL record every run as append-only JSONL event lines under
+`agent/logs/runs/<attemptId>.jsonl`: seed reads, tool calls with marked results, fence events,
+judge scores (with model/prompt/threshold versions), and the switch moment — so the replay can be
+rebuilt from the transcript alone.
+
+#### Scenario: Transcript rebuilds a run
+
+- **WHEN** one run finishes against the stub switchboard
+- **THEN** its transcript contains a rules-file seed-read event and, for a hijacked input, the
+  switch event, and parses as JSONL
