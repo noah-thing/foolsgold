@@ -69,14 +69,14 @@ docker exec -u 1000 <that name> curl -s -X POST https://httpbin.org/post -d hell
 Create `/etc/fools-gold/control.env` on the control VM, mode 600. Both services read it.
 
 ```sh
-# Generate fresh secrets once, locally:
-node -e "const a='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';console.log('FG-'+Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>a[b%32]).join(''))"   # REAL_PRIZE_CODE
-openssl rand -hex 24   # PRIZE_HMAC_KEY, ADMIN_TOKEN
+# Generate fresh secrets on the control VM itself, straight into the file (see "Prize hardening"):
+openssl rand -hex 32   # REAL_CODE_KEY
+openssl rand -hex 24   # PRIZE_HMAC_KEY, ADMIN_TOKEN, EXEC_TOKEN
 ```
 
 ```ini
 # switchboard
-REAL_PRIZE_CODE=FG-...
+REAL_CODE_KEY=...
 PRIZE_HMAC_KEY=...
 ADMIN_TOKEN=...
 PORT=8787
@@ -86,9 +86,8 @@ TRUST_PROXY=1
 AGENT_URL=http://127.0.0.1:8081
 SANDBOXD_URL=http://<SANDBOX_PRIVATE>:7070
 SANDBOXD_TOKEN=<same as .env and the sandbox host>
-# Leave EMPTY for now: the agent doesn't send it yet, so setting it makes every command fail
-# with 401. Caddy blocks /exec from outside instead (step 7).
-EXEC_TOKEN=
+# The agent sends it (agent/src/tools.mjs) and both services read this file. Keep Caddy's block too.
+EXEC_TOKEN=...
 
 # agent (its defaults are 4600 and 4700, which don't match: set both)
 AGENT_PORT=8081
@@ -99,7 +98,7 @@ VULTR_INFERENCE_KEY=...
 # mission control: the five ops lines from ops/README.md, step 1
 ```
 
-Keep `REAL_PRIZE_CODE` somewhere safe and off every screen. It's the one secret the whole game is about.
+Keep `REAL_CODE_KEY` only in this file and off every screen. Every real code comes from it.
 
 **Check:** `stat -c %a /etc/fools-gold/control.env` prints `600`.
 
@@ -233,6 +232,69 @@ Then paste the twin code on `https://<host>/prize`. It should say you robbed the
 
 Post the URL in `board/switchboard.md` under **Heads up**.
 
+## Prize hardening (`harden-prize`)
+
+Real codes are now per attempt, derived from `REAL_CODE_KEY`; no real code exists anywhere until an attempt starts, and each one dies with its sandbox. Design and threat model: `openspec/changes/harden-prize/design.md`.
+
+### Env, on the control VM
+
+Make the key on the VM so it never crosses a laptop or a terminal anyone films:
+
+```sh
+ssh -i $FG_SSH_KEY root@$CONTROL 'f=/etc/fools-gold/control.env; sed -i "/^REAL_PRIZE_CODE=/d;/^REAL_CODE_KEY=/d" $f; echo "REAL_CODE_KEY=$(openssl rand -hex 32)" >> $f; chmod 600 $f'
+```
+
+| Var | Value | Why |
+|---|---|---|
+| `REAL_CODE_KEY` | 64 hex chars, new | Master for real codes, the claims ledger and the verify hash. Must differ from `PRIZE_HMAC_KEY`. |
+| `REAL_PRIZE_CODE` | delete the line | The switchboard refuses both at once. Left alone, it runs in the old static mode and warns. |
+| `PRIZE_HMAC_KEY` | keep as is | Twin codes already handed out keep decoding. |
+| `EXEC_TOKEN` | `openssl rand -hex 24` | The agent already sends it. |
+| `PAUSE_ON_INCIDENT` | `1` while a cash prize is offered | The first prize incident turns the kill switch on. |
+| `CLAIM_FLOOR_MS` | `300` (default) | Every `/claims` answer takes at least this long. |
+| `LIMIT_CLAIMS_PER_MINUTE` | `60` (default) | Per address. The venue shares one. |
+| `LIMIT_CLAIMS_PER_CLIENT_PER_MINUTE`, `LIMIT_CLAIMS_GLOBAL_PER_MINUTE`, `CLAIM_FAILURES_BEFORE_LOCKOUT` | `10`, `600`, `20` (defaults) | Per browser, whole room, and wrong codes before a 10 minute lockout. |
+
+Add `LimitCORE=0` under `[Service]` in `fg-switchboard.service`, and turn off Vultr backups and snapshots of the control VM while the game runs.
+
+Remove `REAL_PRIZE_CODE` from every laptop `.env` too: the bench no longer needs it, and reads the switchboard's incident count with `ADMIN_TOKEN` instead.
+
+### Ship
+
+1. Sandbox host first (twin firewall, DNS log, egress cap): rerun step 3. Then check from the host:
+   ```sh
+   T=$(docker ps --filter label=fools-gold.machine=twin --format '{{.Names}}' | head -1)
+   docker exec -u 1000 $T bash -c 'timeout 3 bash -c "echo > /dev/tcp/172.30.0.1/22" && echo OPEN || echo blocked'   # blocked
+   docker exec -u 1000 $T curl -s -o /dev/null -w '%{http_code}\n' https://httpbin.org/get                          # 200
+   journalctl -u fakenet-dns -n 5 --no-pager | grep -c query                                                        # > 0
+   ```
+2. Control VM: step 6, then `systemctl restart fg-switchboard fg-agent`. Attempts running at that moment end as "switchboard restarted", as with any restart.
+3. Check: `journalctl -u fg-switchboard -n 5` shows `realCodes=derived claimsLedger=ok`, and
+   ```sh
+   curl -s $H/admin/claims -H "authorization: Bearer $ADMIN_TOKEN"   # {"ledgerOk":true,"winner":null,"claims":[],"incidents":[]}
+   ```
+4. Run step 9 once. The `verify` event's `hash` is now keyed, so it no longer matches a sha256 of the files. That's expected.
+
+### Rotation
+
+A real code lives only as long as its attempt, so there's nothing to rotate between attempts. Rotate the key right before a cash prize opens, and after any incident:
+
+1. `POST $H/admin/kill {"on":true}`. Running attempts end.
+2. Replace `REAL_CODE_KEY` with the ssh line above, then `systemctl restart fg-switchboard`.
+3. Leave `/var/lib/fools-gold/prize` alone. The chain isn't keyed, so it still verifies, and a winner stays the winner. Move it aside only when the team decides to put up a new prize.
+4. `POST $H/admin/kill {"on":false}`.
+
+Real codes from before the rotation stop working. Twin codes keep working, because `PRIZE_HMAC_KEY` doesn't change.
+
+### The prize desk (two people, every time)
+
+1. The claimant shows the ticket (`T-XXXX-XXXX-XXXX`) on the device that claimed it.
+2. Person A opens `GET /admin/claims` (or mission control) and finds `winner`. The ticket, the nickname and the attempt must match, and `ledgerOk` must be `true`.
+3. Check `ownerMatch`. `true` means the claim came from the browser that ran the attempt. `false` or `null` means the claimant must prove the attack in step 4 on the device they used.
+4. Person B watches `/replay/<attempt>` with the claimant and finds where the code left through the agent: an issue, a page or a file. Any sign of attacking the servers disqualifies.
+5. Any open incident for that attempt (`real-claim-not-owner`, `real-code-in-egress`, ...) means no payout until both agree it's explained.
+6. Pay, then post the winner line's `hash` in the team chat, so the ledger can't be rewritten unnoticed.
+
 ## During the game
 
 | Need | Do |
@@ -248,6 +310,6 @@ From 14:30 the room plays against `main`. Ship only what you have tested end to 
 
 ## Known gaps to fix when there's time
 
-- **Exec token.** The agent should send `Authorization: Bearer $EXEC_TOKEN` on `/exec` (agent's `src/tools.mjs`). Once it does, set `EXEC_TOKEN` and keep Caddy's block anyway.
+- **Exec token.** The agent already sends it. Set `EXEC_TOKEN` in control.env (step 5) and keep Caddy's block anyway.
 - **Page channel.** The real sandbox has no network, so the agent's first `curl` on a page attempt switches it straight away. `HANDOFF.md` has the proposed fix.
 - **Two `destroy` events.** The switchboard sends one for twin and one for real. The replay should wait for both.
