@@ -47,7 +47,9 @@ Before you change a shared contract, say so in the team chat.
 ## Working together
 
 - Stay in your own folders. Tell the team before you touch `shared/`.
-- Pull before you push, and commit small.
+- Every task gets its own short branch, `<role>/<task>-<slug>`, and goes back to main through a pull request. You merge your own pull request, unless it changes `openspec/config.yaml` or `shared/`. Those need one teammate's approval first, so post the link in the chat. `AGENTS.md` has the exact commands, and the commit guard keeps code off main.
+- Your agent announces every task in `board/<role>.md` on main before it starts, so the other agents see it on their next pull. Open `board/` or run `gh pr list` to see who is on what.
+- Install the GitHub CLI and run `gh auth login` once, so your agent can open and merge pull requests.
 - Keep secrets in `.env` (copy `.env.example`) and out of git.
 - OpenSpec sends anonymous usage stats. Run `export OPENSPEC_TELEMETRY=0` to turn them off.
 

@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
-# Blocks commits that touch another teammate's folders.
+# Keeps four agents out of each other's way.
+#   main:              only your own board/<role>.md
+#   <role>/... branch: only your own folders, never the board
 # Set your role once: git config fg.owner <switchboard|agent|prize|game>
 # Meant to cross the line? Agree in the team chat, then: FG_ALLOW=1 git commit ...
 
 [ "$FG_ALLOW" = "1" ] && exit 0
+
+# Merging main into your branch brings in everyone's files, so merge commits pass.
+git rev-parse -q --verify MERGE_HEAD >/dev/null && exit 0
 
 owner=$(git config fg.owner)
 if [ -z "$owner" ]; then
@@ -11,7 +16,34 @@ if [ -z "$owner" ]; then
   exit 1
 fi
 
-# Everyone may tick their own tasks and archive into the main specs.
+branch=$(git symbolic-ref --short -q HEAD)
+staged=$(git diff --cached --name-only)
+
+if [ "$branch" = "main" ]; then
+  other=$(echo "$staged" | grep -vx "board/$owner.md")
+  if [ -n "$other" ]; then
+    echo "pre-commit: on main you may only commit board/$owner.md. Build on a branch:"
+    echo "  git switch -c $owner/<task>-<slug>"
+    echo "These files can't go straight to main:"
+    echo "$other" | sed 's/^/  /'
+    exit 1
+  fi
+  exit 0
+fi
+
+if [ -n "$branch" ]; then
+  case "$branch" in
+    "$owner"/*) ;;
+    *) echo "pre-commit: branch '$branch' should start with '$owner/'. Rename it: git branch -m $owner/<task>-<slug>"; exit 1 ;;
+  esac
+fi
+
+if echo "$staged" | grep -q '^board/'; then
+  echo "pre-commit: the board lives on main. Commit your work here, then switch to main to update board/$owner.md."
+  exit 1
+fi
+
+# Everyone may archive into the main specs.
 common='^(openspec/specs/|openspec/changes/archive/|README\.md$)'
 
 case "$owner" in
@@ -22,7 +54,8 @@ case "$owner" in
   *) echo "pre-commit: unknown role '$owner'"; exit 1 ;;
 esac
 
-bad=$(git diff --cached --name-only | while read -r f; do
+bad=$(echo "$staged" | while read -r f; do
+  [ -z "$f" ] && continue
   if echo "$f" | grep -Eq "$common"; then continue; fi
   if [ -n "$theirs" ] && echo "$f" | grep -Eq "$theirs"; then echo "$f"; continue; fi
   echo "$f" | grep -Eq "$mine" || echo "$f"

@@ -80,6 +80,7 @@ web/           entry page, prize page, replay, leaderboard
 shared/        the types all parts agree on
 openspec/      the plan: specs, changes and the day's rules
 docs/          team setup, launch message, final numbers
+board/         who is building what right now, one file per role
 ```
 
 We plan each part with [OpenSpec](https://github.com/Fission-AI/OpenSpec). The changes in `openspec/changes/` show what we planned and how far each one got. To join in, start with [docs/TEAM.md](docs/TEAM.md).
