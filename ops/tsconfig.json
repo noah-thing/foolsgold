@@ -15,5 +15,6 @@
     "skipLibCheck": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "server", "mock", "test", "vite.config.ts"]
+  "include": ["src", "server", "mock", "test", "vite.config.ts"],
+  "exclude": ["mock/real-switchboard.ts"]
 }

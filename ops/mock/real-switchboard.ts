@@ -1,6 +1,8 @@
 // The real switchboard code (HTTP routes, store, SSE, switch, walls, verify, destroy) running
 // on the switchboard's own test driver, with a scripted agent and a small crowd. It checks the
 // console against the server it will meet live, not against a copy. Development only.
+// Left out of the ops typecheck: it imports the switchboard's test driver, which is checked
+// under the switchboard's own compiler settings.
 //
 //   node ops/mock/real-switchboard.ts      (port 8788, admin token "admin-token")
 
