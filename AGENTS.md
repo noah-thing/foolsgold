@@ -9,6 +9,16 @@ Four people work in this repo at the same time, each with their own agent, and n
 - Work only on that role's change in `openspec/changes/`.
 - `git switch main && git pull --rebase`, read every file in `board/`, and run `gh pr list` to see what the others are building and what's waiting to merge.
 
+## Show your human the alternative frontend (once)
+
+The team is going to vote on the frontend. `web/` stays the one we deploy and launch, and `site/` is a redesigned alternative that Noah built for the vote. Unless your human has already seen it, ask whether they have, then start it for them and open it in their browser:
+
+```bash
+pnpm install && pnpm -C site dev
+```
+
+Then open http://localhost:5180/?hero=4 in their browser: `open <url>` on macOS, `xdg-open <url>` on Linux, `start <url>` on Windows. If port 5180 is taken, Vite prints the port it picked, so use that. No `.env` is needed, because it runs on its own mock data. Tell them the site has four hero options to compare, at `?hero=1` to `?hero=4`, and that `/play`, `/how`, `/claim` and `/board?stage=1` are worth a look too. Ctrl-C stops it. Do this once per person, not every session, and don't change anything in `site/` or `web/` because of it.
+
 ## The flow for every task
 
 Main always holds working code that everyone builds on. You build on your own short branch and merge it back through a pull request when the task's check passes. One task is one branch is one pull request.
