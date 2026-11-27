@@ -2,8 +2,8 @@
 
 ## Why
 
-The switchboard/infra findings from the repo audit (`agent/research/repo-audit.md`, checkpoint-1
-@ `0da89d2`) have no owner today: Ukachi is absent and the infra handoff is parked while the
+The switchboard/infra findings from the repo audit at checkpoint-1
+(`0da89d2`) have no owner today: the switchboard owner is away and the infra handoff is parked while the
 game is already live at `http://<control-vm-ip>` (17 attacks, 10 fooled, 0 reached real by ~15:00).
 The agent lane drafts this change on the human's instruction so the findings are implementable
 without waiting for a lane owner; the switchboard PR that carries the code is team-merged and

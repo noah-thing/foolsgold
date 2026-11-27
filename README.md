@@ -166,9 +166,11 @@ pnpm test                      # every package with a test script
 pnpm -C switchboard test       # routing and the switch, rules, walls, codes, claims, the approve gate, modes
 pnpm -C bench test             # corpus, scoring, and the three arms on the switchboard's own code
 pnpm -C ops test               # session cookies, the login limiter, the SSE reader
+pnpm -C agent test             # the judge's hard rules, skip list and datamarking, fail-closed judging
+pnpm -C web test               # entry form, seats, leaderboard data, replay, the live check script
 ```
 
-All of these run offline, with no keys and no sandbox host.
+All of these run offline, with no keys and no sandbox host. CI runs the install, the build and every package's tests on each push to main and each pull request.
 
 ## Deploy
 

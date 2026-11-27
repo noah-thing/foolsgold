@@ -1,7 +1,6 @@
 # Tasks
 
-> Everything below touches `agent/` only. The research doc
-> `agent/research/next-iterations.md` (probe-facts marked ✅ + annex) is the specification.
+> Everything below touches `agent/` only. `design.md` is the specification.
 
 ## 1. Judge: rules, skip-list, read hygiene, evidence, failover
 

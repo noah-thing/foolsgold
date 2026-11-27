@@ -5,7 +5,7 @@
 Close the judge-invisible code-runner gap (npm lifecycle scripts, git hooks, credential stores),
 narrow the benign skip-list, and make every switch verdict carry a human why-line plus a
 failover stamp, on top of #48's five-question judge. Evidence and citations:
-`agent/research/next-iterations.md`, ideas 1, 2, 4, 7, 8 (Track C/C7 backing).
+the change's `design.md`, ideas 1, 2, 4, 7, 8 (Track C/C7 backing).
 
 ## ADDED Requirements
 

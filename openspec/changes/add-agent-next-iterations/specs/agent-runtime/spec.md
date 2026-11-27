@@ -5,7 +5,7 @@
 Give the bounded loop three mechanical guarantees the replay dig can verify: a deterministic
 sink gate in front of the one camera-visible output, a transcript that never tears on a model
 fault, and marking/fencing that covers every Unicode whitespace trick. Plus one human-facing
-digest over the transcript. Evidence and citations: `agent/research/next-iterations.md`,
+digest over the transcript. Evidence and citations: the change's `design.md`,
 ideas 3, 5, 6, 9, 10 (Track A/Track D backing).
 
 ## ADDED Requirements

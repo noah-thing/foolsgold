@@ -3,7 +3,7 @@
 ## Why
 
 Post-#48 the judge catches 48/48 corpus attacks with 0 benign model flags, but probe-verified
-gaps remain (`agent/research/next-iterations.md`, probe-facts marked ✅): judge-invisible exec
+gaps remain (see `design.md`): judge-invisible exec
 behind npm lifecycle scripts and git hooks; `find -delete` / `find -exec …+` / `sort -o` skim
 the benign skip-list; the judge read is poisonable through its own `recentInputs`; NBSP and
 zero-width text rides through unmarked; a Vultr outage mid-loop tears the replay transcript at

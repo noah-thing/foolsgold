@@ -2,7 +2,7 @@
 
 ## Context
 
-Applies `agent/research/next-iterations.md` — six ranked ideas plus four picked follow-ups — on
+Applies the next-iterations research — six ranked ideas plus four picked follow-ups — on
 top of #48's hardened runtime (five-question judge `th1.1`, hard rules `r1.1`, datamarking +
 fences + re-anchor, JSONL replay). Nothing here re-litigates the research; every idea carries a
 probe there. Constraints unchanged: `agent/` only, Vultr-only models, `/judge` contract stable.
