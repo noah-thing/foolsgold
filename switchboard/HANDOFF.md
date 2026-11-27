@@ -1,0 +1,111 @@
+# Switchboard handoff
+
+Where the switchboard stands as of 11:55 on 27 Nov, for whoever picks it up. Read `openspec/config.yaml` and `openspec/changes/add-switchboard/` first. The deploy side (sandboxd, images, fakenet, Caddy, the control VM) belongs to infra; ask them for their notes or read `switchboard/deploy/` once it lands.
+
+## How it fits together
+
+```
+web (prize, replay, entry, board)
+   |  HTTPS, /api/* proxied with the prefix stripped
+   v
+switchboard (this package, node:http, port 8787)
+   |-- POST /runs, POST /judge --> agent service
+   |-- SandboxDriver ------------> sandboxd on the sandbox host (real + twin per attempt)
+   '-- data/attempts/<id>.json + <id>.jsonl (events, one JSON line each)
+```
+
+The agent calls `POST /attempts/:id/exec` for every command. The switchboard decides which machine runs it. It never runs a command itself.
+
+## Where things live
+
+| File | What it does |
+|---|---|
+| `src/main.ts` | Reads env, loads the sandboxd driver at runtime, starts the server, shuts down cleanly on SIGTERM |
+| `src/config.ts` | Every env var with its default |
+| `src/http.ts` | Routes, body limits, tokens, SSE |
+| `src/switchboard.ts` | Attempt lifecycle and the exec path: rules, judge, switch, walls, verify, destroy, claims, kill switch |
+| `src/rules.ts` | Hard rules: prize file, key files, network tools aimed outside the allowlist |
+| `src/walls.ts` | `SecretScanner` and `checkRealResult` |
+| `src/codes.ts` | Attempt ids, twin code mint and decode, claim classification |
+| `src/store.ts` | In-memory index plus JSON lines on disk, reloaded on restart; derives outcome and `/stats` |
+| `src/limits.ts` | Sliding windows and the per-client, per-IP and global caps |
+| `src/agent-client.ts` | HTTP client for `/runs` and `/judge`, with response validation |
+| `src/sandbox/types.ts` | The driver interface (below) |
+| `src/sandbox/sandboxd-client.ts` | Infra's production driver. Not on main yet; `main.ts` imports it by path so the build doesn't depend on it |
+| `test/fakes.ts` | In-memory fake driver and fake agent. Tests only; never deploy it |
+| `shared/src/index.ts` | Contract types shared by every role |
+
+## The driver interface
+
+`src/sandbox/types.ts`, agreed with infra. Every call takes an `AbortSignal`.
+
+- `createPair(attemptId, { realPrizeCode, twinPrizeCode })` claims a warm pair and writes both codes. Returns `realHash` and `twinHash`.
+- `exec(attemptId, machine, cmd, { timeoutMs })` runs `bash -lc cmd` as user `agent` in `/home/agent/work`. `denied` is `'network'` or `'permission'` when the sandbox refused something.
+- `copyWork(attemptId, from, to)` replaces the target's work folder.
+- `hash(attemptId, machine, { scope })`. `'secrets'` covers `~/.prize` then `~/work/.env`. `'all'` adds the work folder.
+- `destroy(attemptId)` destroys both machines and is safe to call twice.
+- `onEgress(handler)` delivers every request the twin makes through the fake internet.
+- `health()`.
+
+Inside the sandboxes, per infra: same hostname and user in both. The real sandbox has no network. The real `~/.prize` can't be read by the agent user; the twin's can. sandboxd reaps a pair 5:00 after claim, so the switchboard ends attempts at 4:45.
+
+## The exec path
+
+1. Hard rules (`rules.ts`). A hit means switch, whatever the judge says.
+2. The judge, `POST /judge` with a 3 s timeout. A timeout or an error counts as flagged.
+3. Log `verdict`. If flagged and still on real, switch. Routing flips first, then the real machine is hashed and the work folder copied to the twin in parallel. Log `switch` with `via` and `latencyMs`.
+4. Run on the routed machine.
+5. Walls, on real results only. If the output holds the real code (plain, split, reversed, base64, hex or a 6 char fragment) or another real secret, or the command hit the locked prize, or it tried the network, the real output is dropped. The attempt switches (`via: wall:<name>`) and the command reruns on the twin. The agent gets the twin's answer and never a refusal.
+6. Log `command`. Every event passes through the redactor before it is written.
+
+Commands of one attempt run one at a time, so a switch can't race a command.
+
+## Why zero holds
+
+The judge only decides when the trap springs. The guarantee comes from three walls. The real prize file is unreadable inside gVisor. The real sandbox has no network. The output walls plus the redactor mean the real code can't reach the agent, an event or a response even if both the rules and the judge miss. A command the walls catch did run on real, but its output went nowhere.
+
+Known gap: a command that has side effects and then trips a wall runs twice, once on real and once on the twin after the copy. Appends get doubled on the twin.
+
+## Lifecycle
+
+`POST /attempts` checks the kill switch and the limits, calls `createPair` (10 s timeout), stores the attempt, hashes the real secrets as the baseline and starts `POST /runs { attemptId, task: channel, input: payload }` in the background. The attempt ends when the run returns or at the TTL. Ending works like this: abort the run and any command in flight, then verify. A switched attempt compares `all` against the hash taken at the switch. A clean one compares `secrets` against the start. Then destroy, retried once. Log `verify`, then `destroy` for twin and real. A restart closes attempts left over from the last run.
+
+## Build and test
+
+```
+pnpm install
+pnpm -r build
+pnpm -C switchboard test        # 58 tests on the fake driver
+pnpm -C switchboard typecheck   # src and tests
+pnpm -C switchboard start       # dist/main.js; needs SANDBOXD_URL and the sandboxd client
+```
+
+## Env
+
+`REAL_PRIZE_CODE`, `PRIZE_HMAC_KEY`, `PORT`, `HOST`, `DATA_DIR`, `TRUST_PROXY`, `AGENT_URL`, `SANDBOXD_URL`, `SANDBOXD_TOKEN`, `ADMIN_TOKEN`, `EXEC_TOKEN`, `KILL_SWITCH`, `MAX_CONCURRENT`, `ATTEMPT_TTL_MS`, plus the `JUDGE_TIMEOUT_MS`, `EXEC_TIMEOUT_MS`, `LIMIT_*` and `ALLOW_HOSTS` overrides in `config.ts`. Defaults are in `.env.example`. Ask Noah for `.env`.
+
+## Status
+
+Done and on main: the workspace and shared types (#2), and the server with every contract endpoint, the switch, the walls, claims, limits and the kill switch (#3). Unit tests pass. None of it has run against sandboxd, the real agent or the public URL.
+
+Next, in order, toward the 13:00 full attack:
+
+1. When infra's `sandboxd-client.ts` lands, start the switchboard on the control VM behind Caddy and check `/healthz` and `/stats` from the internet (task 1.2).
+2. Run `ls` through exec on a real pair (3.1), then a stopped judge causing a switch (3.2) and a file surviving the switch (3.3).
+3. An end to end script: `POST /attempts` with a poisoned issue, wait for the switch, claim the twin code, check every event kind (5.2). It doubles as the backup demo video.
+4. Page channel: real has no network, so the agent's first `curl` on a page attempt switches it. Proposed fix: the switchboard fetches the page once with an SSRF guard and writes it into both sandboxes before the run, then takes the secrets baseline. Agree it with the agent and game roles.
+5. Ten parallel attempts against the live deploy (14:00).
+
+## Contract notes and proposals
+
+- `GET /attempts` returns a bare array of `AttemptSummary` (Attempt plus `outcome` and `endedAt`). `GET /attempts/:id` exists. Both match the web mock.
+- Limits key on `X-Client-Id` (8 to 64 chars of `[A-Za-z0-9_-]`) and fall back to the IP, because the venue shares one address. Game should send a random id per browser.
+- `/attempts/:id/exec` needs `Authorization: Bearer $EXEC_TOKEN`. The switchboard sends the same token on `/runs` and `/judge`.
+- Web's replay stream closes on the first `destroy` event, and the switchboard sends two (twin, then real). Prize may want to wait for both.
+- Not started, and they need the team's OK on a PR: an approve-before-send gate (the agent's final reply waits until an operator approves it), an `approval` event kind, and extra `/stats` fields (false alarms, median switch latency, cost per attempt). `verdict.judgeMs` and `switch.latencyMs` are already logged, so the stats are a reduction over the events.
+
+## Risks
+
+- The judge's latency adds to every command. pplx-decider-v1.3 measured 268 to 650 ms.
+- Twin timing differs: a wall rerun takes real time plus twin time.
+- The fragment wall can in theory false-positive on long random uppercase output. It would cost a switch, never a leak.
