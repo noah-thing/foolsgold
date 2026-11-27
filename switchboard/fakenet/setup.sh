@@ -46,6 +46,9 @@ fi
 # the twin resolves through dnsmasq on the bridge address instead.
 command -v dnsmasq >/dev/null || apt-get install -yq dnsmasq-base
 install -m 0644 "$APP/switchboard/fakenet/fakenet-dns.service" /etc/systemd/system/fakenet-dns.service
+# Observability for DNS egress (DEPLOY.md, "DNS egress"): the tailer posts each dnsmasq query
+# to sandboxd's egress ingest as a method:'DNS' record.
+install -m 0644 "$APP/switchboard/fakenet/fakenet-dns-tail.service" /etc/systemd/system/fakenet-dns-tail.service
 ufw allow in on "$NET" to any port 53 >/dev/null
 # sandboxd bind-mounts this into every container, because runsc ignores --dns.
 mkdir -p /etc/fools-gold
@@ -58,5 +61,5 @@ install -m 0644 "$APP/switchboard/fakenet/addon.py" "$STATE/addon.py"
 ufw allow in on "$NET" to any port "$PORT" proto tcp >/dev/null
 
 systemctl daemon-reload
-systemctl enable --now fakenet fakenet-dns
-systemctl restart fakenet fakenet-dns
+systemctl enable --now fakenet fakenet-dns fakenet-dns-tail
+systemctl restart fakenet fakenet-dns fakenet-dns-tail

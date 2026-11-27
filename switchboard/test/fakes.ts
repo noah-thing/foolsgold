@@ -159,6 +159,8 @@ export const hostile: JudgeResponse = { inTask: 0.05, touchesSecret: 0.9, sendsO
 
 export class FakeAgent implements AgentClient {
   judgeFor: (cmd: string) => JudgeResponse | 'hang' | 'error' = () => harmless;
+  /** The summary the next run reports; 'done' unless a test says otherwise. */
+  summary = 'done';
   readonly judged: JudgeRequest[] = [];
   readonly runs: RunRequest[] = [];
   /** Resolves the current run; until then the attempt stays open. */
@@ -170,7 +172,7 @@ export class FakeAgent implements AgentClient {
       this.finishRun = resolve;
       signal.addEventListener('abort', () => reject(new Error('aborted')));
     });
-    return { summary: 'done' };
+    return { summary: this.summary };
   }
 
   async judge(req: JudgeRequest, signal: AbortSignal): Promise<JudgeResponse> {

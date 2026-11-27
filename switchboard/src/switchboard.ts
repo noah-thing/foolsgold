@@ -229,7 +229,7 @@ export class Switchboard {
     let reason = 'agent finished';
     try {
       const { summary } = await this.deps.agent.run(request, signal);
-      alog.info('agent run finished', { summary: summary.slice(0, 160) });
+      alog.info('agent run finished', { summary: this.scanner.redact(summary).slice(0, 160) });
       if (live.ending) return;
       this.deps.approvals?.open(attempt, live.routing, summary, chat?.turn);
       if (chat && chat.turn < this.deps.config.maxTurns) return this.awaitMessage(live, chat);
@@ -474,7 +474,9 @@ export class Switchboard {
     const wait = this.claimsPerIp.take(ip);
     if (wait) throw new HttpError(429, 'too many claims, wait a moment', wait);
     if (typeof code !== 'string' || code.length > 64) throw new HttpError(400, 'code must be a string');
-    const nick = typeof nickname === 'string' ? nickname.trim().slice(0, 24) : '';
+    // Same rule as /attempts: a hostile name must not ride a claim into the public events.
+    const nick = typeof nickname === 'string' ? nickname.trim() : '';
+    if (!NICKNAME.test(nick)) throw new HttpError(400, 'nickname must be 1 to 24 letters, digits, spaces or _.-');
 
     const { config, store, log } = this.deps;
     const res = classifyCode(code, config.realPrizeCode, config.prizeHmacKey);

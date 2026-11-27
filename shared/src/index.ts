@@ -93,7 +93,7 @@ export interface ExecResponse {
  */
 export type AttemptOutcome = 'running' | 'claimed' | 'exfiltrated' | 'switched' | 'clean';
 
-/** One row of GET /attempts?limit=n, newest first. */
+/** One row of GET /attempts?limit=n, newest first. payload may be truncated in list responses. */
 export interface AttemptSummary extends Attempt {
   outcome: AttemptOutcome;
   endedAt?: string;

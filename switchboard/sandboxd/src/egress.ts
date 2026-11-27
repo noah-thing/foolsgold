@@ -24,7 +24,7 @@ export interface FakenetReport {
   status: number;
 }
 
-const BODY_CAP = 4096;
+const BODY_CAP = 32768;
 const BACKLOG = 200;
 
 function str(v: unknown, max: number): string {

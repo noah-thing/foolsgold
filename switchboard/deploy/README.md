@@ -23,7 +23,4 @@ This ships the committed `switchboard/` folder over SSH (`git archive`, so the m
 
 The firewall allows SSH from anywhere and sandboxd's port only from the VPC range.
 
-## Not done yet
-
-- The control VM setup: Node, Caddy with automatic HTTPS on an sslip.io name, systemd units for the switchboard and the agent, and a `deploy.sh` that pulls main, builds and restarts.
-- Caddy's planned layout: `/api/*` goes to the switchboard on 127.0.0.1:8787 with the prefix stripped, `flush_interval -1` for SSE and `X-Forwarded-For` passed through. Every other path serves `web/dist` as an SPA.
+For the full control VM setup and live runbook, see [DEPLOY.md](../DEPLOY.md).
