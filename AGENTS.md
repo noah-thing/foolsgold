@@ -5,7 +5,7 @@ Four people work in this repo at the same time, each with their own agent, and n
 ## Before you start
 
 - Read `docs/HACKATHON_BRIEF.md`, the official challenge the judges score us against, and `openspec/config.yaml`, which has the hard rules and the shared contracts.
-- Find your human's role with `git config fg.owner` (switchboard, agent, prize or game). If it is empty, ask them which part they're on, then run `git config fg.owner <role>` and `git config core.hooksPath .githooks`.
+- Find your human's role with `git config fg.owner` (switchboard, agent, prize, game or ops). If it is empty, ask them which part they're on, then run `git config fg.owner <role>` and `git config core.hooksPath .githooks`.
 - Work only on that role's change in `openspec/changes/`.
 - `git switch main && git pull --rebase`, read every file in `board/`, and run `gh pr list` to see what the others are building and what's waiting to merge.
 
@@ -85,6 +85,7 @@ Keep it short: one line per event, newest first, Stockholm time.
 | agent | `agent/` |
 | prize | `web/` except `web/src/enter/` and `web/src/board/` |
 | game | `web/` except `web/src/prize/` and `web/src/replay/`, plus `docs/` |
+| ops | `ops/` (mission control) and `bench/` (attack bench) |
 
 Everyone may edit their own change folder, their own `board/<role>.md` and, when archiving, `openspec/specs/`. The commit guard rejects anything else. If you need a file outside your folders, stop and tell your human what you need changed and why. Never commit with `FG_ALLOW=1` on your own.
 

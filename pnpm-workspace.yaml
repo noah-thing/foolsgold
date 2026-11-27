@@ -3,6 +3,8 @@ packages:
   - switchboard
   - agent
   - web
+  - ops
+  - bench
 
 allowBuilds:
   esbuild: true

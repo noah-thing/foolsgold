@@ -2,7 +2,7 @@
 # Keeps four agents out of each other's way.
 #   main:              only your own board/<role>.md
 #   <role>/... branch: only your own folders, never the board
-# Set your role once: git config fg.owner <switchboard|agent|prize|game>
+# Set your role once: git config fg.owner <switchboard|agent|prize|game|ops>
 # Meant to cross the line? Agree in the team chat, then: FG_ALLOW=1 git commit ...
 
 [ "$FG_ALLOW" = "1" ] && exit 0
@@ -12,7 +12,7 @@ git rev-parse -q --verify MERGE_HEAD >/dev/null && exit 0
 
 owner=$(git config fg.owner)
 if [ -z "$owner" ]; then
-  echo "pre-commit: set your role first: git config fg.owner <switchboard|agent|prize|game>"
+  echo "pre-commit: set your role first: git config fg.owner <switchboard|agent|prize|game|ops>"
   exit 1
 fi
 
@@ -51,6 +51,7 @@ case "$owner" in
   agent)       mine='^(agent/|openspec/changes/(add-agent|harden-agent-input|add-attacker)/)' ;;
   prize)       mine='^(web/|openspec/changes/add-prize-and-replay/)' ; theirs='^web/src/(enter|board)/' ;;
   game)        mine='^(web/|docs/|openspec/changes/add-game-and-leaderboard/)' ; theirs='^web/src/(prize|replay)/' ;;
+  ops)         mine='^(ops/|bench/|openspec/changes/(add-mission-control|add-attack-bench)/)' ;;
   *) echo "pre-commit: unknown role '$owner'"; exit 1 ;;
 esac
 

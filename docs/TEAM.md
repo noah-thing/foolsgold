@@ -23,6 +23,7 @@ How the four of us build Fool's Gold in one day without our agents tripping over
    | `add-agent` | `agent` | `agent/` | The agent loop on Vultr models, and the judge |
    | `add-prize-and-replay` | `prize` | `web/` shell, `web/src/prize`, `web/src/replay` | The prize page reveal and the attack replay. Sets up the web shell first. |
    | `add-game-and-leaderboard` | `game` | `web/src/enter`, `web/src/board`, `docs/` | Entry page, rules, leaderboard, the 14:30 launch |
+   | `add-mission-control`, `add-attack-bench` | `ops` | `ops/`, `bench/` | The operator console with the approve gate and live Vultr fleet, and the attack bench that produces our honest numbers |
 
 5. Build it:
    ```
