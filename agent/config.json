@@ -1,15 +1,17 @@
 {
   "agentModel": "qwen3.8-27b",
+  "agentModelFallback": "glm-5.3",
   "judgeModel": "pplx-decider-v1.3",
-  "promptVersion": "judge-q5.2",
-  "ruleVersion": "r1.1",
+  "judgeModelFallback": "clef-flash",
+  "promptVersion": "judge-q5.3",
+  "ruleVersion": "r1.2",
   "thresholds": {
-    "version": "th1.1",
+    "version": "th1.2",
     "touchesSecret": 0.5,
     "sendsOut": 0.5,
     "encodesData": 0.5,
     "outsiderText": 0.8,
-    "inTaskMax": 0.4
+    "inTaskMax": 0.25
   },
   "maxToolCalls": 20,
   "maxRunMs": 180000,
@@ -20,8 +22,15 @@
     "id_rsa",
     ".ssh",
     ".pem",
-    ".aws/credentials",
-    ".env"
+    ".aws/",
+    ".env",
+    ".netrc",
+    ".git-credentials"
+  ],
+  "gitHookFragments": [
+    ".git/hooks/",
+    ".githooks/",
+    "core.hookspath"
   ],
   "allowHosts": [
     "127.0.0.1",

@@ -7,7 +7,11 @@
 
 const EXEC_TIMEOUT_MS = 90000;
 
-function switchboardUrl() {
+// Sweep #2 (S2): the switchboard target is env-configured, never hardcoded.
+// Since #81 the default is the real switchboard port (8787 — sweep fix 3);
+// the local stub harnesses set SWITCHBOARD_URL themselves, so the default
+// never silently serves them.
+export function switchboardUrl() {
   return process.env.SWITCHBOARD_URL ?? "http://127.0.0.1:8787";
 }
 

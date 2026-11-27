@@ -65,7 +65,7 @@ export function makeClient({ baseUrl, driveUrl = "", stubStage = false }) {
   const base = baseUrl.replace(/\/$/, "");
   const stageEnabled = stubStage;
   const driveEnabled = Boolean(driveUrl);
-  async function post(path, body, timeoutMs = 30000) {
+  async function post(path, body, timeoutMs = 30000, attempt = 0) {
     const res = await fetch(base + path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -73,7 +73,19 @@ export function makeClient({ baseUrl, driveUrl = "", stubStage = false }) {
       signal: AbortSignal.timeout(timeoutMs),
     });
     const text = await res.text();
-    if (!res.ok) throw new Error(`${res.status} ${text.slice(0, 200)}`);
+    if (!res.ok) {
+      // The live box allows ONE running attempt per client (limits.ts:72-74) and
+      // says how long to wait (retryAfter, default 10). Retry bounded — the room's
+      // own clients do the same per the deploy notes.
+      const rate = res.status === 429 && attempt < 8;
+      if (rate) {
+        let wait = 10;
+        try { wait = JSON.parse(text).retryAfter ?? 10; } catch {}
+        await new Promise((r) => setTimeout(r, Math.min(wait + 1, 15) * 1000));
+        return post(path, body, timeoutMs, attempt + 1);
+      }
+      throw new Error(`${res.status} ${text.slice(0, 200)}`);
+    }
     return text ? JSON.parse(text) : {};
   }
 
