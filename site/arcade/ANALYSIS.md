@@ -38,10 +38,13 @@ Weaker: the paper look is calm but does not feel like a game in a room full of p
 
 ## What the arcade does
 
-It keeps site's routes, flow, copy rules and twist hiding, wired to the same `site/src/lib` hooks, and rebuilds the surface in web's world: gold on black, pixel display type, pressable cabinet buttons. Then it makes that one system:
+A first version put site's structure in a pixel skin: giant all-caps headlines, ASCII diagrams, numbered card rows and a spec table. It read as more generic than web/, so it was replaced. The arcade now starts from web/ itself:
 
-- One frame language: square corners, 2 px rules, stepped pixel corners on buttons, box drawing captions on panels.
-- Pixel type (Silkscreen) only for one to four words and labels. Prose in Hanken Grotesk, terminal output and data in Geist Mono, LED numerals (Doto) for the scoreboard.
-- Real is gold and solid, the twin is phosphor green and hatched, red only marks a flagged command. Every state also has a word.
-- Text mode art carries the identity: two ASCII pyrite cubes (real and twin) in the hero, an ASCII diagram of a round, a terminal replay with ASCII judge meters, and a dithered gold to green strip at the switch.
-- A real projector layout: scoreboard numerals, the top ten, the attempt running now as a live terminal, and a QR code to `/play`.
+- **Same landing, same words.** "You hacked our agent. Or did you?", the scripted "See it happen" demo with its three tricks, loot burst, lights out, the two chests and the Decoy stamp, the four steps, "Why not just say no?" and "Rules of the vault". web/'s navy palette, Pixelify Sans, IBM Plex and its pressable pixel buttons carry over.
+- **Better pixel art, all hand built in code** (`src/art/`, every frame on the dev-only `/_sprites` page):
+  - A 48 x 46 chest with lit planks, iron bands, rivets, a brass lock and three lid frames: closed, ajar and open. It steps open one frame at a time.
+  - The coins are small cubes with a lit top and a shaded side. From across the room they read as gold. Up close they are pyrite, and on the twin they turn the yellow-green of fool's gold.
+  - A vault scene: a brick wall lit by two flickering torches and by the gold, and a slab floor. The floor reflects the chest in the twin's green.
+  - Four 16 px icons for the steps, a 16 px chest mark, and a 5 x 7 bitmap face for scoreboard numbers.
+- **One system across pages.** web/'s replay and prize pages had their own rounded, warm-black look. Now every page uses the same frames, buttons and colours.
+- **Kept from site/:** the `/play` flow that turns into the live view, starter attacks next to web/'s dares, a replay that stays sealed until its code is cashed in, a board that never reveals the switch, and the projector view with a QR code.

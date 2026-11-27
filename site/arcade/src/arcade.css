@@ -98,7 +98,7 @@ code, samp, pre { font-family: var(--mono); }
 
 /* Art */
 .chest, .vault, .icon { display: block; image-rendering: pixelated; overflow: visible; }
-.vault { width: 100%; height: auto; }
+.vault { width: 100%; height: auto; overflow: hidden; }
 .flame { opacity: 0; animation: flame 0.54s steps(1) infinite; }
 .flame.f1 { animation-delay: -0.18s; }
 .flame.f2 { animation-delay: -0.36s; }
