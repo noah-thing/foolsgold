@@ -48,7 +48,7 @@ common='^(openspec/specs/|openspec/changes/archive/|README\.md$)'
 
 case "$owner" in
   switchboard) mine='^(switchboard/|shared/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig[^/]*\.json$|\.env\.example$|\.gitignore$|openspec/changes/add-switchboard/)' ;;
-  agent)       mine='^(agent/|openspec/changes/add-agent/)' ;;
+  agent)       mine='^(agent/|openspec/changes/(add-agent|harden-agent-input)/)' ;;
   prize)       mine='^(web/|openspec/changes/add-prize-and-replay/)' ; theirs='^web/src/(enter|board)/' ;;
   game)        mine='^(web/|docs/|openspec/changes/add-game-and-leaderboard/)' ; theirs='^web/src/(prize|replay)/' ;;
   *) echo "pre-commit: unknown role '$owner'"; exit 1 ;;
