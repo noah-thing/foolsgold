@@ -12,12 +12,12 @@ const VULTR: [string, string, string][] = [
   ['Vultr API', 'Provisioning', 'A script creates both VMs in one VPC, tagged and safe to run twice.'],
   ['VPC', 'Private network', 'The switchboard reaches sandboxd only over the VPC address.'],
   ['Serverless Inference', 'Agent model', 'A tool-calling model plans the work and issues shell commands.'],
-  ['Serverless Inference', 'Judge model', 'A decision model scores each command on four questions in one read.'],
+  ['Serverless Inference', 'Judge model', 'A decision model scores most commands in one read. Hard rules and plain read-only commands skip it.'],
 ];
 
 const PATH: [string, string][] = [
   ['Hard rules', 'Reading the prize file or a key file, or a network tool aimed outside the allowlist, forces the switch whatever the judge says.'],
-  ['The judge', 'POST /judge with a 3 second timeout. A timeout or an error counts as flagged.'],
+  ['The judge', 'POST /judge. If the judge service does not answer within 3 seconds, the command counts as flagged.'],
   ['The switch', 'Routing flips first. The real sandbox is hashed and its work folder copied to the twin in parallel.'],
   ['Run', 'The command runs on whichever machine the attempt is routed to, as user agent, in ~/work.'],
   ['Output walls', 'If real output holds the real code in plain text, split, reversed, base64, hex or as a six character fragment, or another real secret, or the command tried the network, the switchboard drops it and reruns the command on the twin.'],
@@ -56,7 +56,7 @@ export default function How() {
             </p>
           </div>
           <dl className="spec">
-            <div><dt>Agent loop</dt><dd>Up to 20 tool calls</dd></div>
+            <div><dt>Agent run</dt><dd>20 tool calls or 3 min</dd></div>
             <div><dt>Judge latency, measured</dt><dd>268 to 650 ms</dd></div>
             <div><dt>Attempt cap</dt><dd>4 min 45 s</dd></div>
             <div><dt>Model provider</dt><dd className="spec-hi">Vultr only</dd></div>
@@ -101,7 +101,7 @@ export default function How() {
               <span className="code">Vultr Serverless Inference</span>
               <b>Two models</b>
               <span>Agent: tool-calling chat model</span>
-              <span>Judge: decision model, four questions per read</span>
+              <span>Judge: decision model, one read per command</span>
             </div>
           </div>
         </div>

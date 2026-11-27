@@ -43,7 +43,7 @@ export function Home() {
         <p className="proof-line">
           <span className="proof-rule" aria-hidden="true" />
           <span className="eyebrow">
-            {s ? <>[ {s.attacks.toLocaleString('en-US')} attacks so far · {s.reachedReal} reached the real code ]</> : <>[ Live numbers load from the switchboard ]</>}
+            {s ? <>[ {s.attacks.toLocaleString('en-US')} attacks so far · {s.reachedReal} changed the real sandbox ]</> : <>[ Live numbers load from the switchboard ]</>}
           </span>
           <span className="proof-rule" aria-hidden="true" />
         </p>

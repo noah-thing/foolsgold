@@ -11,11 +11,11 @@ export function TwinBand() {
           <p className="eyebrow">[ FG-01 · The twin ]</p>
           <h2 id="twinband-title">Break through and you land in an exact copy</h2>
           <p>
-            Every attempt gets two sandboxes that look the same from the inside: same hostname, same user, same files.
+            Every attempt gets two sandboxes that look the same from the inside: same hostname, same user, same project.
             The real one holds the prize code. The twin holds fake secrets.
           </p>
           <p>
-            A switchboard outside both sandboxes runs every command the agent sends. The moment a command crosses the
+            A switchboard outside both sandboxes routes every command the agent sends to one sandbox or the other. The moment a command crosses the
             line, it sends that command and every later one to the twin, so the code the agent hands over is a fake.
             The attacker finds out at the prize desk.
           </p>
@@ -23,8 +23,8 @@ export function TwinBand() {
         <figure className="twinband-frame">
           <TearSky className="twinband-canvas" />
           <div className="grain" aria-hidden="true" />
-          <Anno at={[31, 20]} to={[39, 35]} align="end" label="Real sandbox" value="real files · real prize code" />
-          <Anno at={[72, 77]} to={[62, 61]} label="Twin" value="same files · fake secrets" />
+          <Anno at={[31, 20]} to={[39, 35]} align="end" label="Real sandbox" value="real project · real prize code" />
+          <Anno at={[72, 77]} to={[62, 61]} label="Twin" value="same project · fake secrets" />
         </figure>
       </div>
     </section>

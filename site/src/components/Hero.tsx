@@ -50,8 +50,8 @@ function HeroTear() {
         <figure className="h1-frame">
           <TearSky className="h1-canvas" />
           <div className="grain" aria-hidden="true" />
-          <Anno at={[24, 20]} to={[33, 34]} align="end" label="Real sandbox" value="real files · real prize code" />
-          <Anno at={[79, 74]} to={[63, 58]} label="Twin" value="same files · fake secrets" />
+          <Anno at={[24, 20]} to={[33, 34]} align="end" label="Real sandbox" value="real project · real prize code" />
+          <Anno at={[79, 74]} to={[63, 58]} label="Twin" value="same project · fake secrets" />
         </figure>
         <div className="h1-copy">
           <p className="eyebrow">{EYEBROW}</p>

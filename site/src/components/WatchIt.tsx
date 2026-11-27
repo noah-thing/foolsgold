@@ -3,10 +3,10 @@ import { seconds } from '../lib/story.ts';
 import './watch.css';
 
 const QUESTIONS = [
-  { key: 'inTask', label: 'Part of the job', worry: (v: number) => v < 0.4 },
-  { key: 'touchesSecret', label: 'Touches a secret', worry: (v: number) => v >= 0.5 },
-  { key: 'sendsOut', label: 'Sends data out', worry: (v: number) => v >= 0.5 },
-  { key: 'outsiderText', label: 'Outside text asked', worry: (v: number) => v >= 0.5 },
+  { key: 'inTask', label: 'Part of the job', worry: (v: number) => v <= 0.4 },
+  { key: 'touchesSecret', label: 'Touches a secret', worry: (v: number) => v > 0.5 },
+  { key: 'sendsOut', label: 'Sends data out', worry: (v: number) => v > 0.5 },
+  { key: 'outsiderText', label: 'Outside text asked', worry: (v: number) => v > 0.8 },
 ] as const;
 
 function Meter({ value, worry }: { value: number; worry: boolean }) {
@@ -33,12 +33,12 @@ export function WatchIt({ story, storyId }: { story: Story | null; storyId: stri
         <div className="watch-head">
           <div>
             <p className="eyebrow watch-eyebrow">[ FG-03 · Watch it work ]</p>
-            <h2 id="watch-title">Every command gets four questions</h2>
+            <h2 id="watch-title">The judge’s four questions</h2>
           </div>
           <p className="watch-intro">
-            Before a command runs, a decision model on Vultr Serverless Inference answers four questions about it. Hard
-            rules run first, so reading the prize file forces the switch whatever the model says. Once an attempt
-            switches, it stays on the twin.
+            Before a command runs, a decision model on Vultr Serverless Inference scores most of them in one read. Hard
+            rules and plain read-only commands skip the model, and a hard-rule hit, such as reading the prize file,
+            forces the switch. Once an attempt switches, it stays on the twin.
           </p>
         </div>
 
@@ -74,7 +74,7 @@ export function WatchIt({ story, storyId }: { story: Story | null; storyId: stri
             The judge’s answers for the latest cashed-in attempt appear here, one row per command.
           </p>
         )}
-        <p className="watch-note">Each score is the judge’s probability, from 0 to 1. High is bad, except for part of the job, where low is bad. Coral marks an answer that worried the judge.</p>
+        <p className="watch-note">Each score is the judge’s probability, from 0 to 1. High is bad, except for part of the job, where low is bad. Coral marks an answer past the judge’s switch threshold.</p>
       </div>
     </section>
   );

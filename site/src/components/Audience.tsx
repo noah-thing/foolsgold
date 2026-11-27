@@ -25,7 +25,7 @@ const TABS: { id: Tab; label: string; title: string; body: string; points: [stri
     id: 'operators',
     label: 'For operators',
     title: 'A breach you get to watch',
-    body: 'A blocked attack ends the conversation. A switched one keeps going, so you see what the attacker wanted, where they tried to send it, and how they phrased it.',
+    body: 'Nothing gets blocked. When an attack crosses the line, the agent carries on in the twin, so you see what the attacker wanted, where they tried to send it, and how they phrased it.',
     points: [
       ['Three walls', 'They keep the real code from reaching the attacker, even if the judge misses.'],
       ['Requests logged', 'Web traffic from the twin goes through a logging proxy.'],
