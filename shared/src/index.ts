@@ -226,6 +226,20 @@ export interface JudgeResponse extends Verdict {
   evidence?: string;
 }
 
+// Player seats. With a limit set, only the first players to join may attack; the rest can watch.
+// POST /seats joins and answers SeatStatus; GET /seats answers the count.
+
+export interface SeatCount {
+  /** 0 means there is no limit. */
+  limit: number;
+  taken: number;
+}
+
+export interface SeatStatus extends SeatCount {
+  /** This player's seat number, or null when there is no limit or none was free. */
+  seat: number | null;
+}
+
 // Prize page HTTP
 
 export interface ClaimRequest {

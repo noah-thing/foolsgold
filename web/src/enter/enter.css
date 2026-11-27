@@ -145,3 +145,18 @@ body:has(.ent) { background: #0a0c18; }
 @media (prefers-reduced-motion: reduce) {
   .ent *, .ent *::before, .ent *::after { animation: none !important; transition: none !important; }
 }
+
+.ent-seat {
+  margin: 0 0 8px;
+  font-weight: 600;
+  text-align: center;
+  color: #f6c945;
+}
+
+.ent-seat:empty {
+  display: none;
+}
+
+.ent-seat.is-full {
+  color: #ff8a80;
+}

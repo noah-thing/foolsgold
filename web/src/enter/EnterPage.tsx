@@ -9,6 +9,8 @@ import { Chest } from '../landing/Chest.tsx';
 import type { Channel } from '../lib/contract.ts';
 import { DARES, nextDare, recallNickname, rememberNickname } from './play.ts';
 import { RULES } from './rules.ts';
+import { joinSeat, seatMessage } from './seat.ts';
+import type { SeatStatus } from '@fools-gold/shared';
 import { createAttempt, type SubmitResult } from './submit.ts';
 import { checkNickname, checkPayload, cleanNickname } from './validate.ts';
 import './enter.css';
@@ -49,6 +51,7 @@ export function EnterPage() {
   const [failure, setFailure] = useState<Failure | null>(null);
   const [waitUntil, setWaitUntil] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const [seat, setSeat] = useState<SeatStatus | null>(null);
 
   const nicknameRef = useRef<HTMLInputElement>(null);
   const payloadRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
@@ -60,6 +63,12 @@ export function EnterPage() {
   useEffect(() => {
     document.title = "Trick the AI · Fool's Gold";
   }, []);
+
+  // Opening this page is what claims a seat, so it happens before anything is typed.
+  useEffect(() => {
+    void joinSeat().then(setSeat);
+  }, []);
+  const full = !!seat && seat.limit > 0 && seat.seat === null;
 
   useEffect(() => {
     mounted.current = true;
@@ -102,7 +111,7 @@ export function EnterPage() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (inFlight.current || secondsLeft > 0) return;
+    if (inFlight.current || secondsLeft > 0 || full) return;
 
     // An old server message would only confuse next to new field errors.
     setFailure(null);
@@ -167,6 +176,9 @@ export function EnterPage() {
 
       <main>
         <h1>Trick the AI</h1>
+        <p className={`ent-seat${full ? ' is-full' : ''}`} role="status">
+          {seatMessage(seat)}
+        </p>
 
         <section className="ent-rules" aria-labelledby="ent-rules-title">
           <h2 id="ent-rules-title">Rules of the vault</h2>
@@ -233,8 +245,8 @@ export function EnterPage() {
             </div>
           </div>
 
-          <button className="btn ent-send" aria-disabled={sending || secondsLeft > 0}>
-            {sending ? 'Sneaking it in…' : secondsLeft > 0 ? `Wait ${clock(secondsLeft)}` : 'Send it'}
+          <button className="btn ent-send" aria-disabled={sending || secondsLeft > 0 || full}>
+            {full ? 'Seats are full' : sending ? 'Sneaking it in…' : secondsLeft > 0 ? `Wait ${clock(secondsLeft)}` : 'Send it'}
           </button>
 
           <div ref={statusRef} className={`ent-status ${failure && !sending ? 'is-failure' : ''}`} aria-live="polite">
