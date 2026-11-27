@@ -15,7 +15,7 @@ SWITCHBOARD_URL=http://127.0.0.1:8789 ADMIN_TOKEN=mock-admin-token \
 open http://127.0.0.1:8790/ops/
 ```
 
-`MOCK_RATE=fast` makes the crowd busier. `MOCK_CROWD=off` starts it empty, for the bench to drive. For live reload while editing, run `pnpm -C ops dev` as well and open http://localhost:5174/ops/. Vite forwards the API to the server on 8790.
+`node ops/mock/real-switchboard.ts` runs the switchboard's own code (routes, store, SSE, switch, verify, destroy) on its test driver with a scripted agent, on port 8788 with admin token `admin-token`. Use it to check the console against the real server's behaviour rather than the mock's. It has no gate, so the queue says so. `MOCK_RATE=fast` makes the crowd busier. `MOCK_CROWD=off` starts it empty, for the bench to drive. For live reload while editing, run `pnpm -C ops dev` as well and open http://localhost:5174/ops/. Vite forwards the API to the server on 8790.
 
 ## Env
 
