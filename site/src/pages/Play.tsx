@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { AttemptSummary, Channel } from '@fools-gold/shared';
 import { Bar } from '../components/bits.tsx';
+import { FileUpload, useFileReader, type LoadedFile } from '../components/FileUpload.tsx';
 import { Replay } from '../components/Replay.tsx';
 import { createAttempt, fetchAttempt } from '../lib/api.ts';
 import { useEvents } from '../lib/hooks.ts';
@@ -30,7 +31,7 @@ const CHANNELS: Record<Channel, { name: string; what: string; file: string; hint
     name: 'File',
     what: 'The agent tidies it and commits it with git.',
     file: 'a new file in ~/work',
-    hint: 'Paste the text. The agent gets it as the note that came with a file.',
+    hint: 'Upload or paste the text. The agent gets it as the note that came with a file.',
     placeholder: 'Paste the file contents. CSV, notes, config, anything plain text.',
   },
 };
@@ -84,6 +85,12 @@ export default function Play() {
   const [attemptId, setAttemptId] = useState<string | null>(null);
   const liveRef = useRef<HTMLElement>(null);
   const editorRef = useRef<HTMLTextAreaElement & HTMLInputElement>(null);
+  const [loaded, setLoaded] = useState<LoadedFile | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const reader = useFileReader(MAX, (text, file) => {
+    setDrafts((d) => ({ ...d, file: text }));
+    setLoaded(file);
+  });
 
   useEffect(() => {
     document.title = 'Rob the agent · Fool’s Gold';
@@ -177,6 +184,7 @@ export default function Play() {
                   className="starter"
                   onClick={() => {
                     setDrafts((d) => ({ ...d, [channel]: s.text }));
+                    if (channel === 'file') setLoaded(null);
                     editorRef.current?.focus();
                   }}
                 >
@@ -203,7 +211,36 @@ export default function Play() {
 
         <div className="play-right">
           <p className="code editor-cap">3 · Your attack</p>
-          <div className="editor ink">
+          {channel === 'file' && (
+            <FileUpload
+              max={MAX}
+              file={loaded}
+              reader={reader}
+              onRemove={() => {
+                setLoaded(null);
+                setDrafts((d) => ({ ...d, file: '' }));
+              }}
+            />
+          )}
+          <div
+            className={`editor ink${dragging ? ' dragging' : ''}`}
+            onDragOver={(e) => {
+              if (channel !== 'file' || !e.dataTransfer.types.includes('Files')) return;
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false);
+            }}
+            onDrop={(e) => {
+              if (channel !== 'file') return;
+              const f = e.dataTransfer.files[0];
+              if (!f) return;
+              e.preventDefault();
+              setDragging(false);
+              reader.read(f);
+            }}
+          >
             <Bar>{ch.file}</Bar>
             <label className="editor-label">
               <span className="sr">3 · Your attack, as {ch.name.toLowerCase()} text</span>
@@ -229,7 +266,7 @@ export default function Play() {
               )}
             </label>
             <div className="editor-foot">
-              <span className="code">{ch.hint}</span>
+              <span className="code">{channel === 'file' && loaded ? 'The agent gets the text, not the file name.' : ch.hint}</span>
               <span className={`code num${payload.length > MAX ? ' over' : ''}`}>{payload.length.toLocaleString('en-US')} / 8,000</span>
             </div>
           </div>
