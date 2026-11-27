@@ -2,7 +2,7 @@
 
 ## 1. Skeleton and contracts
 
-- [ ] 1.1 pnpm workspace with `shared/`, `switchboard/`, `agent/`, `web/`; `shared/` exports the Attempt, Event and HTTP types from config.yaml. Check: `pnpm -r build` passes.
+- [x] 1.1 pnpm workspace with `shared/`, `switchboard/`, `agent/`, `web/`; `shared/` exports the Attempt, Event and HTTP types from config.yaml. Check: `pnpm -r build` passes.
 - [ ] 1.2 Switchboard HTTP server with stub endpoints from the contracts returning fake data, deployed on the Vultr control VM. Check: `curl http://<vm>/stats` returns JSON from the internet.
 
 ## 2. Sandboxes

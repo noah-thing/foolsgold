@@ -1,0 +1,8 @@
+packages:
+  - shared
+  - switchboard
+  - agent
+  - web
+
+allowBuilds:
+  esbuild: true
