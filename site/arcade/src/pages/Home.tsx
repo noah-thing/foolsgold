@@ -79,7 +79,7 @@ export default function Home() {
         </div>
       </section>
 
-      <Dither from="#1b1812" to={null} axis="y" cell={8} className="band" />
+      <Dither from="#f2c14e" to="#5ee08a" cell={6} className="band" />
 
       <section className="wrap section" aria-labelledby="round-title">
         <div className="section-head">

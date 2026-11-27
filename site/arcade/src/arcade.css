@@ -245,7 +245,7 @@ mark { background: rgba(255, 107, 91, 0.28); color: var(--bone); box-shadow: ins
 .pair-note { grid-column: 1 / -1; font-size: 15px; line-height: 1.5; color: var(--dim); padding: 8px 4px 0; }
 
 .dither { display: block; width: 100%; image-rendering: pixelated; }
-.band { height: 96px; opacity: 0.8; }
+.band { height: 12px; }
 
 .section { padding-top: 112px; }
 .section-head { display: grid; gap: 16px; margin-bottom: 40px; max-width: 52em; }
@@ -587,6 +587,8 @@ mark { background: rgba(255, 107, 91, 0.28); color: var(--bone); box-shadow: ins
 .stage-body { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 2.4vw; min-height: 0; }
 .stage-body .panel { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); }
 .stage-body .ranks { overflow: hidden; }
+.stage-body .now { grid-template-rows: auto minmax(0, 1fr); }
+.stage-body .now.is-idle { grid-template-rows: none; }
 .stage .rank { grid-template-columns: 4vw minmax(0, 1fr) 9vw 11vw; padding: 0.9vh 0; }
 .stage .rank-n { font-size: clamp(18px, 1.6vw, 30px); }
 .stage .rank-who { font-size: clamp(18px, 1.55vw, 30px); }
@@ -597,7 +599,8 @@ mark { background: rgba(255, 107, 91, 0.28); color: var(--bone); box-shadow: ins
 .now-log { display: grid; align-content: start; gap: 0.6vh; overflow: hidden; }
 .now-log li { display: grid; grid-template-columns: auto 1fr; gap: 1vw; font: 500 clamp(13px, 0.95vw, 18px)/1.45 var(--mono); animation: in 260ms steps(4) both; }
 .now-cmd { color: var(--bone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.now-log .term-wait { padding: 0.6vh 0 0; }
+.now-log .term-wait { display: flex; padding: 0.6vh 0 0; }
+.now-out { grid-column: 2; color: var(--faint); font-size: 0.85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: -0.4vh; }
 .now.is-idle { display: grid; place-items: center; align-content: center; gap: 2vh; }
 .now.is-idle .crystal-box { width: min(100%, 38vh); }
 .now-idle { font: 700 clamp(14px, 1.1vw, 22px)/1 var(--pixel); text-transform: uppercase; color: var(--dim); }

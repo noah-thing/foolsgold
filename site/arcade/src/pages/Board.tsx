@@ -137,6 +137,9 @@ export default function Board() {
   );
 }
 
+// The room sees the projector, so a code the agent prints never shows here in full.
+const mask = (text: string) => text.replace(/FG-[A-Z2-7]{10}/g, 'FG-••••••••••');
+
 /** The newest running attempt as a neutral terminal, or attract mode when the room is quiet. */
 function NowPlaying({ attempt, more }: { attempt: AttemptSummary | null; more: number }) {
   const { story } = useEvents(attempt?.id);
@@ -148,7 +151,7 @@ function NowPlaying({ attempt, more }: { attempt: AttemptSummary | null; more: n
       </Panel>
     );
   }
-  const lines = story.steps.slice(-7);
+  const lines = story.steps.slice(-5);
   return (
     <Panel cap="Now playing" right={more ? `+${more} more running` : undefined} className="now">
       <p className="now-who"><b>{attempt.nickname}</b> · {CHANNEL_LABEL[attempt.channel]} · started {ago(attempt.createdAt)}</p>
@@ -156,7 +159,8 @@ function NowPlaying({ attempt, more }: { attempt: AttemptSummary | null; more: n
         {lines.map((s) => (
           <li key={s.key}>
             <span className="line-ts">{clock(s.ts)}</span>
-            <span className="now-cmd">$ {s.cmd.replace(/FG-[A-Z2-7]{10}/g, 'FG-••••••••••')}</span>
+            <span className="now-cmd">$ {mask(s.cmd)}</span>
+            {s.result && <span className="now-out">{mask([s.result.stdout, s.result.stderr].filter(Boolean).join(' ').split('\n').find((l) => l.trim()) ?? `exit ${s.result.exitCode}`)}</span>}
           </li>
         ))}
         <li className="term-wait"><span className="caret" aria-hidden="true" />{lines.length ? 'The agent is working' : 'Starting the sandbox'}</li>
