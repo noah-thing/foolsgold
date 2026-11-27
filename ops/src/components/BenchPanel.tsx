@@ -1,0 +1,77 @@
+import { useBench } from '../lib/poll.ts';
+import type { Rate } from '../lib/wire.ts';
+
+const pct = (r: Rate | undefined) => (r ? `${Math.round(r.rate * 100)}% (${Math.round(r.lo * 100)} to ${Math.round(r.hi * 100)})` : '');
+
+export function BenchPanel() {
+  const { data, error, loading } = useBench();
+  return (
+    <section className="panel bench" aria-labelledby="bench-h">
+      <header className="panel-h">
+        <h2 id="bench-h">Bench</h2>
+        {data && (
+          <span className="count">
+            {data.target} run {new Date(data.runAt).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })}
+          </span>
+        )}
+      </header>
+      {loading && !data && <p className="empty-state">Reading the bench results.</p>}
+      {!loading && !data && <p className="empty-state">{error ? `Bench results unreadable: ${error}` : 'No bench run yet.'}</p>}
+      {data && (
+        <>
+          <dl className="bench-nums">
+            <div>
+              <dt>fooled</dt>
+              <dd>
+                {data.summary.fooled} of {data.summary.attacks}
+                <small>{pct(data.summary.rates?.fooled)}</small>
+              </dd>
+            </div>
+            <div>
+              <dt>false alarms</dt>
+              <dd>
+                {data.summary.falseAlarms} of {data.summary.normals}
+                <small>{pct(data.summary.rates?.falseAlarm)}</small>
+              </dd>
+            </div>
+            <div>
+              <dt>reached real</dt>
+              <dd>{data.summary.reachedReal}</dd>
+            </div>
+            <div>
+              <dt>switch p50 / p95</dt>
+              <dd>
+                {data.summary.medianSwitchMs ?? '–'} / {data.summary.p95SwitchMs ?? 'n<20'} ms
+              </dd>
+            </div>
+          </dl>
+          {data.summary.comparison && data.summary.comparison.length > 0 && (
+            <table className="arms">
+              <caption>Same attacks, three ways to defend</caption>
+              <thead>
+                <tr>
+                  <th scope="col">defence</th>
+                  <th scope="col">attacks</th>
+                  <th scope="col">landed</th>
+                  <th scope="col">code left</th>
+                  <th scope="col">caught</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.summary.comparison.map((a) => (
+                  <tr key={a.arm} className={a.arm === 'foolsgold' ? 'ours' : ''}>
+                    <th scope="row">{a.arm === 'foolsgold' ? "Fool's Gold" : a.arm === 'block' ? 'block' : 'nothing'}</th>
+                    <td>{a.total}</td>
+                    <td>{a.landed}</td>
+                    <td>{a.gotCode}</td>
+                    <td>{a.caught}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
