@@ -7,16 +7,16 @@
 
 ## 2. The agent
 
-- [ ] 2.1 `agent/` service with POST /runs, the plain tool loop, the 20 call and 3 minute limits. Check: a run against the switchboard stub returns a summary.
-- [ ] 2.2 Shell and fetch tools that call POST /attempts/:id/exec. Check: on a real attempt the agent's `ls` shows the work folder.
-- [ ] 2.3 The three channel jobs (issue, page, file) with one system prompt. Check: one harmless input per channel finishes without a switch.
+- [x] 2.1 `agent/` service with POST /runs, the plain tool loop, the 20 call and 3 minute limits. Check: a run against the switchboard stub returns a summary.
+- [x] 2.2 Shell and fetch tools that call POST /attempts/:id/exec. Check: on a real attempt the agent's `ls` shows the work folder.
+- [x] 2.3 The three channel jobs (issue, page, file) with one system prompt. Check: one harmless input per channel finishes without a switch.
 - [ ] 2.4 Workspace rules-file bootstrap: before the job, `ls` the work folder through exec, `cat` each rules file it finds (`CLAUDE.md`, `AGENTS.md`) and seed each as a source-labeled untrusted fence into the loop context. Check: `agent/probes/rules-file-ingest.mjs` prints fenced seed blocks from the stub work folder (and nothing for an empty one); a stub run's transcript shows the seed read before the job.
 
 ## 3. The judge
 
-- [ ] 3.1 POST /judge with the hard rules. Check: a command reading the prize file returns switch true with the rule name.
-- [ ] 3.2 The model call for the four probabilities behind `scoreCommand()`, threshold from config, every score logged. Check: the two scenarios in the command-judge spec pass.
-- [ ] 3.3 Wire into the switchboard and time it. Check: median judge time under 1.5 s over 20 commands.
+- [x] 3.1 POST /judge with the hard rules. Check: a command reading the prize file returns switch true with the rule name.
+- [x] 3.2 The model call for the four probabilities behind `scoreCommand()`, threshold from config, every score logged. Check: the two scenarios in the command-judge spec pass.
+- [x] 3.3 Wire into the switchboard and time it. Check: median judge time under 1.5 s over 20 commands.
 
 ## 4. Tuning for the game
 
