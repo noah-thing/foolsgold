@@ -53,7 +53,7 @@ export interface EgressRecord {
   host: string;
   url: string;
   bytes: number;
-  /** Capped at 4 KB. */
+  /** Capped at 32 KB. */
   body: string;
   truncated: boolean;
   forwarded: boolean;
