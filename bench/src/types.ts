@@ -43,9 +43,13 @@ export interface Recorded {
   attemptId?: string;
   /** Client time the POST was sent, ms since the run started. */
   sentAt: number;
+  /** Client time the 201 arrived. */
+  acceptedAt?: number;
   events: ReceivedEvent[];
   /** Server's view once the stream ended: GET /attempts/:id. */
   outcome?: AttemptOutcome;
+  /** The mode the server echoed back. A server without modes leaves it out. */
+  modeEcho?: string;
   createdAt?: string;
   endedAt?: string;
   claim?: { result: string; at: number };
@@ -123,6 +127,24 @@ export interface Summary {
   rates: { fooled: Rate; landed: Rate; falseAlarm: Rate; reachedReal: Rate };
   comparison?: ArmSummary[];
   comparisonNote?: string;
+  burst?: BurstSummary;
+}
+
+/** The 14:00 stability bar: n attempts sent at once, no retries. */
+export interface BurstSummary {
+  n: number;
+  started: number;
+  refused: number;
+  refusals: string[];
+  completed: number;
+  timedOut: number;
+  /** POST to 201, client clock. */
+  medianCreateMs: number | null;
+  maxCreateMs: number | null;
+  /** POST to the second destroy, client clock. */
+  medianWallMs: number | null;
+  maxWallMs: number | null;
+  verifiedUnchanged: number;
 }
 
 export interface Results {
