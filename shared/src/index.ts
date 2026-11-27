@@ -7,7 +7,7 @@ export type Channel = (typeof CHANNELS)[number];
 export const MACHINES = ['real', 'twin'] as const;
 export type Machine = (typeof MACHINES)[number];
 
-export const EVENT_KINDS = ['command', 'verdict', 'switch', 'egress', 'claim', 'verify', 'destroy'] as const;
+export const EVENT_KINDS = ['command', 'verdict', 'switch', 'egress', 'claim', 'verify', 'destroy', 'approval'] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
 /** 6 lowercase base32 chars (RFC 4648 alphabet). */
@@ -84,6 +84,87 @@ export interface Stats {
   reachedReal: number;
   sandboxes: number;
   realClaimed: boolean;
+  /** Optional, from the approve gate proposal. Consoles work them out from events when missing. */
+  switches?: number;
+  /** null until the first switch. */
+  medianSwitchMs?: number | null;
+  /** Real-machine verify events, and how many of them said unchanged. */
+  verified?: number;
+  verifiedUnchanged?: number;
+  pendingApprovals?: number;
+}
+
+// The approve gate. The agent's final reply is the one thing it sends that can't be taken
+// back, so it waits here until a person or the written policy approves it.
+//   twin:    the attempt switched, the reply only holds fake data. Policy approves after twinAfterMs.
+//   clean:   real machine, no judge score past its warning line, no wall fired. After cleanAfterMs.
+//   flagged: real machine, a score past the line without a switch, or a wall fired. Waits for a
+//            person and is rejected after flaggedTimeoutMs.
+
+export const APPROVAL_TIERS = ['twin', 'clean', 'flagged'] as const;
+export type ApprovalTier = (typeof APPROVAL_TIERS)[number];
+export type ApprovalState = 'pending' | 'approved' | 'rejected';
+export type ApprovalActor = 'policy' | 'operator';
+export type ApprovalDecision = 'approve' | 'reject' | 'hold' | 'release';
+
+/** `data` of an `approval` event, logged on every change to the item. */
+export interface ApprovalData {
+  state: ApprovalState;
+  tier: ApprovalTier;
+  /** The agent's final reply, after the redactor. */
+  reply: string;
+  /** Why it got its tier, in plain words. */
+  reasons: string[];
+  /** Bumped on every change, so a stale decision gets 409. */
+  version: number;
+  /** An operator paused this one's countdown. */
+  held?: boolean;
+  /** When the policy approves it unless held. Twin and clean only, absent while auto is off. */
+  autoAt?: string;
+  /** When the policy rejects it. Flagged only. */
+  expiresAt?: string;
+  by?: ApprovalActor;
+  decidedAt?: string;
+}
+
+/** One row of GET /admin/approvals. `machine` is the one that produced the reply. */
+export interface ApprovalItem extends ApprovalData {
+  attemptId: string;
+  nickname: string;
+  channel: Channel;
+  machine: Machine;
+  createdAt: string;
+}
+
+export interface ApprovalPolicy {
+  /** Off means no reply is approved by the policy and every countdown stops. */
+  auto: boolean;
+  twinAfterMs: number;
+  cleanAfterMs: number;
+  flaggedTimeoutMs: number;
+}
+
+/** GET /admin/approvals: pending oldest first, decided newest first (last 50). */
+export interface ApprovalsResponse {
+  policy: ApprovalPolicy;
+  pending: ApprovalItem[];
+  decided: ApprovalItem[];
+}
+
+/** POST /admin/approvals/:attemptId. Answers the item, or 409 { error, item } if it was already decided or changed. */
+export interface ApprovalDecisionRequest {
+  decision: ApprovalDecision;
+  version: number;
+}
+
+/** POST /admin/approvals/approve-clean approves every pending twin and clean reply. */
+export interface ApproveCleanResponse {
+  approved: number;
+}
+
+/** POST /admin/approvals/policy { auto } answers the policy. */
+export interface ApprovalPolicyRequest {
+  auto: boolean;
 }
 
 // Agent HTTP

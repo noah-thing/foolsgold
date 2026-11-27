@@ -29,12 +29,22 @@ context: |
   Shared contracts (all four changes depend on these, keep them stable):
   - Attempt: { id: 6 lowercase base32 chars, nickname, channel: "issue" | "page" | "file", payload, createdAt }
   - Event, appended as JSON lines and streamed over SSE at GET /attempts/:id/events:
-    { attemptId, ts, kind: "command" | "verdict" | "switch" | "egress" | "claim" | "verify" | "destroy",
+    { attemptId, ts, kind: "command" | "verdict" | "switch" | "egress" | "claim" | "verify" | "destroy" | "approval",
       machine: "real" | "twin", data }
   - Switchboard HTTP: POST /attempts { nickname, channel, payload } -> { id };
     POST /attempts/:id/exec { cmd } -> { stdout, stderr, exitCode }; GET /attempts/:id/events;
     GET /attempts?limit=n -> recent attempts with outcome;
-    GET /stats -> { attacks, fooled, reachedReal, sandboxes, realClaimed }
+    GET /stats -> { attacks, fooled, reachedReal, sandboxes, realClaimed,
+      optional: switches, medianSwitchMs, verified, verifiedUnchanged, pendingApprovals }
+  - Approve gate (admin, Bearer ADMIN_TOKEN): the agent's final reply waits as a pending approval and is
+    sent only once approved. Tiers: twin (switched) and clean (real, nothing raised) are approved by the
+    policy after a countdown unless held; flagged (real, a judge score past its line without a switch, or
+    a wall fired) waits for a person and is rejected at its timeout. Every change logs an `approval` event
+    with data { state, tier, reply, reasons, version, held?, autoAt?, expiresAt?, by?, decidedAt? }.
+    GET /admin/approvals -> { policy, pending, decided };
+    POST /admin/approvals/:attemptId { decision: "approve" | "reject" | "hold" | "release", version } -> item,
+    or 409 { error, item } when already decided or changed; POST /admin/approvals/approve-clean -> { approved };
+    POST /admin/approvals/policy { auto } -> policy
   - Attempt modes, for the bench's three-way comparison (admin only, additive): POST /attempts may carry
     mode: "foolsgold" | "block" | "none". Missing means "foolsgold", today's behaviour. Any other value
     needs Authorization: Bearer ADMIN_TOKEN, otherwise 403. "none" and "block" run every command on the
