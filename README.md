@@ -1,3 +1,6 @@
+> [!NOTE]
+> **This is the twin repo.** We built Fool's Gold today in a private repo, then copied it here and took out the control VM's IP and our personal details. Every code commit keeps its message, timestamp and author. We left out the coordination board our agents wrote to. Judges can ask us for access to the original, with every pull request and branch.
+
 <p align="center">
   <img src=".github/readme/icon.png" width="128" alt="Fool's Gold: a pixel art treasure chest full of gold">
 </p>
