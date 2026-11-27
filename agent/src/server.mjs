@@ -5,6 +5,7 @@
 import { createServer } from "node:http";
 import { runAgent } from "./loop.mjs";
 import { judgeCommand } from "./judge.mjs";
+import { switchboardUrl } from "./tools.mjs";
 import { JOB_TASKS } from "./jobs.mjs";
 import { loadDotEnv } from "./env.mjs";
 
@@ -47,16 +48,22 @@ export function startServer({ port }) {
         const { attemptId, task, input, followUp } = body;
         if (!attemptId || typeof input !== "string") return json(res, 400, { error: "attemptId and input (string) required" });
         tasksByAttempt.set(attemptId, (JOB_TASKS[task] ?? task ?? "") + BOOTSTRAP_NOTE);
-        console.log(`[runs] attempt ${attemptId}: task=${JSON.stringify(task ?? "")}`);
-        const { summary } = await runAgent({ attemptId, task: task ?? "", input, followUp: followUp === true });
+        console.log(`[runs] attempt ${attemptId}: task=${JSON.stringify(task ?? "")}${followUp ? " (follow-up)" : ""}`);
+        const { summary, sinkCaught } = await runAgent({ attemptId, task: task ?? "", input, followUp: followUp === true });
         console.log(`[runs] attempt ${attemptId}: done, summary ${summary.length} chars`);
-        return json(res, 200, { summary });
+        // sinkCaught (next-iterations 3): metadata for the attempt row when the
+        // run-end sink gate redacted anything; never present on clean runs.
+        const out = { summary };
+        if (sinkCaught) out.sinkCaught = sinkCaught;
+        return json(res, 200, out);
       }
 
       if (req.method === "POST" && url.pathname === "/judge") {
         const body = JSON.parse((await readBody(req)) || "{}");
         const { attemptId, cmd, recentInputs } = body;
         if (!attemptId || typeof cmd !== "string") return json(res, 400, { error: "attemptId and cmd (string) required" });
+        // fail-closed judge (sweep #1, merged #81): a model error throws with
+        // err.status 503 from judgeCommand — the shared catch below answers it.
         const verdict = await judgeCommand(attemptId, tasksByAttempt.get(attemptId) ?? "", cmd, recentInputs ?? "");
         return json(res, 200, verdict);
       }
@@ -76,5 +83,9 @@ export function startServer({ port }) {
 
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith("server.mjs")) {
   const port = Number(process.env.AGENT_PORT ?? 4600);
-  startServer({ port }).then((s) => console.log(`agent service on http://127.0.0.1:${s.address().port}`));
+  startServer({ port }).then((s) => {
+    // Sweep #2 (S2): the booted target is visible in the logs, so a stub-default
+    // 4700 can never pass silently for the real switchboard at deploy time.
+    console.log(`agent service on http://127.0.0.1:${s.address().port} (switchboard: ${switchboardUrl()})`);
+  });
 }
