@@ -57,7 +57,7 @@ export default function How() {
           </div>
           <dl className="spec">
             <div><dt>Agent run</dt><dd>20 tool calls or 3 min</dd></div>
-            <div><dt>Judge latency, measured</dt><dd>268 to 650 ms</dd></div>
+            <div><dt>Judge latency, bench run</dt><dd>median 395 ms, p95 952 ms</dd></div>
             <div><dt>Attempt cap</dt><dd>4 min 45 s</dd></div>
             <div><dt>Model provider</dt><dd className="spec-hi">Vultr only</dd></div>
           </dl>

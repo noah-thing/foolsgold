@@ -38,7 +38,7 @@ const TABS: { id: Tab; label: string; title: string; body: string; points: [stri
     id: 'engineers',
     label: 'For engineers',
     title: 'Plain HTTP and one event log',
-    body: 'Every attempt is a JSON lines file of seven event kinds, streamed over SSE. This site reads the same API.',
+    body: 'Every attempt is a JSON lines file of eight event kinds, streamed over SSE. This site reads the same API.',
     points: [
       ['POST /attempts', 'Nickname, channel and payload in, an attempt id out.'],
       ['GET /attempts/:id/events', 'Server-sent events, history first, then live.'],

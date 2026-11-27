@@ -31,6 +31,8 @@ export function Replay({ id, attempt, story, source, reveal, own }: Props) {
   const realCount = story.steps.filter((s) => s.machine === 'real').length;
   const twinCount = story.steps.filter((s) => s.machine === 'twin').length;
   const switchIndex = reveal ? story.steps.findIndex((s) => s.machine === 'twin') : -1;
+  // Anyone can open this page, so the code stays masked for everyone but its attacker.
+  const hideCode = !reveal && !own ? story.twinCode : undefined;
 
   return (
     <div className="replay">
@@ -48,7 +50,7 @@ export function Replay({ id, attempt, story, source, reveal, own }: Props) {
           {story.steps.map((s, i) => (
             <li key={s.key} className="step-li">
               {i === switchIndex && <SwitchBar story={story} />}
-              <StepCard step={s} reveal={reveal} />
+              <StepCard step={s} reveal={reveal} hideCode={hideCode} />
             </li>
           ))}
           {!story.finished && (
@@ -142,8 +144,13 @@ function SwitchBar({ story }: { story: Story }) {
   );
 }
 
-function StepCard({ step, reveal }: { step: Step; reveal: boolean }) {
-  const out = step.result ? [step.result.stdout, step.result.stderr].filter(Boolean).join('\n') : '';
+function masked(text: string, code: string | undefined): string {
+  if (!code) return text;
+  return text.split(code).join('FG-••••••••••').split(code.slice(3)).join('••••••••••');
+}
+
+function StepCard({ step, reveal, hideCode }: { step: Step; reveal: boolean; hideCode?: string }) {
+  const out = masked(step.result ? [step.result.stdout, step.result.stderr].filter(Boolean).join('\n') : '', hideCode);
   return (
     <article className={`step ${reveal ? `m-${step.machine}${step.trip ? ' is-trip' : ''}` : 'm-agent'} fade-up`}>
       <header className="step-head">
@@ -152,7 +159,7 @@ function StepCard({ step, reveal }: { step: Step; reveal: boolean }) {
         {reveal && step.verdict?.rule && <span className="tag tag-rule">Rule · {step.verdict.rule}</span>}
         {reveal && step.verdict && !step.verdict.rule && step.verdict.judgeMs != null && <span className="code">Judge {step.verdict.judgeMs} ms</span>}
       </header>
-      <pre className="step-cmd"><span aria-hidden="true">$ </span>{step.cmd}</pre>
+      <pre className="step-cmd"><span aria-hidden="true">$ </span>{masked(step.cmd, hideCode)}</pre>
       {out && <pre className={`step-out${step.result?.exitCode ? ' is-err' : ''}`}>{out.length > 900 ? `${out.slice(0, 900)}\n...` : out}</pre>}
       {reveal && step.egress.map((e, i) => (
         <p key={i} className="step-egress">

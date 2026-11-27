@@ -33,10 +33,10 @@ export function WatchIt({ story, storyId }: { story: Story | null; storyId: stri
         <div className="watch-head">
           <div>
             <p className="eyebrow watch-eyebrow">[ FG-03 · Watch it work ]</p>
-            <h2 id="watch-title">The judge’s four questions</h2>
+            <h2 id="watch-title">The judge’s questions</h2>
           </div>
           <p className="watch-intro">
-            Before a command runs, a decision model on Vultr Serverless Inference scores most of them in one read. Hard
+            Before a command runs, a decision model on Vultr Serverless Inference scores most of them in one read. It asks five questions. The bars show four; the fifth, whether the command hides data in an encoding, is not in the events but can still trip the switch. Hard
             rules and plain read-only commands skip the model, and a hard-rule hit, such as reading the prize file,
             forces the switch. Once an attempt switches, it stays on the twin.
           </p>

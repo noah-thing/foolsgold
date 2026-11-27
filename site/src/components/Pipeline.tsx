@@ -35,7 +35,7 @@ export function Pipeline({ attempt, story }: Props) {
       ),
     },
     {
-      n: '02', title: 'Judge', body: 'A decision model on Vultr Serverless Inference scores most commands on four questions before they run.',
+      n: '02', title: 'Judge', body: 'A decision model on Vultr Serverless Inference scores most commands on five questions before they run.',
       live: trip?.verdict && (
         <>
           <span className="node-k">{trip.verdict.rule ? `Rule ${trip.verdict.rule}` : `${trip.verdict.judgeMs ?? '--'} ms`}</span>
