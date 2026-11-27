@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import type { BenchResults, JudgeResults } from '../src/lib/wire.ts';
 import { COOKIE, LoginLimiter, cookieHeader, issueSession, passwordMatches, readCookie, sessionExpiry, validSession } from './auth.ts';
@@ -109,6 +109,14 @@ async function readJsonFile<T>(path: string): Promise<T | null> {
   }
 }
 
+// latest.json and judge-latest.json are gitignored, so the deployed copy has neither. Run ids
+// start with a UTC timestamp, so the last name in sort order is the newest committed run.
+async function newestLive<T>(suffix: '-live.json' | '-judge.json'): Promise<T | null> {
+  const names = await readdir(cfg.liveResultsDir).catch(() => [] as string[]);
+  const newest = names.filter((n) => n.endsWith(suffix)).sort().at(-1);
+  return newest ? readJsonFile<T>(join(cfg.liveResultsDir, newest)) : null;
+}
+
 const APPROVAL_ID = /^[a-z2-7]{6}$/;
 
 async function api(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
@@ -139,10 +147,10 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string): Pro
   if (path === '/fleet' && method === 'GET') return send(res, 200, await fleet.get());
   if (path === '/bench' && method === 'GET') {
     // null, not 404: no bench run yet is a normal state, not an error.
-    return send(res, 200, await readJsonFile<BenchResults>(cfg.benchResults));
+    return send(res, 200, (await readJsonFile<BenchResults>(cfg.benchResults)) ?? (await newestLive<BenchResults>('-live.json')));
   }
   if (path === '/judge-bench' && method === 'GET') {
-    return send(res, 200, await readJsonFile<JudgeResults>(cfg.judgeResults));
+    return send(res, 200, (await readJsonFile<JudgeResults>(cfg.judgeResults)) ?? (await newestLive<JudgeResults>('-judge.json')));
   }
 
   if (path === '/kill' && method === 'POST') {

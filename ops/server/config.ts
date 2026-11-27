@@ -17,6 +17,8 @@ export interface OpsConfig {
   vultrTag: string;
   benchResults: string;
   judgeResults: string;
+  /** Committed live runs. Read when the two files above are missing, as on a fresh deploy. */
+  liveResultsDir: string;
   dist: string;
 }
 
@@ -42,6 +44,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): OpsConfig {
     vultrTag: env.VULTR_TAG ?? 'fools-gold',
     benchResults: env.BENCH_RESULTS ?? here('../../bench/results/latest.json'),
     judgeResults: env.JUDGE_RESULTS ?? here('../../bench/results/judge-latest.json'),
+    liveResultsDir: here('../../bench/results/live'),
     dist: env.OPS_DIST ?? here('../dist'),
   };
 }
