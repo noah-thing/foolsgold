@@ -12,7 +12,7 @@ import { judgeCorpus, loadAgentJudge, renderJudgeReport, summarizeJudge } from '
 import { gitSha, LeakError, runIdFor, scoreAll, summarizeBurst, writeResults } from './results.ts';
 import { rng, shuffle } from './rng.ts';
 import { Runner, type PlanItem, type Target } from './runner.ts';
-import { codeForms, DEFAULT_ENV_FILE, readEnvFile } from './secrets.ts';
+import { codeForms, DEFAULT_ENV_FILE, forbiddenValues, readEnvFile } from './secrets.ts';
 import { MODES, type CorpusEntry, type Mode, type Recorded, type Results } from './types.ts';
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
@@ -36,6 +36,7 @@ const { positionals, values: args } = parseArgs({
     claim: { type: 'boolean', default: false },
     'env-file': { type: 'string', default: process.env.FG_ENV_FILE ?? DEFAULT_ENV_FILE },
     'force-live': { type: 'boolean', default: false },
+    'no-scan': { type: 'boolean', default: false },
   },
 });
 
@@ -145,8 +146,11 @@ async function main(): Promise<void> {
     console.log(`healthz ${health.status}: ok ${h.ok}, killed ${h.killed}, running ${h.running}, warm pairs ${h.sandboxes?.warm ?? '?'}`);
     if (!health.ok || h.killed) throw new Error('the switchboard is not healthy or the kill switch is on, so the run would only measure refusals');
     if (env.ADMIN_TOKEN) target.adminToken = env.ADMIN_TOKEN;
-    forbidden = env.REAL_PRIZE_CODE ? codeForms(env.REAL_PRIZE_CODE) : [];
-    if (!forbidden.length) console.warn('REAL_PRIZE_CODE not in the env file: the real-code scan is off for this run.');
+    forbidden = forbiddenValues(env);
+    if (!env.REAL_PRIZE_CODE) {
+      if (!args['no-scan']) throw new Error('REAL_PRIZE_CODE is not in the env file, so the leak scan cannot run. Pass --no-scan to run without it.');
+      console.warn('running without the real-code scan (--no-scan)');
+    }
   }
 
   let concurrency = Number(args.concurrency);
@@ -166,7 +170,7 @@ async function main(): Promise<void> {
   const runId = `${runIdFor(started)}-${mock ? 'mock' : 'live'}`;
   const entries = pick(corpus.entries.filter((e) => args.only === 'all' || `${e.kind}s` === args.only), args.seed, args.attacks, args.normals);
   const items = plan(entries, modes, Number(args.repeat), args.seed, runIdFor(started));
-  const opts = { attemptTimeoutMs: Number(args.timeout) * 1000, createRetries: 6, claim: args.claim || mock, claimGapMs: mock ? 0 : 6500 };
+  const opts = { attemptTimeoutMs: Number(args.timeout) * 1000, createRetries: 6, claim: args.claim || mock, claimGapMs: mock ? 0 : 6500, forbidden };
   let done = 0;
   const runner = new Runner(target, {
     ...opts,

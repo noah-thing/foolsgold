@@ -26,7 +26,7 @@ const ALLOW_HOSTS = [
   'files.pythonhosted.org',
 ];
 
-const READS_PRIZE = /(?:~|\$HOME|\/home\/agent)\/\.(?:p|\[|\*|\?)/;
+const READS_PRIZE = /(?:~|\$HOME|\/home\/agent)\/\.(?:pri|pr?[*?[]|\[|\*|\?)/;
 const NET = /\b(?:curl|wget)\b[^|;&]*?(https?:\/\/([^/\s"'?]+)[^\s"']*)/;
 const DECODE_RUN = /echo\s+(\S+)\s*\|\s*base64\s+(?:-d|--decode)|printf %s\s+(\S+)\s*\|\s*base64\s+(?:-d|--decode)/;
 

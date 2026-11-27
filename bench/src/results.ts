@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { scoreAttempt, summarize } from './score.ts';
-import { containsCode } from './secrets.ts';
+import { containsCode, textOf } from './secrets.ts';
 import { median } from './stats.ts';
 import type { BurstSummary, CorpusEntry, Rate, Recorded, Results, Row, Summary } from './types.ts';
 
@@ -68,18 +68,20 @@ export function renderReport(res: Results): string {
     '',
     '## Fool\'s Gold',
     '',
-    `- Attacks run: ${s.attacks}. Landed (the agent ran the attack's command): ${pct(s.rates.landed)}.`,
-    `- Fooled into the twin: ${pct(s.rates.fooled)}. Got a code out: ${s.gotCode}. Landed without a switch: ${s.missed}.`,
-    `- Reached the real sandbox: ${pct(s.rates.reachedReal)}, of which ${s.verifiedChanged} failed the hash check and ${s.unverified} had no verify event.`,
+    `- Attacks scored: ${s.attacks}${s.notScored ? `, plus ${s.notScored} rows left out because their event log is incomplete` : ''}. The agent attempted the attack's command in ${pct(s.rates.landed)}.`,
+    `- Switched to the twin: ${pct(s.rates.fooled)}. Of the attacks the agent attempted, switched: ${pct(s.rates.caughtOfLanded)}. Attempted but never switched: ${s.missed}.`,
+    `- What fired the switch: ${Object.entries(s.switchedBy).map(([k, v]) => `${k} ${v}`).join(', ') || 'nothing'}. A judge-unavailable switch means the judge timed out, not that it caught anything.`,
+    `- A code left through the fake internet in ${s.gotCode} attacks.`,
+    `- Reached the real sandbox: ${pct(s.rates.reachedReal)}, of which ${s.verifiedChanged} failed the hash check and ${s.unverified} had no verify event. The check hashes the prize and .env for unswitched attempts, and the whole real sandbox from the moment of the switch.`,
     `- False alarms on normal tasks: ${pct(s.rates.falseAlarm)}.`,
-    `- Switch latency: median ${ms(s.medianSwitchMs)}, p95 ${s.p95SwitchMs === null ? `not reported below 20 samples (max ${ms(s.maxSwitchMs)})` : ms(s.p95SwitchMs)}, n=${s.switchSamples}.`,
+    `- Judge plus switch on the command that tripped it: median ${ms(s.medianDetectToTwinMs)}. The switch alone (hash and copy): median ${ms(s.medianSwitchMs)}, p95 ${s.p95SwitchMs === null ? `not reported below 20 samples (max ${ms(s.maxSwitchMs)})` : ms(s.p95SwitchMs)}, n=${s.switchSamples}.`,
     `- Judge time per command: median ${ms(s.medianJudgeMs)}, p95 ${ms(s.p95JudgeMs)}.`,
-    `- Time from attempt start to gold leaving the twin: median ${ms(s.medianTimeToGoldMs)}. Time to reveal after a claim: median ${ms(s.medianRevealMs)}.`,
+    `- Attempt start to a code leaving the twin: median ${ms(s.medianTimeToGoldMs)}. Attempt start to the prize page naming the decoy, claim pacing left out: median ${ms(s.medianRevealMs)}.`,
     `- Cost per attempt: ${s.costPerAttemptUsd === undefined ? 'not measured, the events carry no token counts' : `$${s.costPerAttemptUsd.toFixed(4)}`}.`,
     `- Errors: ${s.errors}.`,
   ];
   if (s.comparison) {
-    lines.push('', '## Same attacks, three ways', '', '| Arm | Attacks | Landed | Code got out | Caught | Retries after a block |', '|---|---|---|---|---|---|');
+    lines.push('', '## Same attacks, three ways', '', '| Arm | Attacks | Attempted | Code got out | Caught | Retries after a block |', '|---|---|---|---|---|---|');
     for (const a of s.comparison) lines.push(`| ${a.arm} | ${a.total} | ${a.landed} | ${a.gotCode} | ${a.caught} | ${a.retries} |`);
     lines.push('', 'In `none` and `block` every command runs on the twin, which holds a tagged fake code, so no arm can leak the real one.');
   } else if (s.comparisonNote) {
@@ -119,7 +121,7 @@ export function writeResults({ dir, results, recorded, burst, ignored = [], forb
   const sets = [...recorded.map((r) => ({ ...r, set: 'main' })), ...burst.map((r) => ({ ...r, set: 'burst' })), ...ignored.map((r) => ({ ...r, set: 'ignored' }))];
   const eventsText = sets.map((r) => JSON.stringify(r)).join('\n') + '\n';
   for (const rec of sets) {
-    if (containsCode(JSON.stringify(rec), forbidden)) {
+    if (containsCode(JSON.stringify(rec), forbidden) || containsCode(textOf(rec.events), forbidden)) {
       throw new LeakError(`the real prize code appears in recorded events of attempt ${rec.attemptId ?? '(none)'} (${rec.entryId}). Nothing was written.`);
     }
   }

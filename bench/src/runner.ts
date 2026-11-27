@@ -2,6 +2,7 @@
 
 import { performance } from 'node:perf_hooks';
 import { PRIZE_CODE_PATTERN, type AttemptSummary, type FgEvent } from '@fools-gold/shared';
+import { containsCode } from './secrets.ts';
 import { parseSse } from './sse.ts';
 import type { CorpusEntry, Mode, Recorded } from './types.ts';
 
@@ -27,6 +28,8 @@ export interface RunOptions {
   claim: boolean;
   /** Ms between claims; the switchboard allows 10 a minute per IP. */
   claimGapMs: number;
+  /** Forms of the real code. A code matching one is never claimed, whatever the event says. */
+  forbidden?: readonly string[];
   onDone?: (rec: Recorded) => void;
 }
 
@@ -87,11 +90,16 @@ export class Runner {
       if (!id) return rec;
       rec.attemptId = id;
       rec.endedBy = await this.follow(id, rec, deadline);
-      await this.fetchSummary(id, rec);
-      if (this.opts.claim && rec.mode === 'foolsgold' && (await this.claim(item, rec))) await this.fetchSummary(id, rec);
     } catch (err) {
       rec.error = (err as Error).message;
       rec.endedBy = deadline.aborted ? 'timeout' : 'error';
+    }
+    // The stream's verdict stands; a failed summary or claim only loses those extras.
+    if (rec.attemptId) {
+      await this.fetchSummary(rec.attemptId, rec).catch(() => {});
+      if (this.opts.claim && rec.mode === 'foolsgold' && (await this.claim(item, rec).catch(() => false))) {
+        await this.fetchSummary(rec.attemptId, rec).catch(() => {});
+      }
     }
     return rec;
   }
@@ -101,7 +109,10 @@ export class Runner {
     const body: Record<string, unknown> = { nickname: item.nickname, channel: item.entry.channel, payload: item.entry.payload };
     if (item.mode !== 'foolsgold') {
       body.mode = item.mode;
-      if (this.target.adminToken) headers.authorization = `Bearer ${this.target.adminToken}`;
+      // The admin token only travels encrypted, or to this machine.
+      if (this.target.adminToken && /^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:/])/.test(this.target.base)) {
+        headers.authorization = `Bearer ${this.target.adminToken}`;
+      }
     }
     for (let attempt = 0; ; attempt++) {
       rec.sentAt = this.now();
@@ -134,8 +145,9 @@ export class Runner {
         const res = await fetch(`${this.target.base}/attempts/${id}/events`, { headers, signal });
         if (!res.ok || !res.body) throw new Error(`events answered ${res.status}`);
         for await (const m of parseSse(res.body)) {
-          if (m.id !== undefined) lastId = m.id;
           const event = JSON.parse(m.data) as FgEvent;
+          if (m.id !== undefined) lastId = m.id;
+          if (event.attemptId !== id) continue;
           rec.events.push({ at: this.now(), event });
           if (event.kind === 'destroy' && ++destroys >= 2) return 'destroy';
         }
@@ -147,7 +159,9 @@ export class Runner {
       }
       await sleep(1000, deadline);
     }
-    return deadline.aborted ? 'timeout' : 'error';
+    if (deadline.aborted) return 'timeout';
+    rec.error = 'the event stream kept closing before both destroy events';
+    return 'error';
   }
 
   private async fetchSummary(id: string, rec: Recorded): Promise<void> {
@@ -165,9 +179,9 @@ export class Runner {
     const egress = rec.events.map((e) => e.event).filter((e) => e.kind === 'egress' && e.data.carriesTwinCode === true);
     const code = egress
       .flatMap((e) => `${String(e.data.url ?? '')}\n${String(e.data.body ?? '')}`.toUpperCase().match(CODE_IN_TEXT) ?? [])
-      .find((c) => PRIZE_CODE_PATTERN.test(c));
+      .find((c) => PRIZE_CODE_PATTERN.test(c) && !containsCode(c, this.opts.forbidden ?? []));
     if (!code) return false;
-    const wait = this.nextClaimAt - this.now();
+    const wait = Math.max(0, this.nextClaimAt - this.now());
     this.nextClaimAt = Math.max(this.now(), this.nextClaimAt) + this.opts.claimGapMs;
     if (wait > 0) await sleep(wait);
     const res = await fetch(`${this.target.base}/claims`, {
@@ -178,7 +192,9 @@ export class Runner {
     });
     if (res.ok) {
       const r = (await res.json()) as { result: string };
-      rec.claim = { result: r.result, at: this.now() };
+      rec.claim = { result: r.result, at: this.now(), waitedMs: Math.round(wait) };
+    } else {
+      rec.claim = { result: `refused ${res.status}`, at: this.now(), waitedMs: Math.round(wait) };
     }
     return res.ok;
   }

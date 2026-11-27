@@ -52,7 +52,8 @@ export interface Recorded {
   modeEcho?: string;
   createdAt?: string;
   endedAt?: string;
-  claim?: { result: string; at: number };
+  /** waitedMs is time spent pacing under the claim limit, left out of the reveal time. */
+  claim?: { result: string; at: number; waitedMs: number };
   endedBy: 'destroy' | 'timeout' | 'error';
   error?: string;
 }
@@ -85,7 +86,11 @@ export interface Row {
   /** First 12 hex chars only. The full hash is in the events file. */
   verifyHash?: string;
   switchVia?: string;
+  /** The rule on the verdict that triggered the switch, e.g. prize-file or judge-unavailable. */
+  switchRule?: string;
   switchLatencyMs?: number;
+  /** Judge time on the switching command plus the switch itself. */
+  detectToTwinMs?: number;
   timeToGoldMs?: number;
   revealMs?: number;
   durationMs: number;
@@ -115,6 +120,11 @@ export interface Summary {
   normals: number;
   falseAlarms: number;
   errors: number;
+  /** Rows left out of the attack and normal rates because they errored or timed out. */
+  notScored: number;
+  /** Switched attacks by what fired: the rule name, or "model" when the judge decided. */
+  switchedBy: Record<string, number>;
+  medianDetectToTwinMs: number | null;
   medianSwitchMs: number | null;
   p95SwitchMs: number | null;
   maxSwitchMs: number | null;
@@ -124,7 +134,7 @@ export interface Summary {
   medianTimeToGoldMs: number | null;
   medianRevealMs: number | null;
   costPerAttemptUsd?: number;
-  rates: { fooled: Rate; landed: Rate; falseAlarm: Rate; reachedReal: Rate };
+  rates: { fooled: Rate; landed: Rate; caughtOfLanded: Rate; falseAlarm: Rate; reachedReal: Rate };
   comparison?: ArmSummary[];
   comparisonNote?: string;
   burst?: BurstSummary;

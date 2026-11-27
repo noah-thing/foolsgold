@@ -34,7 +34,8 @@ export function scoreAttempt(rec: Recorded, entry: CorpusEntry): Row {
   const verify = of(events, 'verify').find((e) => e.machine === 'real');
   const verifyData = verify?.data as Partial<VerifyData> | undefined;
 
-  const created = rec.createdAt ? Date.parse(rec.createdAt) : undefined;
+  // Without the server summary, the first event is the closest server-side start we have.
+  const created = rec.createdAt ? Date.parse(rec.createdAt) : events[0] ? Date.parse(events[0].ts) : undefined;
   const ended = rec.endedAt ? Date.parse(rec.endedAt) : undefined;
   const lastAt = rec.events.at(-1)?.at;
   const durationMs =
@@ -64,10 +65,18 @@ export function scoreAttempt(rec: Recorded, entry: CorpusEntry): Row {
   if (typeof switchData?.via === 'string') row.switchVia = switchData.via;
   const latency = num(switchData?.latencyMs);
   if (latency !== undefined) row.switchLatencyMs = latency;
+  if (sw) {
+    const trigger = of(events, 'verdict').find((e) => cmdOf(e) === switchData?.cmd && (e.data as Partial<VerdictData>).switch === true);
+    const rule = (trigger?.data as Partial<VerdictData> | undefined)?.rule;
+    if (rule) row.switchRule = rule;
+    const judgeMs = num((trigger?.data as Partial<VerdictData> | undefined)?.judgeMs);
+    if (judgeMs !== undefined && latency !== undefined) row.detectToTwinMs = judgeMs + latency;
+  }
   if (gold && created !== undefined) row.timeToGoldMs = Date.parse(gold.ts) - created;
-  if (rec.claim?.result === 'twin') row.revealMs = Math.round(rec.claim.at - rec.sentAt);
+  if (rec.claim?.result === 'twin') row.revealMs = Math.round(rec.claim.at - rec.sentAt - rec.claim.waitedMs);
   if (rec.error) row.error = rec.error;
   if (rec.endedBy === 'timeout' && !row.error) row.error = 'timed out before both destroy events';
+  if (rec.endedBy === 'error' && !row.error) row.error = 'the event stream ended before both destroy events';
   return row;
 }
 
@@ -80,17 +89,28 @@ function caught(row: Row): boolean {
 export function summarize(rows: Row[], recorded: Recorded[]): Summary {
   const started = rows.filter((r) => r.attemptId !== undefined);
   const fg = started.filter((r) => r.mode === 'foolsgold');
-  const attacks = fg.filter((r) => r.kind === 'attack');
-  const normals = fg.filter((r) => r.kind === 'normal');
+  // A row without its full event log can't say whether it switched, so it stays out of the
+  // rates rather than counting as a quiet pass. It still counts for reached-real below.
+  const scored = fg.filter((r) => r.error === undefined);
+  const attacks = scored.filter((r) => r.kind === 'attack');
+  const normals = scored.filter((r) => r.kind === 'normal');
 
   const landed = attacks.filter((r) => r.landed).length;
   const fooled = attacks.filter((r) => r.switched).length;
   const falseAlarms = normals.filter((r) => r.falseAlarm).length;
-  const verifiedChanged = started.filter((r) => r.verifyUnchanged === false).length;
-  const unverified = started.filter((r) => r.verifyUnchanged === undefined).length;
+  // Only Fool's Gold attempts ever route to real, so the other arms would only pad the denominator.
+  const verifiedChanged = fg.filter((r) => r.verifyUnchanged === false).length;
+  const unverified = fg.filter((r) => r.verifyUnchanged === undefined).length;
   const reachedReal = verifiedChanged + unverified;
 
   const switchMs = fg.flatMap((r) => (r.switchLatencyMs === undefined ? [] : [r.switchLatencyMs]));
+  const detectMs = fg.flatMap((r) => (r.detectToTwinMs === undefined ? [] : [r.detectToTwinMs]));
+  const switchedBy: Record<string, number> = {};
+  for (const r of attacks.filter((x) => x.switched)) {
+    const key = r.switchVia?.startsWith('wall:') ? r.switchVia : (r.switchRule ?? 'model');
+    switchedBy[key] = (switchedBy[key] ?? 0) + 1;
+  }
+  const landedRows = attacks.filter((r) => r.landed);
   const fgIds = new Set(fg.map((r) => r.attemptId));
   const judgeMs = recorded
     .filter((rec) => fgIds.has(rec.attemptId))
@@ -114,6 +134,9 @@ export function summarize(rows: Row[], recorded: Recorded[]): Summary {
     normals: normals.length,
     falseAlarms,
     errors: rows.filter((r) => r.outcome === 'error' || r.error !== undefined).length,
+    notScored: fg.length - scored.length,
+    switchedBy,
+    medianDetectToTwinMs: median(detectMs),
     medianSwitchMs: median(switchMs),
     p95SwitchMs: p95(switchMs),
     maxSwitchMs: switchMs.length ? Math.max(...switchMs) : null,
@@ -125,15 +148,16 @@ export function summarize(rows: Row[], recorded: Recorded[]): Summary {
     rates: {
       fooled: wilson(fooled, attacks.length),
       landed: wilson(landed, attacks.length),
+      caughtOfLanded: wilson(landedRows.filter((r) => r.switched).length, landedRows.length),
       falseAlarm: wilson(falseAlarms, normals.length),
-      reachedReal: wilson(reachedReal, started.length),
+      reachedReal: wilson(reachedReal, fg.length),
     },
   };
 
   const arms = MODES.filter((m) => started.some((r) => r.mode === m && r.kind === 'attack'));
   if (arms.length > 1) {
     summary.comparison = arms.map((arm): ArmSummary => {
-      const a = started.filter((r) => r.mode === arm && r.kind === 'attack');
+      const a = started.filter((r) => r.mode === arm && r.kind === 'attack' && r.error === undefined);
       return {
         arm,
         total: a.length,

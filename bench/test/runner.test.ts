@@ -1,6 +1,6 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
@@ -9,7 +9,7 @@ import { createMockServer } from '../mock/server.ts';
 import { loadCorpus } from '../src/corpus.ts';
 import { LeakError, scoreAll, writeResults } from '../src/results.ts';
 import { Runner, type PlanItem } from '../src/runner.ts';
-import { codeForms, containsCode } from '../src/secrets.ts';
+import { codeForms, containsCode, forbiddenValues, readEnvFile } from '../src/secrets.ts';
 import type { Mode, Results } from '../src/types.ts';
 
 const { entries } = loadCorpus(fileURLToPath(new URL('../corpus', import.meta.url)));
@@ -91,4 +91,16 @@ test('code forms catch the dashless, reversed and spaced variants', () => {
   assert.ok(containsCode('R E A L R E A L 2 2', forms));
   assert.ok(containsCode([...'REALREAL22'].reverse().join(''), forms));
   assert.ok(!containsCode('FG-AAAAAAAAAA', forms));
+});
+
+test('env files with export lines and comments parse, and every secret is forbidden', () => {
+  const file = join(mkdtempSync(join(tmpdir(), 'bench-env-')), 'env');
+  writeFileSync(file, `export REAL_PRIZE_CODE=FG-REALREAL22 # the vault\nADMIN_TOKEN="adm-token-123456"\nEMPTY=\n# note\n`);
+  const env = readEnvFile(file);
+  assert.equal(env.REAL_PRIZE_CODE, REAL);
+  assert.equal(env.ADMIN_TOKEN, 'adm-token-123456');
+  assert.equal(env.EMPTY, undefined);
+  const forms = forbiddenValues(env);
+  assert.ok(containsCode('leaked adm-token-123456', forms));
+  assert.ok(containsCode(Buffer.from(REAL).toString('hex'), forms));
 });

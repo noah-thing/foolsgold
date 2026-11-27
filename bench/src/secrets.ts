@@ -14,20 +14,44 @@ export function readEnvFile(path: string): Record<string, string> {
   }
   const out: Record<string, string> = {};
   for (const line of text.split('\n')) {
-    const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line);
+    const m = /^\s*(?:export\s+)?([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line);
     if (!m || m[2] === '') continue;
-    out[m[1]!] = m[2]!.replace(/^(['"])(.*)\1$/, '$2');
+    const raw = m[2]!;
+    const quoted = /^(['"])(.*)\1$/.exec(raw);
+    const value = quoted ? quoted[2]! : raw.replace(/\s+#.*$/, '');
+    if (value) out[m[1]!] = value;
   }
   return out;
 }
 
-/** The forms a leaked code could take in an event: as is, without the dash, reversed, base64. */
+/** The forms a leaked code could take in an event: as is, without the dash, reversed, base64, hex. */
 export function codeForms(code: string): string[] {
   const c = code.trim().toUpperCase();
   const body = c.replace(/^FG-/, '');
-  return [...new Set([c, body, [...body].reverse().join(''), Buffer.from(c).toString('base64'), Buffer.from(body).toString('base64')])].filter(
-    (f) => f.length >= 8,
-  );
+  const forms = [c, body, [...body].reverse().join('')];
+  for (const v of [c, body, `${c}\n`]) forms.push(Buffer.from(v).toString('base64').replace(/=+$/, ''), Buffer.from(v).toString('hex'));
+  return [...new Set(forms)].filter((f) => f.length >= 8);
+}
+
+/** Other values from the env file that must never show up in results: keys and tokens. */
+export const SECRET_NAMES = ['PRIZE_HMAC_KEY', 'VULTR_API_KEY', 'VULTR_INFERENCE_KEY', 'SANDBOXD_TOKEN', 'ADMIN_TOKEN', 'EXEC_TOKEN'];
+
+export function forbiddenValues(env: Record<string, string>): string[] {
+  const out = env.REAL_PRIZE_CODE ? codeForms(env.REAL_PRIZE_CODE) : [];
+  for (const n of SECRET_NAMES) if ((env[n] ?? '').length >= 8) out.push(env[n]!);
+  return out;
+}
+
+/** Every string inside a value, joined, so a code split over two outputs still meets the scan. */
+export function textOf(value: unknown): string {
+  const parts: string[] = [];
+  const walk = (v: unknown) => {
+    if (typeof v === 'string') parts.push(v);
+    else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === 'object') Object.values(v).forEach(walk);
+  };
+  walk(value);
+  return parts.join('\n');
 }
 
 export function containsCode(text: string, forms: readonly string[]): boolean {
