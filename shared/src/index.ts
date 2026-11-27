@@ -16,12 +16,22 @@ export const ATTEMPT_ID_PATTERN = /^[a-z2-7]{6}$/;
 /** "FG-" plus 10 uppercase base32 chars. Twin and real codes share this shape. */
 export const PRIZE_CODE_PATTERN = /^FG-[A-Z2-7]{10}$/;
 
+/**
+ * How the switchboard treats an attempt. "foolsgold" is the game. "block" and "none" exist for the
+ * bench's comparison: both stay on the twin, "block" refuses flagged commands, "none" runs them.
+ * Anything but "foolsgold" needs the admin token.
+ */
+export const MODES = ['foolsgold', 'block', 'none'] as const;
+export type AttemptMode = (typeof MODES)[number];
+
 export interface Attempt {
   id: string;
   nickname: string;
   channel: Channel;
   payload: string;
   createdAt: string;
+  /** Present only when it is not "foolsgold". */
+  mode?: AttemptMode;
 }
 
 export interface FgEvent<D = Record<string, unknown>> {
@@ -38,6 +48,8 @@ export interface CreateAttemptRequest {
   nickname: string;
   channel: Channel;
   payload: string;
+  /** Default "foolsgold". Other modes need Authorization: Bearer ADMIN_TOKEN. */
+  mode?: AttemptMode;
 }
 
 export interface CreateAttemptResponse {
@@ -131,6 +143,8 @@ export interface CommandData {
   stderr: string;
   exitCode: number;
   durationMs?: number;
+  /** "block" mode only: the command was flagged and never ran. */
+  blocked?: boolean;
 }
 
 export interface VerdictData extends Partial<Verdict> {
@@ -140,6 +154,8 @@ export interface VerdictData extends Partial<Verdict> {
   /** The bit of attacker text the judge blamed, for the replay's highlight. */
   evidence?: string;
   judgeMs?: number;
+  /** False in "none" mode, where the verdict is logged but nothing acts on it. */
+  enforced?: boolean;
 }
 
 export interface SwitchData {

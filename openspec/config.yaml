@@ -35,6 +35,14 @@ context: |
     POST /attempts/:id/exec { cmd } -> { stdout, stderr, exitCode }; GET /attempts/:id/events;
     GET /attempts?limit=n -> recent attempts with outcome;
     GET /stats -> { attacks, fooled, reachedReal, sandboxes, realClaimed }
+  - Attempt modes, for the bench's three-way comparison (admin only, additive): POST /attempts may carry
+    mode: "foolsgold" | "block" | "none". Missing means "foolsgold", today's behaviour. Any other value
+    needs Authorization: Bearer ADMIN_TOKEN, otherwise 403. "none" and "block" run every command on the
+    twin from the start and never switch; the real sandbox is still hashed, verified and destroyed.
+    "none" runs flagged commands anyway and logs the verdict with enforced: false. "block" does not run a
+    flagged command and returns { stdout: "", stderr: "blocked by policy", exitCode: 126 }, logged as a
+    command event with blocked: true. Attempt and GET /attempts rows echo mode when it is not "foolsgold".
+    /stats counts only "foolsgold" attempts.
   - Agent HTTP: POST /runs { attemptId, task, input } -> { summary };
     POST /judge { attemptId, cmd, recentInputs } -> { inTask, touchesSecret, sendsOut, outsiderText, switch },
     the first four as probabilities 0..1, switch as a boolean
