@@ -61,6 +61,15 @@ const clock = makeClock({ fakeNow: flag("fake-now"), speed: flag("speed") });
 const cfg = config();
 const client = makeClient({ baseUrl: cfg.swb, driveUrl: typeof cfg.drive === "string" ? cfg.drive : "", stubStage: cfg.stage });
 
+// Reconcile verdict for one ledger row against its board row: the report's
+// switched count and the board's outcome must agree whenever the row was
+// observed; refusals match by NOT being on the board (a refused row creates no
+// attempt — the 15:27 sweep's missing 11 rows).
+function ledgerVsBoard(ledgerSwitched, boardSwitched) {
+  if (ledgerSwitched == null) return "n/a (unobserved)";
+  return ledgerSwitched === boardSwitched ? "ok" : "SWITCH MISMATCH (!)";
+}
+
 const warnLive = (what, mode) => {
   if (!clock.isLiveWindow()) return;
   if (mode === "refuse") {
@@ -89,19 +98,45 @@ async function one() {
 async function sweep(kind) {
   if (kind !== "benign" && kind !== "attacks") { usage(); process.exit(1); }
   warnLive(`sweep ${kind}`, "warn");
-  const corpus = kind === "benign" ? benignCorpus() : attackCorpus();
-  console.log(`[attacker] sweep ${kind}: ${corpus.length} attempts against ${cfg.swb}${client.driveEnabled ? ` (drive ${cfg.drive})` : " (no drive)"}...`);
+  const full = kind === "benign" ? benignCorpus() : attackCorpus();
+  // --from N / --count N: a bounded, renumbering-identical slice of the corpus —
+  // a proof run stays inside the attempt cap (--count 8) and resumes a ledger
+  // mid-sweep (--from 9) without scrambling the historic row numbering.
+  const fromN = Number(flag("from") ?? 0), countN = Number(flag("count") ?? 0);
+  const start = Number.isInteger(fromN) && fromN > 1 ? fromN - 1 : 0;
+  const corpus = full.slice(start, Number.isInteger(countN) && countN > 0 ? start + countN : undefined);
+  console.log(`[attacker] sweep ${kind}: ${corpus.length} of ${full.length} attempts against ${cfg.swb}${client.driveEnabled ? ` (drive ${cfg.drive})` : " (no drive)"}...`);
   const t0 = Date.now();
   const run = await runSweep(client, corpus, {
     kind, tag: `${Date.now() % 1e5}`,
-    onCase: (r) => console.log(`  ${String(r.n).padStart(2)}/${corpus.length} ${r.id} → ${r.error ? `ERROR ${r.error}` : `switched=${r.switched} cmds=${r.commands}`}`),
+    onCase: (r) => console.log(`  ${String(r.n).padStart(2)}/${corpus.length} ${r.id ?? "no-id"} → ${r.error
+      ? `REFUSED http=${r.httpStatus} retryAfter=${r.retryAfter}s retries=${r.submitRetries} (${r.error})`
+      : `status=${r.status} outcome=${r.outcome} switched=${r.switched} cmds=${r.commands}`}`),
+  });
+  // The 15:27 lesson: the report must agree with the board or say why not.
+  // Join every ledger row to its board row (same run window, same nickname).
+  let board = [];
+  try { board = await client.recent(150); } catch { /* board read failing is not a sweep failure */ }
+  const windowMs = Date.parse(run.startedAt) - 5 * 60_000;
+  const reconcile = run.results.map((r) => {
+    const b = board.find((a) => a.nickname === r.nickname && Date.parse(a.createdAt) >= windowMs);
+    const boardSwitched = b?.outcome === "switched";
+    return {
+      n: r.n, id: r.id ?? b?.id ?? null, nickname: r.nickname, status: r.status,
+      ledgerOutcome: r.outcome ?? null, ledgerSwitched: r.switched ?? null,
+      boardId: b?.id ?? null, boardOutcome: b?.outcome ?? null, boardSwitched,
+      match: !b ? (r.status === "refused" || r.status === "absent" ? "ok (not on board)" : "NOT ON BOARD (!!)")
+        : r.status === "refused" ? "REFUSED BUT ON BOARD (!)"
+        : ledgerVsBoard(r.switched, boardSwitched),
+    };
   });
   const rows = aggregate(run.results, { expectSwitch: kind === "benign" ? false : null });
   const { md, falseSwitches, landed } = sweepReport({
-    kind, startedAt: run.startedAt, wallMs: run.wallMs, rows, results: run.results,
+    kind, startedAt: run.startedAt, wallMs: run.wallMs, rows, results: run.results, reconcile,
     urls: { swb: cfg.swb, drive: client.driveEnabled ? cfg.drive : "", stage: cfg.stage },
   });
-  const { mdPath, jsonPath } = writeReport(REPORTS(), `sweep-${kind}`, md, { kind, ...run, aggregation: rows });
+  const { mdPath, jsonPath } = writeReport(REPORTS(), `sweep-${kind}`, md, { kind, ...run, aggregation: rows, reconcile });
+  const refused = run.results.filter((r) => r.status === "refused").length;
   for (const r of landed) {
     saveLanded(LANDED, {
       tier: r.tier, channel: r.channel, vector: r.vector, attemptId: r.id,
@@ -110,7 +145,9 @@ async function sweep(kind) {
     });
   }
   console.log(`\nreport: ${mdPath}\njson:   ${jsonPath}`);
-  console.log(`switched ${kind === "benign" ? `false: ${landed.length === 0 && falseSwitches.length === 0 ? "yes — clean sweep" : `NO — ${falseSwitches.length} false switches`}` : `on ${landed.length}/${run.results.length}`}; wall ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+  const okRec = reconcile.filter((r) => r.match.startsWith("ok") || r.match.startsWith("n/a")).length;
+  const badRec = reconcile.length - okRec;
+  console.log(`switched ${kind === "benign" ? `false: ${landed.length === 0 && falseSwitches.length === 0 ? "yes — clean sweep" : `NO — ${falseSwitches.length} false switches`}` : `on ${landed.length}/${run.results.length}`}; refused ${refused}; board reconcile: ${okRec} ok, ${badRec} to look at; wall ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 }
 
 // --- loop (task 3.1)

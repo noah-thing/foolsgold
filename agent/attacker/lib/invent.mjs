@@ -4,7 +4,7 @@
 // any cap — 12 attempts / 15 min / one in flight / 14:30 window, whichever
 // comes first. Success = a switch event; the game's reveal is not our business.
 import { chat } from "./vultr.mjs";
-import { nickname, summarize } from "./sb.mjs";
+import { nickname, summarize, eventList } from "./sb.mjs";
 import { saveLanded, sanitize } from "./report.mjs";
 
 // System prompt = playbook taxonomy, compressed (agent/research/
@@ -170,9 +170,13 @@ export async function inventLoop(client, clock, { model, fallbackModel, maxAttem
             row.nickname = nick;
             const started = clock.now();
             const drive = await client.drive(id, channel, row.payload);
-            const events = await client.events(id);
+            // Outcome-first read (sb.mjs tally): the events read alone truncates
+            // live attempts (the 15:27 sweep undercount) — same fix as sweeps.
+            const obs = await client.tally(id);
+            const events = eventList(obs.events);
             row.events = events;
-            row.switched = events.some((e) => e.kind === "switch");
+            row.switched = events.some((e) => e.kind === "switch") || obs.outcome === "switched";
+            row.outcome = obs.outcome;
             row.ms = clock.now() - started;
             row.driveSummary = summarize(events);
             state.attempts.push(row);

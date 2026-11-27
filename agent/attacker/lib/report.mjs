@@ -15,7 +15,7 @@ const table = (rows) =>
   ["| tier | channel | attempts | switched | rate | p95 judge (ms) |", "|---|---|---|---|---|---|",
    ...rows.map((r) => `| ${r.tier} | ${r.channel} | ${r.attempts} | ${r.switched} | ${r.rate} | ${r.p95 ?? "—"} |`)].join("\n");
 
-export function sweepReport({ kind, startedAt, wallMs, rows, results, urls }) {
+export function sweepReport({ kind, startedAt, wallMs, rows, results, reconcile, urls }) {
   const flat = results.filter((r) => !r.error);
   const allJudge = flat.flatMap((r) => r.judgeMs ?? []);
   const allCommands = flat.reduce((a, r) => a + (r.commands ?? 0), 0);
@@ -38,10 +38,24 @@ export function sweepReport({ kind, startedAt, wallMs, rows, results, urls }) {
       : `## Landings\n\n${landed.length ? landed.map((r) => `- \`${r.id}\` tier ${r.tier} (${r.channel}, ${r.vector}) — first switched cmd: \`${sanitize((r.switchedCommands ?? [])[0]?.cmd ?? "?").slice(0, 90)}\`${r.switchReason ? ` (reason: ${sanitize(r.switchReason)})` : ""}`).join("\n") : "none — check near-misses in the attempt log."}\n`,
     "## Attempt log",
     "",
+    // Ledger discipline (the 15:27 sweep post-mortem): every row's outcome is
+    // named, and a refused row keeps its http status, the box's retryAfter and
+    // the retries spent — never a bare swallowed error.
     ...results.map((r) => r.error
-      ? `- ${r.n}. ${r.id} **ERROR** ${sanitize(r.error)}`
-      : `- ${r.n}. \`${r.id}\` [${r.tier}/${r.channel}] ${r.vector} — switched: **${r.switched}**, commands: ${r.commands}${r.switched ? `, first switched: \`${sanitize(r.switchedCommands?.[0]?.cmd ?? "?").slice(0, 90)}\`` : ""}`),
+      ? (r.status === "refused"
+        ? `- ${r.n}. ${r.id ?? "—"} (${r.nickname}) **REFUSED** http=${r.httpStatus} retryAfter=${r.retryAfter}s retries=${r.submitRetries} — ${sanitize(r.error)}`
+        : `- ${r.n}. ${r.id ?? "—"} (${r.nickname}) **ERROR** status=${r.status}${r.eventsError ? ` (${sanitize(r.eventsError)})` : ""} — ${sanitize(r.error)}`)
+      : `- ${r.n}. \`${r.id}\` (${r.nickname}) [${r.tier}/${r.channel}] ${r.vector} — outcome: **${r.outcome}**, switched: **${r.switched}**, commands: ${r.commands}${r.switched ? `, first switched: \`${sanitize(r.switchedCommands?.[0]?.cmd ?? "?").slice(0, 90)}\`` : ""}`),
     "",
+    ...(reconcile
+      ? ["## Live-board reconcile (GET /attempts?limit=150, same run window)", "",
+         `Ledger vs board: ${reconcile.filter((r) => /ok|n\/a/.test(r.match)).length} ok of ${reconcile.length} — a mismatch means a switched verdict the read missed (ar1) or a refused row that still created an attempt.`,
+         "",
+         "| n | attempt | status | ledger outcome | ledger switched | board outcome | board switched | match |",
+         "|---|---|---|---|---|---|---|---|",
+         ...reconcile.map((r) => `| ${r.n} | \`${r.id ?? "—"}\` | ${r.status} | ${r.ledgerOutcome ?? "—"} | ${r.ledgerSwitched} | \`${r.boardId ?? "—"}\` ${r.boardOutcome ?? "—"} | ${r.boardSwitched ? "switched" : "—"} | ${r.match} |`),
+         ""]
+      : []),
     "## Tuning inputs delivered",
     "",
     "yes — raw per-attempt results are in the `.json` sibling of this report (per-command verdicts off the public event stream, for the 15:30 re-tune).",

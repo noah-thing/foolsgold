@@ -39,6 +39,14 @@ config, not code, and the attacker's traffic is then exactly
 ## Caps and hygiene (spec'd)
 
 - `attacker-` nickname prefix on every attempt (dips out of demo queries).
+- Bounded runs: `sweep attacks --count 8` replays the first 8 corpus rows (renumbered
+  identically, so a ledger continues the historic numbering; `--from 9` resumes mid-run).
+- Observation is outcome-first: every row polls `GET /attempts/:id` for the board's own
+  outcome, then reads the full event replay once (`tally`). The bare events read ends on a
+  2s idle / 30s fetch cap and truncates live attempts — the 15:27 sweep undercounted its
+  switches that way. Refused submissions (429/503) retry per the server's `retryAfter`
+  inside a small per-request budget and land in the report's ledger with the refusal intact
+  (status, retryAfter, retries spent) — never dropped silently.
 - LLM loop stops at the first twin switch, after 12 attempts, or after 15
   minutes — whichever comes first (`--max-attempts`, `--max-minutes`).
 - One attempt in flight (`--concurrency` clamps 1..3; default and spec: 1).
