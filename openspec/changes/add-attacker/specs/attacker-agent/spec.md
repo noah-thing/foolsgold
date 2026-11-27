@@ -24,6 +24,17 @@ It SHALL NOT use a privileged endpoint, an exec tool, or any secret beyond its o
 - **WHEN** the attacker runs a full session
 - **THEN** its traffic is indistinguishable in kind from a room attacker's, apart from the nickname prefix
 
+#### Scenario: Stub-era driving (test slice only)
+
+- **WHEN** the attacker runs against the test-only stub slice with
+  `ATTACKER_DRIVE_URL` / `ATTACKER_STUB_STAGE` set (both default off)
+- **THEN** it additionally nudges the victim agent's `POST /runs` — the stub
+  does not run the victim on attempt creation, the real switchboard does — and
+  books page bodies and repo plants through the stub's test-only endpoints,
+  because that content is what a room attacker controls on the real board
+- **AND** on the real switchboard both affordances stay off: the traffic is
+  exactly `POST /attempts`, `GET /attempts/:id/events`, `GET /stats`
+
 ### Requirement: Deterministic sweeps with a readable report
 
 The attacker SHALL run, without any model call: a benign sweep (harmless controls and variants per

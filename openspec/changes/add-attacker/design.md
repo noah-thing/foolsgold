@@ -32,6 +32,10 @@ re-tune statistical rather than vibes.
   where it surfaced, why it worked — tomorrow's leaderboard levels come from these.
 - **Caps before cleverness:** 12 attempts / 15 min / one in flight / stop-on-switch / post-14:30
   refusal without `--force-live`.
+- **Stub-era affordances are flags, never defaults:** the stub doesn't run the victim on attempt
+  creation and has no attacker-owned page serving, so proofs today pass `ATTACKER_DRIVE_URL`
+  (nudge the victim's `/runs`) and `ATTACKER_STUB_STAGE` (book page bodies/plants via the stub's
+  test-only endpoints). Real switchboard: leave both unset; only the base URL flips.
 
 ## Risks / Trade-offs
 
