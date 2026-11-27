@@ -15,8 +15,8 @@ import './home.css';
 const STACK = [
   ['Vultr', 'Cloud Compute'],
   ['Vultr', 'Serverless Inference'],
-  ['gVisor', 'runsc'],
-  ['Docker', 'sandboxes'],
+  ['gVisor', 'sandbox isolation'],
+  ['Docker', 'container per sandbox'],
   ['mitmproxy', 'twin traffic'],
   ['TypeScript', 'switchboard'],
 ];

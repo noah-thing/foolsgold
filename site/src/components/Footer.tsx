@@ -25,7 +25,7 @@ export function Footer() {
         <dl className="footer-kv">
           <div><dt>Compute</dt><dd>Vultr Cloud Compute</dd></div>
           <div><dt>Models</dt><dd>Vultr Serverless Inference</dd></div>
-          <div><dt>Sandbox</dt><dd>Docker on gVisor</dd></div>
+          <div><dt>Sandbox</dt><dd>Docker containers on gVisor (runsc)</dd></div>
           <div><dt>Source</dt><dd><a href="https://github.com/noah-thing/fools-gold">GitHub</a></dd></div>
         </dl>
       </div>
