@@ -45,3 +45,13 @@ re-tune statistical rather than vibes.
   landed/ folder grows.
 - [Bot's own payloads train us into a blind spot] → its job ends at 15:30 traffic + landed/ archive;
   the room is still the real test after 14:30.
+
+## Option A: adaptive multi-attempt (added 27 Nov ~14:5x)
+
+Human-approved brainstorm outcome: attackers prompt in several ROUNDS by running
+sequential attempts and adapting between them from the public event stream (commands,
+verdicts, switch outcome). No shared context and no contract change — the adaptation
+lives in the bot. True same-context rounds need a switchboard followup route
+(re-calling `/runs` with `task: "followup"` inside the sandbox TTL) — separate future
+change, tracked only as a design note here. Spec delta: `Adaptive rounds` in
+`specs/attacker-agent/spec.md`; tasks 6.1-6.4.

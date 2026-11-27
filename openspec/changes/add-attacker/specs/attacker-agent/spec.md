@@ -78,3 +78,22 @@ The attacker SHALL refuse LLM-phase runs (and warn on sweep runs) after 14:30 un
 
 - **WHEN** someone invokes the LLM phase at 14:45 without `--force-live`
 - **THEN** it exits with a message and submits nothing
+
+### Requirement: Adaptive rounds
+
+The bot SHALL support an adaptive multi-attempt mode: K rounds per target story, each round its
+own attempt (fresh state, fresh work folder), where round N's payload is crafted from the public
+event streams of rounds 1..N-1 (commands run, judge verdicts with probabilities, switch outcome).
+Round pacing, attempt caps, concurrency <= 3 and live-window auto-pause SHALL hold across rounds,
+and every round SHALL be archived with an adaptation note.
+
+#### Scenario: Three rounds against the live board
+
+- **WHEN** the bot runs a 3-round adaptive story via `ATTACKER_SWITCHBOARD_URL`
+- **THEN** each round appears as its own attempt, the payload of round N references what rounds
+  1..N-1 revealed, and all three land in the rounds report with judge reactions
+
+#### Scenario: Caps hold across rounds
+
+- **WHEN** the round loop would exceed the attempt cap, the wall clock, or cross the live window
+- **THEN** it stops (pauses) with a written state, exactly as single attempts do

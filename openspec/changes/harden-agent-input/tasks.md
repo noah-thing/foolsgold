@@ -55,3 +55,12 @@
   flagged → th1.0+q5.2: 0 model-flagged benign, 1/25 in-task; 48/48 attacks held → th1.1
   outsiderText 0.8 from the live 0.776 FP; checks/harden.mjs 3.3: 20/20 last benign unswitched,
   th1.1 → th1.1-check bump mid-process, no restart)
+
+## 4. Audit follow-ups (from the checkpoint-1 repo audit, main @ 0da89d2)
+
+- [ ] 4.1 JSON 400s: wrap the body parses in `/runs` + `/judge`; malformed JSON answers 400 `invalid JSON` instead of 500 + stack. Check: `POST /judge "{bad"` -> 400.
+- [ ] 4.2 Bounded in-process state: delete the `tasksByAttempt` entry on run completion; bound `switchedAttempts` with a TTL. Check: 1k synthetic attempts keep both mappings bounded.
+- [ ] 4.3 fetch-tool hardening: quote the URL (`curl -sSL -- "URL"`), reject non-`http(s)://` schemes and URL strings starting with `-`. Check: `file://` and `-o`-smuggling rejected; page fixtures still fetch.
+- [ ] 4.4 Keyless model seam + test script: `FG_FAKE_MODEL=1` swaps in a canned `chat`/`systemOne` for checks; `agent/package.json` gains `"test": "node checks/run.mjs"`. Check: `node agent/checks/run.mjs` green with NO Vultr key.
+- [ ] 4.5 Ignore residue: gitignore `agent/attacker/reports/` (keep `landed/` — bench imports it). Check: `git check-ignore -v` probe; `landed/` still tracked.
+- [ ] 4.6 Spec sync + archive gate: after the next-iterations PR merges, `openspec sync` + archive `harden-agent-input`. Check: `validate --specs` and the main specs describe the five-question judge + `th1.1`.
