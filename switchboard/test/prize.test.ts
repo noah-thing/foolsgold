@@ -266,6 +266,12 @@ test('limits: per client lockout after repeated wrong codes, and every refusal r
   assert.equal(new Set(refusals).size, 1);
 });
 
+test('limits: claims without a browser id share only the address limit, so one guesser cannot lock out the room', () => {
+  const s = setup({ limits: { ...testConfig('').limits, claimsPerMinute: 1000, claimFailuresBeforeLockout: 3, claimsPerClientPerMinute: 3 } });
+  for (let i = 0; i < 10; i++) assert.equal(s.sb.claim('FG-AAAAAAAAAA', 'x', '5.5.5.5').result, 'unknown');
+  assert.equal(s.sb.claim('FG-AAAAAAAAAA', 'y', '5.5.5.5', 'ip:5.5.5.5').result, 'unknown');
+});
+
 test('timing: every /claims answer waits out the floor, whatever the code', async () => {
   const s = setup({ claimFloorMs: 120 });
   const id = await finished(s);

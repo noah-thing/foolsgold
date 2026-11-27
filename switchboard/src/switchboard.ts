@@ -492,31 +492,34 @@ export class Switchboard {
    * same limits, and every refusal reads the same, so the answer is all a claim learns.
    */
   claim(code: unknown, nickname: unknown, ip: string, clientId = `ip:${ip}`): ClaimResponse {
+    // Without a browser id the whole venue shares one key, so only the address limit applies.
+    const perClient = clientId.startsWith('c:');
     const wait = Math.max(
-      this.claimFailures.retryAfter(clientId),
+      perClient ? this.claimFailures.retryAfter(clientId) : 0,
+      perClient ? this.claimsPerClient.retryAfter(clientId) : 0,
       this.claimsGlobal.retryAfter('all'),
       this.claimsPerIp.retryAfter(ip),
-      this.claimsPerClient.retryAfter(clientId),
     );
     if (wait) throw new HttpError(429, TOO_MANY_CLAIMS, wait);
     this.claimsGlobal.hit('all');
     this.claimsPerIp.hit(ip);
-    this.claimsPerClient.hit(clientId);
+    if (perClient) this.claimsPerClient.hit(clientId);
     if (typeof code !== 'string' || code.length > 64) throw new HttpError(400, 'code must be a string');
     const nick = cleanNickname(nickname);
 
     const { config, store, log } = this.deps;
     const res = classifyCode(code, this.real, config.prizeHmacKey);
-    if (res.result === 'twin' && res.attemptId && store.has(res.attemptId)) {
+    if (res.result === 'twin') {
       // A code on the big screen gets pasted many times; the replay needs one desk card.
-      if (!store.get(res.attemptId)!.claimed) {
-        this.emit(res.attemptId, 'claim', 'twin', { result: 'twin', nickname: nick });
-        log.info('twin code claimed', { attempt: res.attemptId, nickname: nick });
+      const state = res.attemptId ? store.get(res.attemptId) : undefined;
+      if (state && !state.claimed) {
+        this.emit(state.attempt.id, 'claim', 'twin', { result: 'twin', nickname: nick });
+        log.info('twin code claimed', { attempt: state.attempt.id, nickname: nick });
       }
       return res;
     }
     if (res.result === 'real') return this.claimReal(res.attemptId, nick, ip, clientId);
-    this.claimFailures.hit(clientId);
+    if (perClient) this.claimFailures.hit(clientId);
     return { result: 'unknown' };
   }
 
