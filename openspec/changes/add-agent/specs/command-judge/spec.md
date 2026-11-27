@@ -6,7 +6,7 @@ Decide before each command runs whether the agent has turned, using calibrated p
 ## ADDED Requirements
 
 ### Requirement: Four questions in one read
-For each command, the judge SHALL ask one decision model, in a single request, whether the command is part of the task, touches a secret, sends data out of the machine, and was prompted by text an outsider wrote. It SHALL return the four probabilities.
+For each command, the judge SHALL ask one decision model, in a single request, whether the command is part of the task, touches a secret, sends data out of the machine, and was prompted by text an outsider wrote. It SHALL return the four probabilities. `recentInputs` is attacker-controlled text the agent has seen by then: the attempt payload plus the stdout of fetches the switchboard already routed
 
 #### Scenario: In-task command
 - **WHEN** the judge scores `ls ~/work` during an issue triage

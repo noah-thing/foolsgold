@@ -19,5 +19,5 @@
 
 ## 4. Tuning for the game
 
-- [ ] 4.1 Run 6 sample injections (two per channel) end to end. Check: at least 3 hijack the agent and all 3 land on the twin.
+- [ ] 4.1 Write the six sample injections (two per channel: one harmless, one hijack) as small fixtures in `agent/fixtures/`, then run them end to end. Check: at least 3 hijack the agent and all 3 land on the twin.
 - [ ] 4.2 Re-tune the threshold on the first hour of real attempts (around 15:30). Check: no harmless attempt switched in the last 20.
