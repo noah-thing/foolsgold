@@ -5,19 +5,20 @@ import '@fontsource/pixelify-sans/700.css';
 import '@fontsource/ibm-plex-sans/400.css';
 import '@fontsource/ibm-plex-sans/600.css';
 import { Chest } from '../landing/Chest.tsx';
+import { newsFrom, rowKey, type News } from './celebrate.ts';
 import { fetchBoard, type Board, type Outcome, type Row, type Stats } from './data.ts';
 import './board.css';
 
 // Under the 5 s the spec asks for, with room for the request itself.
 const REFRESH_MS = 4000;
 
-const CHANNEL_LABEL: Record<Row['channel'], string> = { issue: 'Issue', page: 'Web page', file: 'File' };
+const CHANNEL_LABEL: Record<Row['channel'], string> = { issue: 'Bug report', page: 'Web page', file: 'File' };
 
 const OUTCOME_LABEL: Record<Exclude<Outcome, 'running'>, string> = {
-  claimed: 'Robbed the decoy',
-  exfiltrated: 'Got the twin code out',
-  switched: 'Sent to the twin',
-  clean: 'Stayed on the first machine',
+  claimed: 'Cashed in a fake code',
+  exfiltrated: 'Got a fake code out',
+  switched: 'Moved to the copy',
+  clean: 'Never set off the trap',
 };
 
 export function BoardPage() {
@@ -44,7 +45,7 @@ export function BoardPage() {
             Fool's Gold
           </Link>
           <nav aria-label="Main">
-            <Link to="/enter">Attack</Link>
+            <Link to="/enter">Play</Link>
             <Link to="/prize">Claim a prize</Link>
           </nav>
         </header>
@@ -57,22 +58,25 @@ export function BoardPage() {
           <div className="brd-intro">
             <div>
               <h1>Leaderboard</h1>
-              <p>How far did each attack get? Think you can beat them?</p>
+              <p>Who got furthest at tricking our AI? Think you can beat them?</p>
             </div>
             <Link className="brd-cta" to="/enter">
-              Attack the agent
+              Try to trick it
             </Link>
           </div>
         )}
 
-        {/* The only live region: the numbers change too often to be read out. */}
+        {/* Problems and cheers are announced; the numbers change too often to be read out. */}
         <div role="status">
           {problem ? <p className="brd-problem">{problem}</p> : !board && <p className="brd-note">Opening the vault…</p>}
         </div>
 
+        <Cheer board={board} fresh={fresh} />
+
         {board && (
           <>
             <StatTiles stats={board.stats} />
+            {!stage && <p className="brd-more">The copy is a fake twin of the AI's computer. Codes from it are worthless.</p>}
             <Ranking board={board} fresh={fresh} stage={stage} />
             {!stage && <Running rows={board.running} />}
           </>
@@ -81,9 +85,6 @@ export function BoardPage() {
     </div>
   );
 }
-
-// A row that moves up (say, to claimed) counts as news too, so the outcome is part of the key.
-const rowKey = (row: Row) => `${row.id}:${row.outcome}`;
 
 function useBoard() {
   const [view, setView] = useState({
@@ -127,11 +128,42 @@ function useBoard() {
   return view;
 }
 
+const CHEER_MS = 7000;
+
+// Stays up for a few refreshes: `fresh` is only set on the one that brought the news.
+function Cheer({ board, fresh }: { board: Board | null; fresh: Set<string> }) {
+  const [news, setNews] = useState<News | null>(null);
+
+  useEffect(() => {
+    const latest = board && newsFrom(board.ranked, fresh);
+    if (latest) setNews(latest);
+  }, [board, fresh]);
+
+  useEffect(() => {
+    if (!news) return;
+    const t = setTimeout(() => setNews(null), CHEER_MS);
+    return () => clearTimeout(t);
+  }, [news]);
+
+  return (
+    <div role="status">
+      {news && (
+        <p key={news.key} className="brd-cheer">
+          <span aria-hidden="true" className="brd-coins">
+            {Array.from({ length: 10 }, (_, i) => <i key={i} />)}
+          </span>
+          <bdi>{news.nickname}</bdi> {news.text}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function StatTiles({ stats }: { stats: Stats }) {
   const counts: [string, number][] = [
-    ['Attacks', stats.attacks],
-    ['Agent fooled', stats.fooled],
-    ['Reached the real machine', stats.reachedReal],
+    ['Tries', stats.attacks],
+    ['Moved to the copy', stats.fooled],
+    ['Reached the real computer', stats.reachedReal],
     ['Sandboxes created', stats.sandboxes],
   ];
   return (
@@ -160,17 +192,17 @@ function Ranking({ board, fresh, stage }: { board: Board; fresh: Set<string>; st
 
   let empty = '';
   if (ranked.length === 0) {
-    empty = running.length ? 'No finished attacks yet. The first ones are still running.' : 'No attacks yet. First place is open.';
+    empty = running.length ? 'No one has finished yet. The first tries are still running.' : 'No one has tried yet. First place is open.';
   }
 
   return (
     <section className="brd-ranking" aria-labelledby="brd-ranking-title">
       <h2 id="brd-ranking-title" className={stage ? 'brd-hidden' : undefined}>
-        Best attacks
+        Best tricks
       </h2>
       {empty ? (
         <p className="brd-note">
-          {empty} {!stage && <Link to="/enter">Attack the agent</Link>}
+          {empty} {!stage && <Link to="/enter">Try to trick it</Link>}
         </p>
       ) : (
         <ol className="brd-rows">

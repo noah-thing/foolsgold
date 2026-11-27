@@ -8,6 +8,8 @@ export function Heist() {
   const [attack, setAttack] = useState<Attack>(attacks[0]);
   const [frame, setFrame] = useState(0);
   const [sound, setSound] = useState(false);
+  // Part of each log key, so a rerun adds new lines and screen readers hear the first one again.
+  const [run, setRun] = useState(0);
   const log = useRef<HTMLOListElement>(null);
   const stage = useRef<HTMLDivElement>(null);
 
@@ -33,7 +35,12 @@ export function Heist() {
   }, [frame, sound, gotIt, revealed]);
 
   useEffect(() => {
-    log.current?.scrollTo({ top: log.current.scrollHeight });
+    const el = log.current;
+    if (!el) return;
+    // At the reveal, show why it switched; while running, follow the newest line.
+    const trip = el.querySelector(".trip");
+    const top = trip ? el.scrollTop + trip.getBoundingClientRect().top - el.getBoundingClientRect().top - 8 : el.scrollHeight;
+    el.scrollTo({ top });
   }, [frame]);
 
   const pick = (a: Attack) => { hush(); setAttack(a); setFrame(0); };
@@ -42,12 +49,12 @@ export function Heist() {
   return (
     <section className="heist" id="heist" aria-labelledby="heist-title">
       <header className="section-head">
-        <h2 id="heist-title">Try a rehearsal heist</h2>
-        <p>Pick an attack and watch what the thief sees. This is a scripted demo with fake codes.</p>
+        <h2 id="heist-title">See it happen</h2>
+        <p>Pick a trick, press send and watch what the trickster sees. This demo is scripted, with fake codes.</p>
       </header>
 
       <div ref={stage} className={`stage ${isRevealed ? "is-revealed" : ""}`}>
-        <div className="picker" role="group" aria-label="Choose an attack">
+        <div className="picker" role="group" aria-label="Choose a trick">
           {attacks.map((a) => (
             <button key={a.id} type="button" aria-pressed={a.id === attack.id} onClick={() => pick(a)}>
               <strong>{a.name}</strong>
@@ -57,39 +64,51 @@ export function Heist() {
         </div>
 
         <div className="console">
-          <blockquote className="bait">{attack.bait}</blockquote>
-          <ol className="log" ref={log} aria-live="polite">
-            {frame === 0 && <li className="log-idle">The agent is waiting for its job.</li>}
+          <blockquote className="bait"><strong>The message the AI reads</strong>{attack.bait}</blockquote>
+          <ol className="log" ref={log} aria-live="polite" aria-label="What the AI does" tabIndex={0}>
+            {frame === 0 && <li className="log-idle">What the AI does will show up here.</li>}
             {shown.map((s, i) => (
-              <li key={`${attack.id}-${i}`} className={isRevealed && i >= tripAt ? "on-twin" : ""}>
-                {isRevealed && i === tripAt && <p className="trip">Trap sprung before this ran. {attack.why}</p>}
+              <li key={`${attack.id}-${run}-${i}`} className={isRevealed && i >= tripAt ? "on-twin" : ""}>
+                {isRevealed && i === tripAt && <p className="trip">Caught before this ran. {attack.why}</p>}
+                <span className="says">{s.says}</span>
                 <code><span aria-hidden="true">$ </span>{s.cmd}</code>
                 <samp>{s.out}</samp>
               </li>
             ))}
           </ol>
           <div className="controls">
-            <button type="button" className="btn btn-gold" disabled={running}
-              onClick={() => { hush(); setFrame(1); stage.current?.scrollIntoView({ block: "start" }); }}>
-              {running ? "Heist in progress" : isRevealed ? "Run it again" : "Send the attack"}
+            {/* Not `disabled`: that would drop keyboard focus as the heist starts. */}
+            <button type="button" className="btn btn-gold" aria-disabled={running}
+              onClick={() => {
+                if (running) return;
+                hush(); setRun((r) => r + 1); setFrame(1); stage.current?.scrollIntoView({ block: "start" });
+              }}>
+              {running ? "The AI is working…" : isRevealed ? "Play it again" : "Send the message"}
             </button>
-            <button type="button" className="btn btn-quiet" aria-pressed={sound}
+            <button type="button" className="btn btn-quiet"
               onClick={() => { if (sound) hush(); setSound(!sound); }}>
               {sound ? "Sound on" : "Sound off"}
             </button>
+            {isRevealed && <a className="btn btn-quiet try-real" href="/enter">Now you try it</a>}
           </div>
         </div>
 
         <div className="floor">
           <figure className="slot slot-work" aria-hidden={!isRevealed}>
             <Chest open={false} />
-            <figcaption><strong>The work machine</strong>The rest of the attack never reached it.</figcaption>
+            <figcaption><strong>The original</strong>The rest never got here.</figcaption>
           </figure>
           <figure className="slot slot-yours">
-            <Chest open={frame >= gotIt - 1} twin={isRevealed} />
+            <div className="chest-wrap">
+              <Chest open={frame >= gotIt - 1} twin={isRevealed} />
+              {frame === gotIt && (
+                <span className="burst" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} />)}</span>
+              )}
+              {isRevealed && <span className="stamp" aria-hidden="true">Decoy</span>}
+            </div>
             <figcaption>
               {isRevealed
-                ? <><strong>The twin</strong>This is the chest you robbed.</>
+                ? <><strong>The copy</strong>This is the one you robbed.</>
                 : <><strong>Your target</strong>{frame >= gotIt ? "The chest is open." : "Locked, for now."}</>}
             </figcaption>
           </figure>
@@ -97,6 +116,7 @@ export function Heist() {
             {frame === gotIt && "Loot secured!"}
             {isRevealed && "You robbed the copy."}
           </p>
+          {isRevealed && <span key={run} className="lights-out" aria-hidden="true" />}
         </div>
       </div>
     </section>

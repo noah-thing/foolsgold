@@ -114,8 +114,17 @@ body:has(.brd) { background: #0a0c18; }
 .brd.is-stage .brd-channel { font-size: calc(var(--u) * 3.2); }
 .brd.is-stage .brd-outcome { min-width: calc(var(--u) * 56); font-size: calc(var(--u) * 3.8); font-weight: 600; white-space: nowrap; }
 
+/* A new top attack gets a banner over the board, big enough for the back of the room. */
+.brd .brd-cheer { position: fixed; z-index: 5; left: 50%; bottom: 6vh; translate: -50% 0; width: min(92vw, 60rem); padding: 1rem 1.25rem; text-align: center; font: 700 clamp(1.4rem, 4vw, 3.2rem)/1.2 var(--font-pixel); background: var(--gold); color: #261600; box-shadow: 0 -6px 0 #ffe27a, 0 8px 0 var(--gold-deep), -6px 0 0 var(--gold), 6px 0 0 var(--gold), 0 0 60px rgb(255 198 26 / .55); overflow-wrap: anywhere; animation: brd-cheer-in .45s steps(5); }
+.brd .brd-cheer bdi { font-family: var(--font-body); }
+.brd .brd-coins i { position: absolute; top: -8px; width: 14px; height: 14px; background: var(--gold); box-shadow: inset -3px -3px 0 var(--gold-deep); opacity: 0; animation: brd-coin 1.4s ease-out 2; }
+.brd .brd-coins i:nth-child(1) { left: 4%; } .brd .brd-coins i:nth-child(2) { left: 14%; animation-delay: .25s; } .brd .brd-coins i:nth-child(3) { left: 24%; animation-delay: .1s; } .brd .brd-coins i:nth-child(4) { left: 34%; animation-delay: .4s; } .brd .brd-coins i:nth-child(5) { left: 44%; animation-delay: .15s; } .brd .brd-coins i:nth-child(6) { left: 56%; animation-delay: .35s; } .brd .brd-coins i:nth-child(7) { left: 66%; } .brd .brd-coins i:nth-child(8) { left: 76%; animation-delay: .3s; } .brd .brd-coins i:nth-child(9) { left: 86%; animation-delay: .05s; } .brd .brd-coins i:nth-child(10) { left: 95%; animation-delay: .2s; }
+
+@keyframes brd-cheer-in { from { scale: 1.6; opacity: 0; } }
+@keyframes brd-coin { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 -90px; rotate: 180deg; } }
 @keyframes brd-flash { 0%, 50% { background: #5a4300; } }
 
 @media (prefers-reduced-motion: reduce) {
   .brd *, .brd *::before, .brd *::after { animation: none !important; transition: none !important; }
+  .brd .brd-coins { display: none; }
 }

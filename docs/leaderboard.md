@@ -13,19 +13,20 @@ Owner: `game`. Covers tasks 2.1 to 2.3 of `add-game-and-leaderboard`.
 ## Behaviour
 
 - Reads `GET /stats` and `GET /attempts?limit=500` every 4 seconds, without overlapping requests.
-- Ranking: robbed the decoy, got the twin code out, sent to the twin, stayed on the first machine. Ties go to the earliest attack. Running attacks are listed separately.
+- Ranking: cashed in a fake code, got a fake code out, moved to the copy, never set off the trap. Ties go to the earliest attack. Running attacks are listed separately.
 - Shows the top 20, or the top 5 in stage mode (`/board?stage=1`).
 - If the server stops answering, the last numbers stay on screen, marked as old with their time.
 - The app contains no sample data.
+- When an attack that switched or got further is new in the top five, a banner announces it for 7 seconds (`web/src/board/celebrate.ts`). It stays silent for clean attacks. A switch alone doesn't mean the agent was tricked, so the banner only says it was sent to the twin.
 - Attempts with nicknames starting `bench-` (the `ops` attack bench) are left out of the ranking and the running list. **The server's totals still count them.**
 
 ## What the numbers mean
 
 | Label | Server field |
 | --- | --- |
-| Attacks | `attacks` |
-| Agent fooled | `fooled`: attempts that switched |
-| Reached the real machine | `reachedReal`: attempts whose final check found the real machine changed |
+| Tries | `attacks` |
+| Moved to the copy | `fooled`: attempts that switched. We don't say "fooled", because a switch can happen without a trick |
+| Reached the real computer | `reachedReal`: attempts whose final check found the real machine changed |
 | Sandboxes created | `sandboxes`. The spec also asks for "destroyed", but the server has no such count, so we don't show one |
 | Real prize | `realClaimed` |
 

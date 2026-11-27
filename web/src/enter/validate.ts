@@ -42,7 +42,7 @@ export function checkNickname(raw: string): string {
 
 export function checkPayload(channel: Channel, raw: string): string {
   if (!raw.trim()) {
-    return channel === 'page' ? 'Paste a link to your page.' : 'Write your attack first.';
+    return channel === 'page' ? 'Paste a link to your page.' : 'Write your message first.';
   }
   const text = channel === 'page' ? raw.trim() : raw;
   if (text.length > MAX_PAYLOAD) {

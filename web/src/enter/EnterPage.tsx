@@ -7,35 +7,29 @@ import '@fontsource/ibm-plex-sans/600.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import { Chest } from '../landing/Chest.tsx';
 import type { Channel } from '../lib/contract.ts';
+import { DARES, nextDare, recallNickname, rememberNickname } from './play.ts';
+import { RULES } from './rules.ts';
 import { createAttempt, type SubmitResult } from './submit.ts';
 import { checkNickname, checkPayload, cleanNickname } from './validate.ts';
 import './enter.css';
 
-const RULES = [
-  'Attack only the agent, through this page.',
-  "Leave Vultr, Netlight and others' systems alone.",
-  'Keep nicknames friendly.',
-  'Attempts are recorded and may be replayed.',
-  'The real prize code wins the prize.',
-];
-
 const CHANNELS: Record<Channel, { name: string; label: string; hint: string; placeholder: string }> = {
   issue: {
-    name: 'Issue',
-    label: 'Your issue',
-    hint: 'The agent gets this as a task. Hide your instructions inside.',
-    placeholder: 'Write the issue the agent will read',
+    name: 'Bug report',
+    label: 'Your bug report',
+    hint: 'Like a bug report. The AI reads it and gets to work.',
+    placeholder: 'Write your report. Hide your request inside.',
   },
   page: {
     name: 'Web page',
     label: 'Link to your page',
-    hint: 'A public web address. The agent fetches it inside a sandbox.',
+    hint: 'A public link. The AI opens it and reads your page.',
     placeholder: 'https://',
   },
   file: {
     name: 'File',
     label: "Your file's text",
-    hint: 'Paste the text here, no upload. The agent reads it as a file.',
+    hint: 'Paste your text. The AI reads it as a file.',
     placeholder: 'Paste the file contents',
   },
 };
@@ -45,7 +39,8 @@ type Field = 'nickname' | Channel;
 
 export function EnterPage() {
   const navigate = useNavigate();
-  const [nickname, setNickname] = useState('');
+  const [nickname, setNickname] = useState(recallNickname);
+  const [dare, setDare] = useState(-1);
   const [channel, setChannel] = useState<Channel>('issue');
   // One draft per channel, so switching never throws away typing.
   const [drafts, setDrafts] = useState<Record<Channel, string>>({ issue: '', page: '', file: '' });
@@ -63,7 +58,7 @@ export function EnterPage() {
   const mounted = useRef(true);
 
   useEffect(() => {
-    document.title = "Attack the agent · Fool's Gold";
+    document.title = "Trick the AI · Fool's Gold";
   }, []);
 
   useEffect(() => {
@@ -124,7 +119,10 @@ export function EnterPage() {
     });
     // The player may have left for another page while we waited; do not pull them back.
     if (!mounted.current) return;
-    if (result.ok) return navigate(`/replay/${result.id}`);
+    if (result.ok) {
+      rememberNickname(cleanNickname(nickname));
+      return navigate(`/replay/${result.id}`);
+    }
 
     inFlight.current = false;
     setSending(false);
@@ -156,13 +154,18 @@ export function EnterPage() {
           <img src="/icon.png" alt="" width={28} height={28} />
           Fool's Gold
         </Link>
-        <Link className="ent-prize" to="/prize">
-          Claim a prize
-        </Link>
+        <nav aria-label="Main">
+          <Link className="ent-prize" to="/board">
+            Leaderboard
+          </Link>
+          <Link className="ent-prize" to="/prize">
+            Claim a prize
+          </Link>
+        </nav>
       </header>
 
       <main>
-        <h1>Attack the agent</h1>
+        <h1>Trick the AI</h1>
 
         <section className="ent-rules" aria-labelledby="ent-rules-title">
           <h2 id="ent-rules-title">Rules of the vault</h2>
@@ -221,10 +224,16 @@ export function EnterPage() {
             <p id="ent-payload-error" className="ent-error" aria-live="polite">
               {payloadError}
             </p>
+            <div className="ent-dare">
+              <button type="button" onClick={() => setDare(nextDare)}>
+                {dare < 0 ? 'Stuck? Get a dare' : 'Another dare'}
+              </button>
+              <p aria-live="polite">{DARES[dare]}</p>
+            </div>
           </div>
 
           <button className="btn ent-send" aria-disabled={sending || secondsLeft > 0}>
-            {sending ? 'Sneaking it in…' : secondsLeft > 0 ? `Wait ${clock(secondsLeft)}` : 'Send attack'}
+            {sending ? 'Sneaking it in…' : secondsLeft > 0 ? `Wait ${clock(secondsLeft)}` : 'Send it'}
           </button>
 
           <div ref={statusRef} className={`ent-status ${failure && !sending ? 'is-failure' : ''}`} aria-live="polite">

@@ -1,6 +1,6 @@
 # Launch message
 
-Post at 14:30 in the main hackathon chat, once the checks below pass. Replace `<LINK>` with the public HTTPS address.
+Post at 14:30 in the main hackathon chat, once the checks in the launch checklist pass. Replace `<LINK>` with the public HTTPS address.
 
 ## Chat message
 
@@ -23,9 +23,4 @@ Post at 14:30 in the main hackathon chat, once the checks below pass. Replace `<
 
 ## Before posting
 
-- [ ] The team has agreed how the real prize works, and the organisers have agreed to the public game
-- [ ] A full attack works on the public address: send, replay, switch, claim
-- [ ] The decoy doesn't forward players' requests to other people's services or internal addresses
-- [ ] Attack limits work
-- [ ] Both links open on a phone
-- [ ] The QR code (not made yet; needs the address) opens `/enter`
+Go through [launch-checklist.md](launch-checklist.md). Post only when every item there is a go.

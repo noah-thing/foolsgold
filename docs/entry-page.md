@@ -39,6 +39,11 @@ Where players read the rules and send an attack. Owner: `game`. Covers tasks 1.1
 
 **These checks are for the player's convenience, not security.** They can be bypassed. The blocklist is easy to get around, and we found no blocklist in the switchboard.
 
+## Trying again
+
+- The nickname is kept in the browser after a successful send.
+- "Stuck? Get a dare" shows an angle to try. Dares are deliberately not ready-made attacks (`web/src/enter/play.ts`, with a test).
+
 ## Run and test
 
 From the repo root, after `pnpm install` and `pnpm -r build`:

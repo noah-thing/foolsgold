@@ -25,6 +25,8 @@ body:has(.ent) { background: #0a0c18; }
 
 .ent .ent-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 4px; }
 .ent .ent-header a { display: flex; align-items: center; min-height: 44px; }
+.ent .ent-header nav { display: flex; gap: .9rem; }
+.ent .ent-header a { white-space: nowrap; }
 .ent .ent-brand { gap: .5rem; font-size: 1.2rem; font-weight: 700; }
 .ent .ent-brand img { image-rendering: pixelated; }
 .ent .ent-prize { color: var(--muted); font-size: .95rem; text-decoration: underline; }
@@ -79,6 +81,12 @@ body:has(.ent) { background: #0a0c18; }
 .ent .coin-glint { fill: #fff3a8; }
 .ent .ent-chest.is-sending { animation: ent-rattle .6s steps(4) infinite; }
 
+/* One line under the box: a small button, then the dare beside it. */
+.ent .ent-dare { display: flex; align-items: center; gap: .7rem; }
+.ent .ent-dare button { flex: none; min-height: 44px; padding: .3rem .7rem; cursor: pointer; font: 500 .95rem var(--font-pixel); color: var(--gold); background: transparent; border: 3px dashed var(--stone-lit); border-radius: 0; }
+.ent .ent-dare button:hover { border-color: var(--gold); }
+.ent .ent-dare p { font-size: .85rem; line-height: 1.3; }
+
 /* Pixel block button, as on the landing page. */
 .ent .btn { display: flex; align-items: center; justify-content: center; width: calc(100% - 8px); min-height: 52px; margin: 4px 4px 6px; padding: .65rem 1.4rem; border: 0; border-radius: 0; cursor: pointer; font-size: 1.3rem; font-weight: 700; background: var(--gold); color: #261600; box-shadow: 0 -4px 0 #ffe27a, 0 6px 0 var(--gold-deep), -4px 0 0 var(--gold), 4px 0 0 var(--gold); transition: transform .08s, box-shadow .08s, filter .15s; }
 .ent .btn:hover:not([aria-disabled="true"]) { filter: brightness(1.1); }
@@ -113,9 +121,25 @@ body:has(.ent) { background: #0a0c18; }
   .ent .ent-hint { font-size: .78rem; line-height: 1.3; }
   .ent .ent-chest { width: 68px; }
   /* The attack box takes whatever height the phone has to spare. */
-  .ent textarea { min-height: 5rem; height: clamp(5rem, calc(100dvh - 480px), 9rem); }
+  .ent textarea { min-height: 5rem; height: clamp(4.5rem, calc(100dvh - 535px), 9rem); min-height: 4.5rem; }
+  .ent .ent-dare button { font-size: .85rem; }
+  .ent .ent-dare p { font-size: .78rem; }
   .ent .ent-error:empty { margin-top: -.2rem; }
   .ent .btn { min-height: 48px; padding-block: .4rem; font-size: 1.2rem; }
+}
+
+/* Short phones, such as an iPhone SE with browser bars: give up some chest and box height. */
+@media (max-width: 420px) {
+  .ent .ent-header { gap: .5rem; }
+  .ent .ent-header nav { gap: .65rem; }
+  .ent .ent-prize { font-size: .8rem; }
+  .ent .ent-brand { font-size: 1rem; gap: .35rem; }
+}
+
+@media (max-width: 560px) and (max-height: 580px) {
+  .ent .ent-chest { width: 52px; }
+  .ent textarea { height: 3.4rem; min-height: 3.4rem; }
+  .ent form { gap: .35rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
