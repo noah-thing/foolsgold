@@ -85,7 +85,7 @@ Keep it short: one line per event, newest first, Stockholm time.
 | agent | `agent/` |
 | prize | `web/` except `web/src/enter/` and `web/src/board/` |
 | game | `web/` except `web/src/prize/` and `web/src/replay/`, plus `docs/` |
-| ops | `ops/` (mission control) and `bench/` (attack bench) |
+| ops | `ops/` (mission control), `bench/` (attack bench) and `site/` (an alternative frontend for the team to vote on) |
 
 Everyone may edit their own change folder, their own `board/<role>.md` and, when archiving, `openspec/specs/`. The commit guard rejects anything else. If you need a file outside your folders, stop and tell your human what you need changed and why. Never commit with `FG_ALLOW=1` on your own.
 

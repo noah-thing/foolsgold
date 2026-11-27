@@ -5,6 +5,7 @@ packages:
   - web
   - ops
   - bench
+  - site
 
 allowBuilds:
   esbuild: true
