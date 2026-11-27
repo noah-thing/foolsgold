@@ -1,6 +1,6 @@
 # Switchboard handoff
 
-Where the switchboard stands as of 11:55 on 27 Nov, for whoever picks it up. Read `openspec/config.yaml` and `openspec/changes/add-switchboard/` first. The deploy side (sandboxd, images, fakenet, Caddy, the control VM) belongs to infra; ask them for their notes or read `switchboard/deploy/` once it lands.
+Where the switchboard stands as of 11:30 on 27 Nov, for whoever picks it up. Read `openspec/config.yaml` and `openspec/changes/add-switchboard/` first. The deploy side (sandboxd, images, fakenet, Caddy, the control VM) belongs to infra; ask them for their notes or read `switchboard/deploy/` once it lands.
 
 ## How it fits together
 
