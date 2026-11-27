@@ -23,7 +23,7 @@ The agent calls `POST /attempts/:id/exec` for every command. The switchboard dec
 ```sh
 pnpm install
 pnpm -r build
-pnpm -C switchboard test        # unit and HTTP tests on an in-memory fake driver, no network
+pnpm -C switchboard test        # switchboard tests on an in-memory fake driver, plus sandboxd's pool, reaper, egress and denial logic; no Docker or network
 pnpm -C switchboard typecheck   # src, tests, sandboxd and the deploy scripts
 pnpm -C switchboard start       # dist/main.js, reads ../.env
 ```
