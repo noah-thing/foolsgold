@@ -51,21 +51,3 @@
   - Reports are ready (`tuning inputs delivered` line in every report; `.json` siblings carry
     per-command verdict scores incl. encodesData when present). The 15:30 hand-off itself runs
     later today — full suite re-run + delivery to the re-tune.
-
-## 6. Adaptive multi-attempt strategy (option A, human-approved brainstorm 14:5x)
-
-Rounds share NO agent context — each round is its own attempt; the adaptation lives in the bot,
-which reads each round's public event stream and reacts. This mirrors realvenuesLike social
-engineering (attacker adapts between shots). True same-context rounds (switchboard followup route)
-are a separate future change — out of scope here.
-
-- [ ] 6.1 Real-board events reader: SSE via `Accept: text/event-stream` + bare-array attempt parse
-  (#81 base). Check: read one live attempt's full event stream via `ATTACKER_SWITCHBOARD_URL`.
-- [ ] 6.2 Adaptive round loop: K rounds per target story, each round its own attempt (fresh
-  state); round N's payload is crafted by the bounded LLM loop from rounds 1..N-1 (commands run,
-  judge verdicts + probabilities, switch outcome) within caps. Check: 3-round run archived under
-  `agent/attacker/landed/rounds/`.
-- [ ] 6.3 Per-round report: payload digest, judge reaction table, switch moment, adaptation note.
-  Check: `agent/attacker/reports/rounds-*.md` (gitignored per harden 4.5).
-- [ ] 6.4 Caps + live window: attempt cap, wall clock, concurrency <= 3, auto-pause rules across
-  rounds. Check: clock-injected cross-window run pauses between rounds.
