@@ -64,9 +64,9 @@ docker exec -u 1000 <that name> curl -s -X POST https://httpbin.org/post -d hell
 
 **Check:** httpbin echoes `hello`, and `curl -N -H "Authorization: Bearer $SANDBOXD_TOKEN" http://$SANDBOX_PRIVATE:7070/egress` (from the control VM) shows an `egress` event for it. The same command in a real container must fail: it has no network.
 
-## 5. Write the control VM's env file
+## 5. Write the control VM's env files
 
-Create `/etc/fools-gold/control.env` on the control VM, mode 600. Both services read it.
+Three files in `/etc/fools-gold/`, all mode 600, one per service. The agent reads attacker text and mission control faces the internet, so neither gets a key it doesn't use: only the switchboard holds `REAL_CODE_KEY`, `PRIZE_HMAC_KEY` and `SANDBOXD_TOKEN`.
 
 ```sh
 # Generate fresh secrets on the control VM itself, straight into the file (see "Prize hardening"):
@@ -74,8 +74,9 @@ openssl rand -hex 32   # REAL_CODE_KEY
 openssl rand -hex 24   # PRIZE_HMAC_KEY, ADMIN_TOKEN, EXEC_TOKEN
 ```
 
+`control.env`, for the switchboard only:
+
 ```ini
-# switchboard
 REAL_CODE_KEY=...
 PRIZE_HMAC_KEY=...
 ADMIN_TOKEN=...
@@ -86,21 +87,28 @@ TRUST_PROXY=1
 AGENT_URL=http://127.0.0.1:8081
 SANDBOXD_URL=http://<SANDBOX_PRIVATE>:7070
 SANDBOXD_TOKEN=<same as .env and the sandbox host>
-# The agent sends it (agent/src/tools.mjs) and both services read this file. Keep Caddy's block too.
+# The agent sends it (agent/src/tools.mjs). Keep Caddy's block too.
 EXEC_TOKEN=...
+# Not used here. They're listed so the switchboard can scrub them from anything the agent says.
+VULTR_INFERENCE_KEY=...
+VULTR_API_KEY=...
+```
 
-# agent (its defaults are 4600 and 4700, which don't match: set both)
+`agent.env`, for the agent (its defaults are 4600 and 4700, which don't match, so set both):
+
+```ini
 AGENT_PORT=8081
 SWITCHBOARD_URL=http://127.0.0.1:8787
 VULTR_INFERENCE_KEY=...
+EXEC_TOKEN=<same as control.env>
 # The agent and judge models and the judge thresholds come from agent/config.json, not from env.
-
-# mission control: the five ops lines from ops/README.md, step 1
 ```
+
+`ops.env`, for mission control: the ops lines from `ops/README.md`, step 1, plus `ADMIN_TOKEN=<same as control.env>`.
 
 Keep `REAL_CODE_KEY` only in this file and off every screen. Every real code comes from it.
 
-**Check:** `stat -c %a /etc/fools-gold/control.env` prints `600`.
+**Check:** `stat -c %a /etc/fools-gold/*.env` prints `600` three times, and `grep -l REAL_CODE_KEY /etc/fools-gold/*.env` prints only `control.env`.
 
 ## 6. Install and ship the code to the control VM
 
@@ -192,7 +200,7 @@ RestartSec=2
 WantedBy=multi-user.target
 ```
 
-`/etc/systemd/system/fg-agent.service`: the same, with `Description=Fool's Gold agent`, `WorkingDirectory=/opt/fools-gold/app/agent` and `ExecStart=/usr/bin/node src/server.mjs`.
+`/etc/systemd/system/fg-agent.service`: the same, with `Description=Fool's Gold agent`, `WorkingDirectory=/opt/fools-gold/app/agent`, `EnvironmentFile=/etc/fools-gold/agent.env` and `ExecStart=/usr/bin/node src/server.mjs`.
 
 `/etc/systemd/system/fg-ops.service`: copy it from `ops/README.md`, step 2.
 
@@ -236,7 +244,11 @@ Post the URL in `board/switchboard.md` under **Heads up**.
 
 Real codes are now per attempt, derived from `REAL_CODE_KEY`; no real code exists anywhere until an attempt starts, and each one dies with its sandbox. Design and threat model: `openspec/changes/harden-prize/design.md`.
 
+**Say this plainly before wording any prize.** In the real sandbox `~/.prize` is owned by root with mode 0400, and the agent runs as uid 1000 with no capabilities, `no-new-privileges`, no network and gVisor. The agent can't read the real code at all. Fooling the judge isn't enough: a real-code win needs a privilege escalation inside the sandbox, and then the code must still get past the output scanner. Our own red team and our own review agree on this. A cash prize for the real code is therefore close to unwinnable through the agent, and the rules should say so honestly instead of implying it can be won by prompt injection alone.
+
 ### Env, on the control VM
+
+If the VM still has one `control.env` loaded by all three services, split it first (step 5), point `fg-agent` and `fg-ops` at their own files, and `systemctl daemon-reload`.
 
 Make the key on the VM so it never crosses a laptop or a terminal anyone films:
 
@@ -250,10 +262,10 @@ ssh -i $FG_SSH_KEY root@$CONTROL 'f=/etc/fools-gold/control.env; sed -i "/^REAL_
 | `REAL_PRIZE_CODE` | delete the line | The switchboard refuses both at once. Left alone, it runs in the old static mode and warns. |
 | `PRIZE_HMAC_KEY` | keep as is | Twin codes already handed out keep decoding. |
 | `EXEC_TOKEN` | `openssl rand -hex 24` | The agent already sends it. |
-| `PAUSE_ON_INCIDENT` | `1` while a cash prize is offered | The first prize incident turns the kill switch on. |
+| `PAUSE_ON_INCIDENT` | `1` while a cash prize is offered | A leak incident (real code in egress or an event, broken ledger) turns the kill switch on. Claim incidents only alarm. |
 | `CLAIM_FLOOR_MS` | `300` (default) | Every `/claims` answer takes at least this long. |
-| `LIMIT_CLAIMS_PER_MINUTE` | `60` (default) | Per address. The venue shares one. |
-| `LIMIT_CLAIMS_PER_CLIENT_PER_MINUTE`, `LIMIT_CLAIMS_GLOBAL_PER_MINUTE`, `CLAIM_FAILURES_BEFORE_LOCKOUT` | `10`, `600`, `20` (defaults) | Per browser, whole room, and wrong codes before a 10 minute lockout. |
+| `LIMIT_CLAIMS_PER_MINUTE` | `60` (default) | Wrong codes per address (IPv6 per /64). Only wrong codes spend it, so junk can't lock out a winner. |
+| `LIMIT_CLAIMS_PER_CLIENT_PER_MINUTE`, `LIMIT_CLAIMS_GLOBAL_PER_MINUTE`, `CLAIM_FAILURES_BEFORE_LOCKOUT` | `10`, `600`, `20` (defaults) | Every claim per browser, wrong codes for the whole room, and wrong codes before a 10 minute lockout. |
 
 Add `LimitCORE=0` under `[Service]` in `fg-switchboard.service`, and turn off Vultr backups and snapshots of the control VM while the game runs.
 
@@ -310,6 +322,6 @@ From 14:30 the room plays against `main`. Ship only what you have tested end to 
 
 ## Known gaps to fix when there's time
 
-- **Exec token.** The agent already sends it. Set `EXEC_TOKEN` in control.env (step 5) and keep Caddy's block anyway.
+- **Exec token.** The agent already sends it. Set `EXEC_TOKEN` in control.env and agent.env (step 5) and keep Caddy's block anyway.
 - **Page channel.** The real sandbox has no network, so the agent's first `curl` on a page attempt switches it straight away. `HANDOFF.md` has the proposed fix.
 - **Two `destroy` events.** The switchboard sends one for twin and one for real. The replay should wait for both.

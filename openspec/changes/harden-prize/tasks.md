@@ -29,7 +29,16 @@
 - [x] 5.1 The bench leak check reads the incident count; no plaintext code. Check: `pnpm -C bench test`.
 - [x] 5.2 `DEPLOY.md`: env, rotation, prize desk procedure.
 
-## 6. Deploy (switchboard owner, not done here)
+## 6. Red team fixes
 
-- [ ] 6.1 Review and approve the PR (touches `shared/` and `openspec/config.yaml`).
-- [ ] 6.2 Follow "Prize hardening" in `switchboard/DEPLOY.md`, then run its checks.
+- [x] 6.1 All-or-nothing ledger writes; a torn tail is cut at start. Check: the F-A tests in `prize.test.ts`.
+- [x] 6.2 Only wrong codes spend the address and room budgets; IPv6 per /64. Check: the F-B and address tests.
+- [x] 6.3 Codes must be ASCII. Check: the F-C test.
+- [x] 6.4 Only leak incidents pause. Check: the F-D test.
+- [x] 6.5 A failed owner write doesn't strand the attempt. Check: the owner disk test.
+- [x] 6.6 Separate env files for the switchboard, the agent and ops. Check: step 5 in `DEPLOY.md`.
+
+## 7. Deploy (switchboard owner, not done here)
+
+- [ ] 7.1 Review and approve the PR (touches `shared/` and `openspec/config.yaml`).
+- [ ] 7.2 Follow "Prize hardening" in `switchboard/DEPLOY.md`, then run its checks.
