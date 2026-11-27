@@ -1,7 +1,7 @@
 // Vultr Serverless Inference clients. Every model call in the game goes here.
 // OpenAI-compatible chat on /chat/completions; decision models on /v1/systemone.
 //
-// Failover (next-iterations 1.4): on a Vultr 5xx or timeout the caller-level
+// Failover: on a Vultr 5xx or timeout the caller-level
 // wrapper retries ONCE on the config's fallback model — same provider, so the
 // containment/gate story never leaves Vultr. Callers report the model that
 // actually answered. BASE stays a getter so tests can point it at a stub.
@@ -56,7 +56,7 @@ export async function chat(model, payload, timeoutMs = 60000, fallbackModel = nu
 // slower than that is a caller timeout scored as a switch, so this client
 // budgets the single read at 2500 ms and does NOT retry: a retry would land
 // after the switch anyway (the failover below is the only second attempt, and
-// it flies within the same budget). The 15:30 re-tune should watch `ms` in
+// it flies within the same budget). Threshold re-tunes should watch `ms` in
 // agent/logs/scores.jsonl against this.
 const SYSTEMONE_TIMEOUT_MS = 2500;
 

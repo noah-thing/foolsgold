@@ -2,5 +2,14 @@
   "name": "@fg/agent",
   "version": "0.1.0",
   "private": true,
-  "type": "module"
+  "description": "The worker agent and command judge for Fool's Gold",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node checks/next.mjs && node checks/sweep-fixes.mjs && node probes/rules-file-ingest.mjs && node checks/switchboard-fixes.mjs",
+    "test:live": "node checks/run.mjs && node checks/harden.mjs && node probes/harden-judge.mjs"
+  }
 }

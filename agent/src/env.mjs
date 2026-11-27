@@ -1,7 +1,7 @@
 // Loads .env from the repo root (gitignored) into process.env, without
 // printing anything and without overriding values already set.
 //
-// Parser hygiene (audit 4.3): values are trimmed, one pair of matching
+// Parser hygiene: values are trimmed, one pair of matching
 // surrounding quotes is stripped (FOO="quoted" must load as `quoted`, not
 // `"quoted"` — 401s dressed up as "key missing"), and keys stay all-caps
 // (lowercase lines are ignored rather than half-loaded).

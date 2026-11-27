@@ -1,4 +1,5 @@
-// Check suite for harden-agent-input tasks 2.1-2.4, 3.2, 3.3.
+// Check suite for the hardened input path (2.1-2.4) and the threshold
+// re-tune mechanics (3.2, 3.3).
 // Run one: node agent/checks/harden.mjs 2.2
 // Run all: node agent/checks/harden.mjs
 // Boots the test-only switchboard stub and the agent service, then runs the

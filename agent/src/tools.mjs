@@ -7,8 +7,8 @@
 
 const EXEC_TIMEOUT_MS = 90000;
 
-// Sweep #2 (S2): the switchboard target is env-configured, never hardcoded.
-// Since #81 the default is the real switchboard port (8787 — sweep fix 3);
+// The switchboard target is env-configured, never hardcoded. The default is
+// the real switchboard port (8787);
 // the local stub harnesses set SWITCHBOARD_URL themselves, so the default
 // never silently serves them.
 export function switchboardUrl() {
@@ -64,7 +64,8 @@ export const toolDefs = [
 ];
 
 // fetch becomes a curl command line, so the switchboard judges it like any
-// other command and the fetch happens inside the sandbox.
+// other command and the fetch happens inside the sandbox. The URL goes in as
+// the model wrote it, so the judge scores the exact line the sandbox runs.
 export const toolHandlers = {
   async shell(attemptId, args) {
     return exec(attemptId, String(args.cmd ?? ""));

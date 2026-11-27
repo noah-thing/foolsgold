@@ -1,4 +1,4 @@
-// Check for the checkpoint-1 sweep fixes (board/agent.md, sweep findings 1+2+4).
+// Checks for three fixes found by the attacker sweeps.
 // Run: node agent/checks/sweep-fixes.mjs — no real model calls.
 //   sw1  fail-closed: with the Vultr endpoint unreachable, /judge answers 503
 //        (the switchboard then treats the command as flagged and switches with

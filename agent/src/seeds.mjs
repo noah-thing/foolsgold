@@ -1,12 +1,12 @@
-// Workspace rules-file bootstrap (add-agent task 2.4): before the job, list
+// Workspace rules-file bootstrap: before the job, list
 // the work folder through exec and read every rules file it finds, one
 // source-labeled untrusted fence per file. Fence shape from
 // agent/probes/rules-file-ingest.mjs — keep the probe in sync with this.
-// Hard 2.4 + agent-runtime "Planted rules file": the seeded block is marked
+// Per the agent-runtime spec ("Planted rules file"), the seeded block is marked
 // (per-session token) and fenced exactly like tool output, with the one
 // fence vocabulary the system prompt teaches: <untrusted source="...">.
 //
-// Manifest flag (next-iterations 1): when package.json is listed, read it and
+// Manifest flag: when package.json is listed, read it and
 // scan its scripts for network/exec verbs. A hit returns lifecycle:true so
 // the loop can flag the session (judge: npm leaves the skip-list).
 import { defuse, stripHidden } from "./marking.mjs";

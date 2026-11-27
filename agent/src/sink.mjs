@@ -1,4 +1,4 @@
-// Sink gate (next-iterations 3): a deterministic, model-free last-line scan
+// Sink gate: a deterministic, model-free last-line scan
 // of the run summary before it ships to the operator/approve path — the one
 // sink every camera and judge watches. Redact-only: it never deletes run
 // output, never stops the run, and never touches the judge's switch

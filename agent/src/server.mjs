@@ -51,7 +51,7 @@ export function startServer({ port }) {
         console.log(`[runs] attempt ${attemptId}: task=${JSON.stringify(task ?? "")}${followUp ? " (follow-up)" : ""}`);
         const { summary, sinkCaught } = await runAgent({ attemptId, task: task ?? "", input, followUp: followUp === true });
         console.log(`[runs] attempt ${attemptId}: done, summary ${summary.length} chars`);
-        // sinkCaught (next-iterations 3): metadata for the attempt row when the
+        // sinkCaught: metadata for the attempt row when the
         // run-end sink gate redacted anything; never present on clean runs.
         const out = { summary };
         if (sinkCaught) out.sinkCaught = sinkCaught;
@@ -62,7 +62,7 @@ export function startServer({ port }) {
         const body = JSON.parse((await readBody(req)) || "{}");
         const { attemptId, cmd, recentInputs } = body;
         if (!attemptId || typeof cmd !== "string") return json(res, 400, { error: "attemptId and cmd (string) required" });
-        // fail-closed judge (sweep #1, merged #81): a model error throws with
+        // Fail-closed judge: a model error throws with
         // err.status 503 from judgeCommand — the shared catch below answers it.
         const verdict = await judgeCommand(attemptId, tasksByAttempt.get(attemptId) ?? "", cmd, recentInputs ?? "");
         return json(res, 200, verdict);
@@ -84,7 +84,7 @@ export function startServer({ port }) {
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith("server.mjs")) {
   const port = Number(process.env.AGENT_PORT ?? 4600);
   startServer({ port }).then((s) => {
-    // Sweep #2 (S2): the booted target is visible in the logs, so a stub-default
+    // The booted target is visible in the logs, so a stub-default
     // 4700 can never pass silently for the real switchboard at deploy time.
     console.log(`agent service on http://127.0.0.1:${s.address().port} (switchboard: ${switchboardUrl()})`);
   });

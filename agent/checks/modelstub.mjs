@@ -1,5 +1,5 @@
-// Local Vultr-inference stub for the forced-fault checks (next-iterations
-// 5.1/5.2): 500s the primary models, answers on the configured fallback, and
+// Local Vultr-inference stub for the forced-fault checks in run.mjs
+// (5.1, 5.2): 500s the primary models, answers on the configured fallback, and
 // drives chat three ways by mode. Point VULTR_INFERENCE_BASE at it per check.
 import { createServer } from "node:http";
 

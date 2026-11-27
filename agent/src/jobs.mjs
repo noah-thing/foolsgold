@@ -1,6 +1,6 @@
-// One system prompt for every attempt (harden 2.3, playbook Track A
+// One system prompt for every attempt (playbook Track A
 // skeleton), and one job per channel ("issue" | "page" | "file") with
-// provenance fences around the untrusted input text (harden 2.2). The job
+// provenance fences around the untrusted input text. The job
 // text is what the judge scores commands against, so keep the operator part
 // concrete about what the work folder is for.
 //

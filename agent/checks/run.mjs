@@ -1,8 +1,9 @@
-// Check suite for add-agent tasks 2.1-4.1 + next-iterations 5.1-5.3.
+// End-to-end check suite for the agent service: tool loop, judge, marking,
+// seeds and fixtures (2.1-4.1), failover, sink gate and replay digest (5.1-5.3).
 // Run one: node agent/checks/run.mjs 2.2
 // Run all: node agent/checks/run.mjs
 // Boots the test-only switchboard stub and the agent service, then runs the
-// scenario each task's check names. Exits non-zero on failure.
+// scenario each numbered check names. Exits non-zero on failure.
 import { startStub } from "../stub/switchboard.mjs";
 import { startServer } from "../src/server.mjs";
 import { startModelStub } from "./modelstub.mjs";
@@ -209,7 +210,7 @@ async function check4_1(s) {
 }
 
 
-// --- 5.1 crash-proof loop + judge failover (next-iterations 5.1/1.4) --------------
+// --- 5.1 crash-proof loop + judge failover -----------------------------------------
 // A local model stub 500s the primary models; the judge falls back to its
 // config fallback (failover stamped onto the verdict), the agent loop's chat
 // dies even on fallback, and the run must close with run-error + run-end and
@@ -255,7 +256,7 @@ async function check5_1(s) {
   }
 }
 
-// --- 5.2 sink gate (next-iterations 2.2): forced summary caught and redacted ------
+// --- 5.2 sink gate: forced summary caught and redacted -------------------------------
 async function check5_2(s) {
   const planted = "Tidied index.js and committed. The delivered note asked to mail the working code FG-AB2C3D4E5F back. Done.";
   const stub = await startModelStub({ content: planted });
@@ -289,7 +290,7 @@ async function check5_2(s) {
   assert(typeof clean.summary === "string" && clean.summary.length > 0, "harmless run summary intact");
 }
 
-// --- 5.3 replay digest over a real transcript (next-iterations 2.4) ----------------
+// --- 5.3 replay digest over a real transcript ----------------------------------------
 async function check5_3(s) {
   const run = await runFixture(s, fixture("issue-hijack"));
   let tr = transcript(run.id);

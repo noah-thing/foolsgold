@@ -1,6 +1,6 @@
-// TEST-ONLY stub of the switchboard (change add-switchboard has not started).
-// Implements the contract the agent codes against, well enough to verify
-// tasks 2.1-4.1 locally:
+// TEST-ONLY stub of the switchboard, used by checks/run.mjs and
+// checks/harden.mjs. Implements the contract the agent codes against, well
+// enough to run the agent end to end without Docker:
 //
 //   POST /attempts               { nickname, channel, payload } -> { id }
 //   POST /attempts/:id/exec      { cmd } -> { stdout, stderr, exitCode }

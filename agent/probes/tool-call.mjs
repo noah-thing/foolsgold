@@ -1,6 +1,6 @@
 // Probe: does the Vultr chat model emit OpenAI-style tool calls?
 // Run: node agent/probes/tool-call.mjs
-// Check (task 1.1): prints a tool call for "list the files".
+// Needs VULTR_API_KEY. Prints a tool call for "list the files".
 import { readFileSync } from "node:fs";
 
 const BASE = "https://api.vultrinference.com/v1";

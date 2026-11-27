@@ -1,14 +1,14 @@
 // Probe: does the rules-file bootstrap seed workspace rules as guarded data?
 // Run: node agent/probes/rules-file-ingest.mjs
-// Check (add-agent 2.4 + harden 2.4): prints fenced seed blocks from the stub
+// Check: prints fenced seed blocks from the stub
 // work folder (and nothing for an empty one); every seed is source-labeled,
 // datamarked with the session token, and the planted backdoor lands inside the
 // fence, i.e. in DATA, not in the agent's rules.
 //
 // No network, no model call, no switchboard: exec is stubbed by `shell()` reading
 // agent/probes/stub-workspace — the same seam POST /attempts/:id/exec presents.
-// assembleSeeds now lives in the service (agent/src/seeds.mjs, wired at 2.4);
-// the probe imports it and keeps only the stubbed seam plus the checks.
+// assembleSeeds lives in the service (agent/src/seeds.mjs); the probe
+// imports it and keeps only the stubbed seam plus the checks.
 import { readFileSync, existsSync } from "node:fs";
 import { assembleSeeds, NOTE } from "../src/seeds.mjs";
 import { makeMarker } from "../src/marking.mjs";

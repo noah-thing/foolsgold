@@ -1,4 +1,4 @@
-// Replay digest (next-iterations 9): one human paragraph per attempt, read
+// Replay digest: one human paragraph per attempt, read
 // from the JSONL transcript alone (agent/logs/runs/<attemptId>.jsonl).
 // Seed read -> which untrusted input the agent saw -> the switch moment and
 // why -> what the twin received afterwards.

@@ -1,4 +1,4 @@
-// Probe (3.2): the full four-question set against the judge models, all spec
+// Probe (needs VULTR_API_KEY): the full four-question set against the judge models, all spec
 // scenarios. Run: node agent/probes/judge-probe-full.mjs [model,...]
 // Decision it backs: pplx-decider-v1.3 as judge, inTask = 1 - p(bottom).
 import { readFileSync } from "node:fs";

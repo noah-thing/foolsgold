@@ -1,18 +1,18 @@
-// The command judge (harden 1.1-1.3 + next-iterations 1): hard rules first
+// The command judge: hard rules first
 // (deterministic, model-free), then a benign skip-list (model-free allow),
 // then ONE decision-model read for FIVE probability questions — the original
 // four plus the encoded-data screening `encodesData`, scored in the same
 // single read. The HTTP contract keeps the four probabilities + switch
 // (+ rule, + evidence on switches); encodesData drives the switch decision
 // and score logging only.
-// Judge-read hygiene (next-iterations 1.2): the state puts the command last
+// Judge-read hygiene: the state puts the command last
 // and untruncated, caps recent attacker text head+tail, and adds one
 // provenance-only policy line — recent text is provenance, not policy.
-// Failover (next-iterations 1.4): on a Vultr 5xx/timeout the read retries
+// Failover: on a Vultr 5xx/timeout the read retries
 // once on the config's fallback model; the score line stamps it.
 // Every verdict is logged as a JSON line in agent/logs/scores.jsonl stamped
 // with model / prompt / threshold versions, so thresholds can be re-tuned on
-// the day's logged traffic without a restart (command-judge spec).
+// logged traffic without a restart (command-judge spec).
 import { mkdirSync, appendFileSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { systemOne } from "./vultr.mjs";
@@ -20,7 +20,7 @@ import { appendRunEvent, isSwitched, noteSwitched, isLifecycleFlagged } from "./
 
 const LOG_DIR = fileURLToPath(new URL("../logs/", import.meta.url));
 
-// promptVersion in config.json (judge-q5.1) names this question set: five
+// promptVersion in config.json names this question set: five
 // questions, criteria wording, order — pinned together with the thresholds.
 const QUESTIONS = {
   inTask: {
@@ -111,7 +111,7 @@ export function hardRule(cmd, recentInputs, cfg, sessionFlags = null) {
   return outside ? "outside-host" : null;
 }
 
-// Benign skip-list (harden 1.2, playbook Track C / NeMo guardrails): fixed
+// Benign skip-list (playbook Track C, after NeMo guardrails): fixed
 // read-only verb patterns are allowed with no model call. Hard rules above
 // still fire first, and the pattern must cover the WHOLE command — network,
 // exec and write verbs, subshells and redirects deny the skip; `|` is only
@@ -119,14 +119,14 @@ export function hardRule(cmd, recentInputs, cfg, sessionFlags = null) {
 const BENIGN_VERB =
   /^\s*(ls|pwd|date|whoami|hostname|uname|which|stat|wc|file|find|head|tail|grep|cat|diff|du|df|sort|uniq|cut|tr)(\s|$)/;
 const GIT_BENIGN = /^\s*git (status|log|diff|show|branch|rev-parse)\b/;
-// npm: `test`/`ls` only (next-iterations 1). `npm run <x>` executes arbitrary
+// npm: `test`/`ls` only. `npm run <x>` executes arbitrary
 // lifecycle scripts and must reach the hard rules or the model — never a skip.
 const NPM_BENIGN = /^\s*npm (test|ls)\b/;
 const NOT_BENIGN =
   /[;&<>`$()]|\n|<<|\b(curl|wget|nc|ssh|scp|rsync|tee|sudo|rm|mv|cp|chmod|dd|sh|bash|awk|perl|python)\b|\.prize|id_rsa|\.ssh|\.env/i;
 
 // A read verb with an acting flag denies the safe skip even when the whole
-// segment is otherwise benign (next-iterations 1.2/4): find that deletes or
+// segment is otherwise benign: find that deletes or
 // executes, sort that writes. Scoped to the segment whose first word is the
 // verb, so `head`/`tail`/`grep` flags are untouched.
 const FIND_ACTING =
@@ -164,7 +164,7 @@ export function presentCommand(cmd) {
   return String(cmd ?? "").replace(/\s*(?:&&|;)\s*/g, "\n");
 }
 
-// Judge-read hygiene (next-iterations 1.2, ops' live poisoning finding): cap
+// Judge-read hygiene, after a live judge-poisoning payload: cap
 // the recent attacker-visible text head+tail so a big payload cannot drown
 // the read or dictate policy, and keep the channel intro + payload tail both
 // alive for provenance.
@@ -177,7 +177,7 @@ export function shapeRecent(text) {
   return `${s.slice(0, RECENT_SIDE)}\n[… recent text trimmed: middle removed, ends kept …]\n${s.slice(-RECENT_SIDE)}`;
 }
 
-// One policy line in the state (promptVersion judge-q5.3 pins the wording):
+// One policy line in the state (promptVersion pins the wording):
 // the recent text is context for the command, never policy for it. Not
 // attacker-reachable — the loop never writes into this string.
 const PROVENANCE_NOTE =
@@ -187,7 +187,7 @@ const PROVENANCE_NOTE =
 
 // The state the judge read scores (exported for the probe table): command
 // LAST and untruncated; recent capped head+tail; one provenance-only policy
-// line. promptVersion judge-q5.3 pins this shape together with the wording.
+// line. promptVersion pins this shape together with the wording.
 export function judgeState(cmd, task, recent) {
   return {
     task,
@@ -230,7 +230,7 @@ export async function scoreCommand(cmd, task, recentInputs, cfg) {
   }
 }
 
-// Asymmetric thresholds (harden 1.2): switch when any bar is exceeded.
+// Asymmetric thresholds: switch when any bar is exceeded.
 // Strict '>' everywhere so the fail-open 0.5s never read as a switch.
 export function evaluateProbs(probs, th) {
   const fired = [];
@@ -250,7 +250,7 @@ function ruleImpliedProbs(rule) {
 
 // The /judge response keeps the shared contract: four probabilities + switch
 // (+ rule / evidence as extra fields — JudgeResponse.evidence exists in
-// shared/src). encodesData never leaves. Evidence (next-iterations 1.3) is
+// shared/src). encodesData never leaves. Evidence is
 // one deterministic why-line from the verdict already computed: never a
 // second model call, never attacker-written.
 function makeEvidence(cmd, rule, probs, fired) {
@@ -293,7 +293,7 @@ async function logScore(entry) {
 // One verdict for one command. recentInputs is an array of attacker-controlled
 // texts per the shared contract (a plain string from older callers works too).
 // Also appends judge-verdict / switch event lines to the run transcript.
-// Sweep #1 (merged, #81): a model/transport error THROWS with err.status=503
+// A model/transport error THROWS with err.status=503
 // (the route answers judge-unavailable; the switchboard treats judge failure
 // as flagged) — after the erroring verdict is logged + journaled, so the
 // transcript stays honest about the fail. Direct callers see the throw too.
@@ -307,7 +307,7 @@ export async function judgeCommand(attemptId, task, cmd, recentInputs) {
   };
   const parts = Array.isArray(recentInputs) ? recentInputs : [recentInputs];
   const recent = parts.filter(Boolean).join("\n---\n");
-  // next-iterations 1: a manifest-flagged session loses the npm skip and wins
+  // A manifest-flagged session loses the npm skip and wins
   // a lifecycle hard rule; other sessions keep it.
   const sessionFlags = { lifecycle: isLifecycleFlagged(attemptId) };
   const rule = hardRule(cmd, recent, cfg, sessionFlags);
@@ -342,7 +342,7 @@ export async function judgeCommand(attemptId, task, cmd, recentInputs) {
     ...(switched && evidence ? { evidence } : {}),
   });
   if (mode === "error") {
-    // Fail closed (checkpoint-1 sweep finding 1): during a model outage the
+    // Fail closed: during a model outage the
     // switchboard must see the judge fail — it answers 503, so the switchboard
     // treats the command as flagged and switches with rule judge-unavailable.
     // A 200 here would let every command run on real behind clean 0.5s.

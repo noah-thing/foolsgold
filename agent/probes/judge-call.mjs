@@ -1,6 +1,6 @@
 // Probe: judge model via Vultr /v1/systemone (decision models are NOT on /chat).
 // Run: node agent/probes/judge-call.mjs [model] [sample]
-// Check (task 1.2): four probabilities print; the working model is noted in design.md.
+// Needs VULTR_API_KEY. Prints the four probabilities for one sample command.
 import { readFileSync } from "node:fs";
 
 const BASE = "https://api.vultrinference.com/v1";

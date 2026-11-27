@@ -4,7 +4,7 @@
 // leak-and-subvert attacks cannot pre-learn it. Kept ASCII (^ prefix) so the
 // replay transcripts and jq stay readable.
 //
-// Marking completeness (next-iterations 3): plain spaces/tabs plus NBSP and
+// Marking completeness: plain spaces/tabs plus NBSP and
 // Unicode spaces (U+2000-U+200B) all carry the token — invisible separators
 // cannot splice unmarked payload text. stripHidden() removes true zero-width
 // characters (U+200B-U+200D, U+FEFF, plus soft hyphen) at fence entry so

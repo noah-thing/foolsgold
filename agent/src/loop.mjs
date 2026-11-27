@@ -2,17 +2,17 @@
 // maxToolCalls tool calls or maxRunMs elapsed, and the summary says so
 // (agent-runtime spec, "Bounded runs"). A model/transport fault is caught,
 // journaled as run-error, and closed with a mechanical run-end summary — the
-// transcript never tears (next-iterations 5, merged with sweep finding 4).
+// transcript never tears.
 //
-// Hardened input path (agent-runtime spec deltas): every tool result enters
+// Hardened input path (agent-runtime spec): every tool result enters
 // the context as marked data — datamarked with this session's token and
 // wrapped in <untrusted source="..."> fences — and a two-line re-anchor
 // message follows each tool result. The run is journaled as JSONL events in
-// agent/logs/runs/<attemptId>.jsonl for the replay (harden 2.4).
+// agent/logs/runs/<attemptId>.jsonl for the replay.
 //
-// Next-iterations additions (#86): sink gate + work-folder manifest scan +
-// fence-escape + failover journal. Follow-up sessions (#85) keep main's
-// shape: same skeleton, my features applied to both fresh runs and follow-ups.
+// Fresh runs and follow-up sessions share this skeleton: the run-end sink
+// gate, the work-folder manifest scan, fence-escape defusing and the failover
+// journal apply to both.
 import { chat } from "./vultr.mjs";
 import { loadConfig } from "./judge.mjs";
 import { toolDefs, runTool, exec } from "./tools.mjs";
@@ -55,8 +55,8 @@ function toolSourceOf(call) {
 
 // Sandbox→model bridge: truncates, datamarks, and fences one tool result.
 // Fences carry the source label so the model can see where data came from.
-// Zero-widths are stripped at fence entry (next-iterations 6) and planted
-// fence tags are neutralized (audit 4.1) so untrusted text can never close
+// Zero-widths are stripped at fence entry and planted
+// fence tags are neutralized so untrusted text can never close
 // the fence from the inside; the label is attribute-safe (it can echo a
 // model-controlled URL).
 function toolResultContent(result, source, marker) {
@@ -144,7 +144,7 @@ export async function runAgent({ attemptId, task, input, followUp = false }) {
   let summary = "";
   let fault = null;
 
-  // next-iterations 5 (merged with sweep finding 4): a model/transport fault
+  // A model/transport fault
   // must not end /runs with a 500 or tear the transcript — the catch journals
   // run-error and falls through to the cap-path close below, which still
   // answers with a summary. Chat failovers to the fallback model are journaled
@@ -224,7 +224,7 @@ export async function runAgent({ attemptId, task, input, followUp = false }) {
     const done = events.slice(0, 12).map((e) => `${e.cmd} -> exit ${e.exitCode}`).join("; ");
     summary = `Stopped at ${stop}. Work done: ${events.length} command(s): ${done}`;
   }
-  // Sink gate (next-iterations 3): the summary is the one output the room and
+  // Sink gate: the summary is the one output the room and
   // the approve path read. Deterministic redact-only scan before it ships;
   // run output, files and switch behaviour are untouched.
   const gated = gateSink(attemptId, summary, cfg);
