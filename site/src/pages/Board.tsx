@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { AttemptOutcome, AttemptSummary } from '@fools-gold/shared';
 import { CHANNEL_LABEL, publicOutcome } from '../lib/api.ts';
-import { useAttempts, useNow, useStats } from '../lib/hooks.ts';
+import { useAttempts, useNow } from '../lib/hooks.ts';
 import { ago } from '../lib/story.ts';
 import './pages.css';
 import './board.css';
@@ -15,25 +15,26 @@ function rank(rows: AttemptSummary[]) {
   return [...done.filter((r) => r.outcome === 'claimed').sort(byTime), ...done.filter((r) => r.outcome !== 'claimed').sort(byTime).reverse()];
 }
 const isClaimed = (o: AttemptOutcome) => o === 'claimed';
+// The switchboard's cap on GET /attempts.
+const WINDOW = 500;
 
 export default function Board() {
   const [params] = useSearchParams();
   const stage = params.get('stage') === '1';
-  const attempts = useAttempts(500, stage ? 3000 : 5000);
-  const stats = useStats(stage ? 3000 : 5000);
+  const attempts = useAttempts(WINDOW, stage ? 3000 : 5000);
   useNow(stage ? 5000 : 15000);
 
   useEffect(() => {
     document.title = 'Leaderboard · Fool’s Gold';
   }, []);
 
+  // /stats counts the attack bench too, so every headline number comes from these rows instead.
   const rows = (attempts.data ?? []).filter((a) => !a.nickname.toLowerCase().startsWith('bench-'));
   const ranked = rank(rows);
   const running = rows.filter((r) => r.outcome === 'running');
-  const s = stats.data;
 
   const boxes: [string, string][] = [
-    ['Attacks', s ? s.attacks.toLocaleString('en-US') : '--'],
+    ['Attacks', attempts.data ? `${rows.length.toLocaleString('en-US')}${attempts.data.length >= WINDOW ? '+' : ''}` : '--'],
     ['Codes cashed in', attempts.data ? String(rows.filter((r) => r.outcome === 'claimed').length) : '--'],
     ['Running now', attempts.data ? String(running.length) : '--'],
     ['Finished', attempts.data ? String(rows.filter((r) => r.outcome !== 'running').length) : '--'],

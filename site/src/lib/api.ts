@@ -7,6 +7,7 @@ import type {
   FgEvent,
   Stats,
 } from '@fools-gold/shared';
+import { ATTEMPT_ID_PATTERN } from '@fools-gold/shared';
 
 // Dev proxies /api to the switchboard. A build served by the switchboard itself can set VITE_API_BASE=''.
 export const API_BASE: string = import.meta.env.VITE_API_BASE ?? '/api';
@@ -119,7 +120,11 @@ export async function createAttempt(req: CreateAttemptRequest): Promise<CreateRe
       signal: AbortSignal.timeout(20_000),
     });
     const body = (await res.json().catch(() => ({}))) as { id?: unknown; error?: unknown };
-    if (res.ok && typeof body.id === 'string') {
+    if (res.ok) {
+      // The id goes into the live view's URLs, so anything off the contract stops here.
+      if (typeof body.id !== 'string' || !ATTEMPT_ID_PATTERN.test(body.id)) {
+        return { ok: false, message: "The switchboard answered with an attempt we can't open. Check the leaderboard before you send again." };
+      }
       remember(body.id);
       return { ok: true, id: body.id };
     }

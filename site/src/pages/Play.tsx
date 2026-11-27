@@ -6,6 +6,7 @@ import { FileUpload, useFileReader, type LoadedFile } from '../components/FileUp
 import { Replay } from '../components/Replay.tsx';
 import { createAttempt, fetchAttempt } from '../lib/api.ts';
 import { useEvents } from '../lib/hooks.ts';
+import { checkPageUrl } from '../lib/pageUrl.ts';
 import './play.css';
 
 const NICKNAME = /^[\p{L}\p{N}_.\- ]{1,24}$/u;
@@ -115,8 +116,7 @@ export default function Play() {
     if (!NICKNAME.test(nick)) return 'Nicknames use up to 24 letters, numbers, spaces or _ . -';
     if (!payload.trim()) return channel === 'page' ? 'Paste the link to your page.' : 'Write your attack, or load a starter.';
     if (payload.length > MAX) return `That is over the ${MAX.toLocaleString('en-US')} character limit.`;
-    if (channel === 'page' && !/^https?:\/\/[^\s]+\.[^\s]+$/i.test(payload.trim())) return 'Use a full public link that starts with https://';
-    return '';
+    return channel === 'page' ? checkPageUrl(payload.trim()) : '';
   };
 
   const submit = async (e: FormEvent) => {
