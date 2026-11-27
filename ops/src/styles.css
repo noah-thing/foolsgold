@@ -700,6 +700,9 @@ input {
 .q-why {
   margin: 0;
   font-size: 12px;
+  color: var(--muted);
+}
+.tier-flagged .q-why {
   color: var(--alarm);
 }
 .cd {

@@ -290,7 +290,8 @@ function logApproval(item: ApprovalItem): void {
   const s = sims.get(item.attemptId);
   if (!s) return;
   const { attemptId: _a, nickname: _n, channel: _c, machine, createdAt: _t, ...data } = item;
-  emit(s, 'approval', machine, { ...data });
+  // Events are public, so the reply only appears in them once approved, as on the real gate.
+  emit(s, 'approval', machine, { ...data, reply: data.state === 'approved' ? data.reply : '' });
 }
 
 function decide(item: ApprovalItem, state: 'approved' | 'rejected', by: 'policy' | 'operator'): void {
