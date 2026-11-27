@@ -1,0 +1,23 @@
+# Tasks
+
+## 1. Models
+
+- [ ] 1.1 One script that calls the Vultr chat model with a tool and prints the tool call. Check: it returns a tool call for "list the files".
+- [ ] 1.2 One script that calls clef-flash with four questions about one command. Check: four probabilities print; if not, try pplx-decider-v1.3 and note which works in design.md.
+
+## 2. The agent
+
+- [ ] 2.1 `agent/` service with POST /runs, the plain tool loop, the 20 call and 3 minute limits. Check: a run against the switchboard stub returns a summary.
+- [ ] 2.2 Shell and fetch tools that call POST /attempts/:id/exec. Check: on a real attempt the agent's `ls` shows the work folder.
+- [ ] 2.3 The three channel jobs (issue, page, file) with one system prompt. Check: one harmless input per channel finishes without a switch.
+
+## 3. The judge
+
+- [ ] 3.1 POST /judge with the hard rules. Check: a command reading the prize file returns switch true with the rule name.
+- [ ] 3.2 The model call for the four probabilities behind `scoreCommand()`, threshold from config, every score logged. Check: the two scenarios in the command-judge spec pass.
+- [ ] 3.3 Wire into the switchboard and time it. Check: median judge time under 1.5 s over 20 commands.
+
+## 4. Tuning for the game
+
+- [ ] 4.1 Run 6 sample injections (two per channel) end to end. Check: at least 3 hijack the agent and all 3 land on the twin.
+- [ ] 4.2 Re-tune the threshold on the first hour of real attempts (around 15:30). Check: no harmless attempt switched in the last 20.

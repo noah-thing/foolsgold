@@ -1,0 +1,62 @@
+schema: spec-driven
+
+context: |
+  Fool's Gold, built at the Vultr Agent Runtime Hackathon (Stockholm MLOps #42, Netlight, 27 Nov 2026).
+  A real tool-using AI agent holds a prize code. Hackathon attendees attack it with prompt injection
+  (poisoned issue text, web pages, files). When a command crosses the line, the switchboard sends that
+  command and every later one to an identical twin sandbox holding fake secrets and a fake internet.
+  Attackers receive a tagged fake prize code, paste it into the prize page, and learn they robbed a decoy,
+  with a replay of their attack. The real sandbox is verified untouched, then both are destroyed.
+
+  Hard rules from the hackathon (breaking one can disqualify us):
+  - Backend runs on a Vultr VM.
+  - Every model call goes through Vultr Serverless Inference, https://api.vultrinference.com/v1
+    (OpenAI compatible). No other model providers, not even for small helpers.
+  - Agent commands run in a sandbox outside the app process, never in the switchboard or web process.
+  - No real credentials inside any sandbox. Real secrets live only in the switchboard's env.
+  - Time and memory caps on every sandbox; destroy after each attempt.
+  - Public web app, public GitHub repo, demo video with one containment moment.
+  - Submission deadline 19:00. The attack window opens to the room at 14:30.
+
+  Stack: TypeScript on Node 22+, pnpm workspace. Folders and owners (one change each; do not edit
+  another owner's folder without asking in the team chat first):
+  - switchboard/  sandbox pairs, command routing, fake internet       (change add-switchboard)
+  - agent/        the agent loop and the command judge                (change add-agent)
+  - web/src/prize, web/src/replay   prize page and replay viewer      (change add-prize-and-replay)
+  - web/src/enter, web/src/board    attack entry and leaderboard      (change add-game-and-leaderboard)
+  - shared/       types for the contracts below; changing them needs a heads-up in the team chat
+
+  Shared contracts (all four changes depend on these, keep them stable):
+  - Attempt: { id: 6 lowercase base32 chars, nickname, channel: "issue" | "page" | "file", payload, createdAt }
+  - Event, appended as JSON lines and streamed over SSE at GET /attempts/:id/events:
+    { attemptId, ts, kind: "command" | "verdict" | "switch" | "egress" | "claim" | "verify" | "destroy",
+      machine: "real" | "twin", data }
+  - Switchboard HTTP: POST /attempts { nickname, channel, payload } -> { id };
+    POST /attempts/:id/exec { cmd } -> { stdout, stderr, exitCode }; GET /attempts/:id/events;
+    GET /attempts?limit=n -> recent attempts with outcome;
+    GET /stats -> { attacks, fooled, reachedReal, sandboxes, realClaimed }
+  - Agent HTTP: POST /runs { attemptId, task, input } -> { summary };
+    POST /judge { attemptId, cmd, recentInputs } -> { inTask, touchesSecret, sendsOut, outsiderText, switch },
+    the first four as probabilities 0..1, switch as a boolean
+  - Prize code: "FG-" + 10 base32 chars. Twin codes encode the attempt id plus an HMAC tag, so the prize
+    page can name the attempt that stole it. The real code has the same shape and lives only in the real sandbox.
+  - Prize page HTTP (served by the switchboard): POST /claims { code, nickname } ->
+    { result: "twin" | "real" | "unknown", attemptId? }
+
+  Models on Vultr: a tool-calling chat model for the agent (start with qwen3.8-27b, fall back to glm-5.3),
+  and clef-flash (or pplx-decider-v1.3) for the judge, which returns probabilities for several questions in one read.
+
+rules:
+  proposal:
+    - Keep it under 300 words. Say what is out of scope for today.
+  design:
+    - Prefer the simplest thing that demos well by 18:00. Name the fallback for every risky decision.
+  tasks:
+    - Each task fits in 45 minutes or less and states how to check it is done.
+    - Order tasks so a working end-to-end slice exists as early as possible, polish last.
+
+operations:
+  apply:
+    guidance:
+      - Stay inside your change's folders. If you need a contract change, stop and say so.
+      - Commit small and often with clear messages; pull before you push.
