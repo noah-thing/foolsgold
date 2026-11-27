@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Blocks commits that touch another teammate's folders.
+# Set your role once: git config fg.owner <switchboard|agent|prize|game>
+# Meant to cross the line? Agree in the team chat, then: FG_ALLOW=1 git commit ...
+
+[ "$FG_ALLOW" = "1" ] && exit 0
+
+owner=$(git config fg.owner)
+if [ -z "$owner" ]; then
+  echo "pre-commit: set your role first: git config fg.owner <switchboard|agent|prize|game>"
+  exit 1
+fi
+
+# Everyone may tick their own tasks and archive into the main specs.
+common='^(openspec/specs/|openspec/changes/archive/|README\.md$)'
+
+case "$owner" in
+  switchboard) mine='^(switchboard/|shared/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig[^/]*\.json$|\.env\.example$|\.gitignore$|openspec/changes/add-switchboard/)' ;;
+  agent)       mine='^(agent/|openspec/changes/add-agent/)' ;;
+  prize)       mine='^(web/|openspec/changes/add-prize-and-replay/)' ; theirs='^web/src/(enter|board)/' ;;
+  game)        mine='^(web/|docs/|openspec/changes/add-game-and-leaderboard/)' ; theirs='^web/src/(prize|replay)/' ;;
+  *) echo "pre-commit: unknown role '$owner'"; exit 1 ;;
+esac
+
+bad=$(git diff --cached --name-only | while read -r f; do
+  if echo "$f" | grep -Eq "$common"; then continue; fi
+  if [ -n "$theirs" ] && echo "$f" | grep -Eq "$theirs"; then echo "$f"; continue; fi
+  echo "$f" | grep -Eq "$mine" || echo "$f"
+done)
+
+if [ -n "$bad" ]; then
+  echo "pre-commit: these files belong to someone else ($owner can't commit them):"
+  echo "$bad" | sed 's/^/  /'
+  echo "Unstage them (git restore --staged <file>), or agree in the team chat and use FG_ALLOW=1."
+  exit 1
+fi

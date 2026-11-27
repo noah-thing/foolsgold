@@ -11,21 +11,27 @@ Built at the Vultr Agent Runtime Hackathon, Stockholm, 27 November 2026.
    npm install -g @fission-ai/openspec@latest
    ```
 2. Clone and open the repo in your coding tool (Claude Code, Cursor or Codex). The OpenSpec skills are already in the repo under `.claude/skills` and `.agents/skills`, so restart the tool once if it was open.
-3. Pick your change:
+3. Turn on the repo guard and set your role (once per clone):
+   ```bash
+   git config core.hooksPath .githooks
+   git config fg.owner agent   # or switchboard, prize, game
+   ```
+   The guard stops commits that touch someone else's folders. Agents read the shared rules in `AGENTS.md` (Claude Code reads it through `CLAUDE.md`).
+4. Pick your change:
 
    | Change | Folder you own | What you build |
    |---|---|---|
-   | `add-switchboard` | `switchboard/`, `shared/` | Sandbox pairs, the switch, the fake internet. Critical path. |
-   | `add-agent` | `agent/` | The agent loop on Vultr models, and the command judge |
-   | `add-prize-and-replay` | `web/src/prize`, `web/src/replay` | The prize page reveal and the attack replay |
-   | `add-game-and-leaderboard` | `web/src/enter`, `web/src/board` | Entry page, rules, leaderboard, launch at 14:30 |
+   | `add-switchboard` (role `switchboard`) | `switchboard/`, `shared/`, root config | Sandbox pairs, the switch, the fake internet. Critical path, and sets up the workspace first. |
+   | `add-agent` (role `agent`) | `agent/` | The agent loop on Vultr models, and the command judge |
+   | `add-prize-and-replay` (role `prize`) | `web/` shell, `web/src/prize`, `web/src/replay` | The prize page reveal and the attack replay. Sets up the web shell first. |
+   | `add-game-and-leaderboard` (role `game`) | `web/src/enter`, `web/src/board`, `docs/` | Entry page, rules, leaderboard, launch at 14:30 |
 
-4. Read your change, then build it:
+5. Read your change, then build it:
    ```
    /openspec-apply-change add-agent
    ```
    (Codex: `$openspec-apply-change add-agent`.) The agent works through `tasks.md` and ticks tasks off. Run `openspec list` any time to see everyone's progress.
-5. When your change is done: `/openspec-archive-change <name>`. That moves its specs into `openspec/specs/`.
+6. When your change is done: `/openspec-archive-change <name>`. That moves its specs into `openspec/specs/`.
 
 New idea mid-day? `/openspec-explore` to think it through, `/openspec-propose <name>` to plan it as a new change.
 
