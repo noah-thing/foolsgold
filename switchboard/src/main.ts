@@ -2,23 +2,19 @@ import { createHttpAgentClient } from './agent-client.ts';
 import { loadConfig } from './config.ts';
 import { createHttpServer } from './http.ts';
 import { createLogger, errMessage } from './log.ts';
-import type { SandboxDriver } from './sandbox/types.ts';
+import { createSandboxdDriver } from './sandbox/sandboxd-client.ts';
 import { Store } from './store.ts';
 import { Switchboard } from './switchboard.ts';
 
 const log = createLogger();
 
-async function loadDriver(baseUrl: string, token: string): Promise<SandboxDriver> {
-  if (!baseUrl) throw new Error('SANDBOXD_URL is not set');
-  // Loaded by path at runtime so the switchboard builds before the sandboxd client lands.
-  const modulePath = './sandbox/sandboxd-client.js';
-  const mod = (await import(modulePath)) as { createSandboxdDriver: (o: { baseUrl: string; token: string }) => SandboxDriver };
-  return mod.createSandboxdDriver({ baseUrl, token });
-}
-
 async function main(): Promise<void> {
   const config = loadConfig();
-  const driver = await loadDriver(config.sandboxdUrl, config.sandboxdToken);
+  const driver = createSandboxdDriver({
+    baseUrl: config.sandboxdUrl,
+    token: config.sandboxdToken,
+    onError: (err) => log.warn('sandboxd egress stream', { err: errMessage(err) }),
+  });
   const store = new Store(config.dataDir, log);
   const loaded = store.load();
 

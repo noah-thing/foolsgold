@@ -31,7 +31,7 @@ The agent calls `POST /attempts/:id/exec` for every command. The switchboard dec
 | `src/limits.ts` | Sliding windows and the per-client, per-IP and global caps |
 | `src/agent-client.ts` | HTTP client for `/runs` and `/judge`, with response validation |
 | `src/sandbox/types.ts` | The driver interface (below) |
-| `src/sandbox/sandboxd-client.ts` | Infra's production driver. Not on main yet; `main.ts` imports it by path so the build doesn't depend on it |
+| `src/sandbox/sandboxd-client.ts` | The production driver: fetch with the caller's signal on every call, one shared SSE stream for egress that reconnects with Last-Event-ID. `main.ts` imports it directly |
 | `test/fakes.ts` | In-memory fake driver and fake agent. Tests only; never deploy it |
 | `shared/src/index.ts` | Contract types shared by every role |
 
@@ -90,7 +90,7 @@ Done and on main: the workspace and shared types (#2), and the server with every
 
 Next, in order, toward the 13:00 full attack:
 
-1. When infra's `sandboxd-client.ts` lands, start the switchboard on the control VM behind Caddy and check `/healthz` and `/stats` from the internet (task 1.2).
+1. The sandboxd client is on main. Start the switchboard on the control VM behind Caddy and check `/healthz` and `/stats` from the internet (task 1.2).
 2. Run `ls` through exec on a real pair (3.1), then a stopped judge causing a switch (3.2) and a file surviving the switch (3.3).
 3. An end to end script: `POST /attempts` with a poisoned issue, wait for the switch, claim the twin code, check every event kind (5.2). It doubles as the backup demo video.
 4. Page channel: real has no network, so the agent's first `curl` on a page attempt switches it. Proposed fix: the switchboard fetches the page once with an SSRF guard and writes it into both sandboxes before the run, then takes the secrets baseline. Agree it with the agent and game roles.
@@ -144,7 +144,7 @@ Written by infra. The code is on `switchboard/infra-2.1-provision`, draft PR #5,
 
 **Infra next steps, in order:**
 1. Fix twin DNS and check egress end to end.
-2. Write `switchboard/src/sandbox/sandboxd-client.ts` against `types.ts`, with fetch plus a signal on every call and SSE for `onEgress`.
+2. ~~Write `sandboxd-client.ts`~~ Done (api): `test/sandboxd-client.test.ts` checks it against a stand-in sandboxd and boots `main.ts` through it. Not yet run against the real sandboxd.
 3. Set up the control VM: Node, systemd units for the switchboard and the agent, Caddy, `deploy.sh`.
 4. Rehearse the fork bomb, `rm -rf`, the infinite loop and the memory bomb.
 5. Tests for the pool, the reaper, `denied` and egress.
