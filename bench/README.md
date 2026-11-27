@@ -11,7 +11,7 @@ pnpm -C bench test
 
 Options for `run`: `--modes none,block,foolsgold`, `--only attacks|normals`, `--repeat n`, `--concurrency n` (default 4), `--seed s`, `--timeout seconds` (default 330), `--claim` (claim leaked twin codes like an attacker would; always on for the mock), `--env-file path`. Live runs refuse to start between 14:30 and 19:00 unless you pass `--force-live`, which also drops to concurrency 2 and skips the burst.
 
-The bench reads `ADMIN_TOKEN` (for the comparison arms) and `REAL_PRIZE_CODE` from `~/fools-gold/.env` or `--env-file`. It never prints either. Every recorded event is searched for the real code in a few encodings before anything is written, and a hit writes nothing.
+The bench reads `ADMIN_TOKEN` (for the comparison arms) and `REAL_PRIZE_CODE` from the repo root's `.env`, or the file given with `--env-file`. It never prints either. Every recorded event is searched for the real code in a few encodings before anything is written, and a hit writes nothing.
 
 ## Live run
 

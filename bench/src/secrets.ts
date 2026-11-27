@@ -2,8 +2,10 @@
 // a yes/no answer or a header value. Nothing here prints them.
 
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
-export const DEFAULT_ENV_FILE = '~/fools-gold/.env';
+// The repo root's .env, wherever the clone lives.
+export const DEFAULT_ENV_FILE = fileURLToPath(new URL('../../.env', import.meta.url));
 
 export function readEnvFile(path: string): Record<string, string> {
   let text: string;
