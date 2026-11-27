@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Audience } from '../components/Audience.tsx';
-import { Hero, heroVariant } from '../components/Hero.tsx';
+import { Hero } from '../components/Hero.tsx';
 import { Barcode } from '../components/bits.tsx';
 import { TwinBand } from '../components/TwinBand.tsx';
 import { IsoPair } from '../components/IsoPair.tsx';
@@ -64,7 +64,7 @@ export function Home() {
         ))}
       </div>
 
-      {heroVariant() !== '1' && <TwinBand />}
+      <TwinBand />
 
       <Pipeline attempt={latestAttempt} story={story} />
 

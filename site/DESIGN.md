@@ -47,10 +47,10 @@ Three observations per image (type or scale, layout or spacing, colour or textur
 
 | Ref | Observations | Taken, and where |
 |---|---|---|
-| 10 plane | Dot-matrix display headline about 2.5 times the body size. Split frame: type on the left half, the object bleeding off the right. Cobalt burning into coral with white-hot cores, stat boxes with bracket corners | The palette; heat dots for the twin in the readings figure; bracket corners on buttons and stat tiles; boxed callouts with leader lines |
-| 11 iris | Big grotesk with one bracketed word, set tight. Paper left half, framed media right with HUD strips above and below. Film grain and halftone on the photo, barcode on a spec plate | HUD strips on dark panels; the proof plate with a barcode drawn from the real hash; grain on photography |
+| 10 plane | Dot-matrix display headline about 2.5 times the body size. Split frame: type on the left half, the object bleeding off the right. Cobalt burning into coral with white-hot cores, stat boxes with bracket corners | The palette; heat dots for the twin inside the tear band; bracket corners on buttons and stat tiles; boxed callouts with leader lines |
+| 11 iris | Big grotesk with one bracketed word, set tight. Paper left half, framed media right with HUD strips above and below. Film grain and halftone on the photo, barcode on a spec plate | The hero: layout, bracketed headline word, HUD strips, spec plate, grain on the photo; the real-sandbox check card with a barcode drawn from the hash |
 | 12 aura6 | Centred headline, a small bracketed eyebrow above it. Data boxes on a dashed path across the lower half. Saturated cobalt fading to coral, diagonal hatching | The cobalt pipeline section with hatching; dashed leaders; bracketed eyebrows like `[ FG-02 · The loop ]` |
-| 13 frozen | Pixel headline at about 11 percent of the viewport width. Object breaks through the type, tags scattered on grid lines, card bottom right. Grid paper, one blue button and one ghost button | Grid paper; Doto display type; the primary and ghost button pair; small annotation tags; the proof card |
+| 13 frozen | Pixel headline at about 11 percent of the viewport width. Object breaks through the type, tags scattered on grid lines, card bottom right. Grid paper, one blue button and one ghost button | Grid paper; Doto for numerals and one-word displays; the primary and ghost button pair; small annotation tags |
 | 14 dna | Clean white grotesk in caps, bottom left. Bracketed code top left. Teal and lime glow on black | Teal for verified states; lime for a won code on ink |
 | 15 frog | Mono key-value table with hairlines, right-aligned values. Big headline top left, table top right. Thin reticle rings | The spec table on replay and `/how` headers |
 | 16 eye | One centred sentence in a light grotesk. Corner codes at both top corners. Teal rim glow on black | Corner codes on page heads; restraint on ink sections |
@@ -58,27 +58,21 @@ Three observations per image (type or scale, layout or spacing, colour or textur
 | 18 pixel | Numbered nodes 01 to 04 on one line. A photo breaking into square blocks. Fine dot grid on white | Numbered pipeline nodes; the pixel strip on the switch bar in replays |
 | 19 halftone | No type in the field. Dots grow from top to bottom. Cobalt through violet into white | The halftone band where the cobalt section turns coral |
 | 20 byanat | Serif headline bottom left, mono corner labels. One isometric object centred, lots of air. Line art on black, one unit glowing | The isometric sandbox pair on `/how`, the twin glowing coral |
-| 21 byanat | Large serif on paper, hairline key-value rows below. Paper and ink split. Dot figure of squares and dots with value tags | The readings figure ("Watch it work"); hairline key-value rows for containment |
+| 21 byanat | Large serif on paper, hairline key-value rows below. Paper and ink split. Dot figure of squares and dots with value tags | The judge table in "Watch it work", with dot meters; hairline key-value rows for containment |
 | 22 mv2 | Giant grotesk at full width. Mono caps text in two columns. Flat blue-grey field under a dark band | Mono caps detail lines; the mist tone |
 | 23 unv | Small, calm body text. A full-width banner over a centred column. ASCII glyphs from violet to coral, fading into off-white | The ASCII band above the footer on `/` |
 | 25 lama | Giant grotesk top left. Flat single-colour field. Halftone rings form a figure | Flat cobalt fields and the halftone language |
 | 26 nelson | Centred headline under a framed full-bleed image. Social proof eyebrow, a strip of logos. Tabs over text and a 2x2 list, with an image card holding a live widget | The page order: hero, live eyebrow, stack strip, then tabs with a live widget card |
+| 33 nelson hero | A painted eye and hand tearing through a photographed cloud sky, framed full-bleed | The tear band: a film sky torn open onto its dotted twin; the cobalt sky in the hero photo |
 | 27 qredible | Real product UI inside a blue hero. Logo row on the hero image. Node cards joined by connectors | Live product UI inside sections; pipeline node cards |
 
 ## Hero
 
-Five references define it: 13, 10, 12, 11 and the new 33 in `design/hero/`. All five follow one structure: a short headline, one or two lines of plain subtext, two buttons, one crafted image that sets the mood, and a few tiny technical tags. The image carries atmosphere and does no explaining.
+The hero follows the structure all five hero references share (13, 10, 12, 11 and 33): a short headline, one sentence of plain subtext, two buttons, one crafted image that sets the mood, and a few small technical labels. The image carries atmosphere and does no explaining; the sections below explain.
 
-Four options are in review, switchable with `/?hero=1` to `4`, and `/` shows hero 3 until the team picks:
+The layout comes from 11: grid paper on the left with "Steal the [code]." in the grotesk, the sentence, the two buttons and a spec plate; on the right a framed photograph with HUD strips above and below. The photo is pyrite, the mineral called fool's gold, floating in a cobalt sky (12's colour, 33's surreal sky). Codex made it from the prompt in `site/src/assets/hero/sky-pyrite.prompt.md`, and code adds the grain. These are the only HUD strips on the site.
 
-| Option | Layout from | Image |
-|---|---|---|
-| 1 | 33, 26: framed photo, centred copy below | Film-grain sky with one quiet tear onto its dotted twin |
-| 2 | 13: grid paper, giant type, object breaking through, card bottom right | Glass cast of a pyrite crystal with real dispersion |
-| 3 | 10: dark split, type left, object bleeding off the right | Pyrite crystal drawn in cobalt-to-coral dots |
-| 4 | 11: paper left, framed grainy photo right with HUD strips | Pyrite floating in a cobalt sky |
-
-Pyrite is the mineral called fool's gold: the thing that looks valuable and is not. Codex made the images, and each prompt sits next to its master in `site/src/assets/hero/`. Annotations follow 10, 12 and 13: small mono, a hairline box, a hairline leader ending in a tick on the exact point.
+Annotations elsewhere follow 10, 12 and 13: small mono, a hairline box, a hairline leader ending in a tick on the exact point.
 
 ## Checklist before every milestone
 

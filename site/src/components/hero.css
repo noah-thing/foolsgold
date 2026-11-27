@@ -1,122 +1,45 @@
-/* Shared */
+/* Hero, after 11: paper left with the headline and a spec plate, a framed grainy photo right with
+   HUD strips. */
 .hero { position: relative; border-bottom: 1px solid var(--rule); }
-.hero-display {
-  margin: 0;
-  font: 800 clamp(52px, 9vw, 150px)/0.86 var(--display);
-  font-variation-settings: 'ROND' 100;
-  letter-spacing: -0.015em; word-spacing: -0.24em;
-  text-transform: uppercase;
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: min(820px, calc(100vh - 68px)); }
+.hero-grid > * { min-width: 0; }
+.hero-left {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 40px;
+  padding: 96px 48px 40px max(var(--side), calc((100vw - var(--max)) / 2));
+  border-right: 1px solid var(--rule);
 }
-.hero-display span { display: block; }
+.hero-copy { display: grid; gap: 22px; }
+.hero-title { font: 600 clamp(52px, 6.6vw, 104px)/0.98 var(--sans); letter-spacing: -0.04em; }
 .hero-sentence { font-size: 20px; line-height: 1.5; max-width: 30em; }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 32px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 10px; }
+
+.hero-plate { border: 1px solid var(--ink); background: var(--paper); padding: 12px 14px; display: grid; gap: 10px; max-width: 520px; }
+.hero-plate dl { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hero-plate dl div { padding: 8px 10px 4px 0; border-top: 1px solid var(--rule); }
+.hero-plate dl div + div { padding-left: 10px; border-left: 1px solid var(--rule); }
+.hero-plate dt { font: 500 10px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.hero-plate dd { margin: 6px 0 0; font: 600 15px/1.2 var(--sans); }
+
+.hero-right { margin: 0; display: flex; flex-direction: column; padding: 24px max(var(--side), calc((100vw - var(--max)) / 2)) 24px 24px; }
+.hero-right .hud { color: var(--ink); padding: 10px 0; }
+.hero-right .hud-top, .hero-right .hud-bottom { border: 0; }
+.hero-right .hud-chev { color: var(--ink); }
+.hero-photo { position: relative; flex: 1; overflow: hidden; border: 1px solid var(--ink); }
+.hero-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 55% 50%; filter: contrast(0.92) saturate(0.85) brightness(0.98); }
 .grain {
-  position: absolute; inset: 0; pointer-events: none; opacity: 0.22; mix-blend-mode: overlay;
+  position: absolute; inset: 0; pointer-events: none; opacity: 0.32; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* 1. Framed photograph, centred copy below (33, 26) */
-.hero-1 { padding: 24px 0 96px; }
-.h1-frame { position: relative; margin: 0; height: clamp(360px, 50vh, 540px); overflow: hidden; }
-.h1-canvas { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--field); }
-.h1-copy { display: grid; justify-items: center; text-align: center; gap: 22px; padding-top: 56px; }
-.h1-copy .hero-display { font-size: clamp(52px, 8vw, 128px); }
-.h1-copy .hero-sentence { color: #34353a; }
-.h1-copy .hero-actions { justify-content: center; margin-top: 8px; }
-
-/* 2. Grid paper, giant type, glass breaking through, card bottom right (13) */
-.hero-2 { padding: 28px 0 56px; overflow: hidden; }
-.h2-grid { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); min-height: min(800px, calc(100vh - 96px)); align-content: start; }
-.h2-eyebrow { grid-column: 1 / 8; }
-.h2-corner { grid-column: 8 / 13; justify-self: end; }
-.h2-title { grid-column: 1 / 13; margin-top: 40px; font-size: clamp(56px, 11.4vw, 184px); text-align: center; position: relative; z-index: 1; }
-.h2-object {
-  position: absolute; z-index: 2; left: 50%; top: calc(40px + clamp(56px, 11.4vw, 184px) * 1.16);
-  width: clamp(260px, 30vw, 470px); height: auto; transform: translateX(-8%) rotate(-6deg);
-  mix-blend-mode: multiply; pointer-events: none;
-}
-.h2-tag { position: absolute; z-index: 3; font-size: 10px; }
-.h2-tag-a { left: 6%; top: 46%; }
-.h2-tag-b { right: 8%; top: 40%; }
-.h2-tag-c { left: 47%; bottom: 14%; }
-.h2-copy { grid-column: 1 / 6; margin-top: clamp(96px, 13vw, 200px); position: relative; z-index: 3; }
-.h2-card {
-  position: absolute; z-index: 3; right: var(--side); bottom: 0; display: grid; gap: 14px; padding: 16px 18px; min-width: 280px;
-  background: var(--paper); border: 1px solid var(--ink);
-}
-.h2-card::before, .h2-card::after { content: ''; position: absolute; width: 12px; height: 12px; border: 1.5px solid var(--ink); }
-.h2-card::before { top: -6px; left: -6px; border-right: 0; border-bottom: 0; }
-.h2-card::after { bottom: -6px; right: -6px; border-left: 0; border-top: 0; }
-.h2-card-row { display: flex; justify-content: space-between; align-items: end; gap: 24px; font: 500 12px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
-.h2-card-row b { font: 900 44px/0.9 var(--display); font-variation-settings: 'ROND' 100; color: var(--cobalt); }
-
-/* 3. Dark split, particle object (10) */
-.hero-3 { border-bottom: 0; }
-.h3-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: min(860px, calc(100vh - 68px)); }
-.h3-left {
-  display: flex; flex-direction: column; justify-content: center; gap: 24px;
-  padding: 72px 56px 56px max(var(--side), calc((100vw - var(--max)) / 2));
-  border-right: 1px solid var(--rule-ink);
-  background:
-    linear-gradient(90deg, rgba(244, 243, 239, 0.05) 1px, transparent 1px) 0 0 / 48px 48px,
-    var(--ink);
-}
-.h3-eyebrow { color: var(--muted-ink); }
-.h3-title { color: var(--paper); font-weight: 600; font-size: clamp(52px, 7.4vw, 124px); }
-.hero-3 .hero-sentence { color: #c9cad1; }
-.h3-stats { margin: auto 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding-top: 40px; }
-.h3-stats div { position: relative; display: grid; gap: 6px; justify-items: center; text-align: center; padding: 16px 8px; background: var(--ink-2); border: 1px solid var(--rule-ink); }
-.h3-stats dd { margin: 0; font: 500 26px/1 var(--mono); color: var(--paper); }
-.h3-stats dt { font: 500 10.5px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-ink); }
-.h3-right { position: relative; overflow: hidden; background: #000; }
-.h3-right img { position: absolute; width: 118%; height: auto; left: -4%; top: 50%; transform: translateY(-50%); }
-
-/* 4. Paper left, framed grainy photo right with HUD strips (11) */
-.hero-4 { border-bottom: 1px solid var(--rule); }
-.h4-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: min(820px, calc(100vh - 68px)); }
-.h4-left { display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: 96px 48px 40px max(var(--side), calc((100vw - var(--max)) / 2)); border-right: 1px solid var(--rule); }
-.h4-copy { display: grid; gap: 22px; }
-.h4-title { font: 600 clamp(52px, 6.6vw, 104px)/0.98 var(--sans); letter-spacing: -0.04em; }
-.h4-plate { border: 1px solid var(--ink); background: var(--paper); padding: 12px 14px; display: grid; gap: 10px; max-width: 520px; }
-.h4-plate dl { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.h4-plate dl div { padding: 8px 10px 4px 0; border-top: 1px solid var(--rule); }
-.h4-plate dl div + div { padding-left: 10px; border-left: 1px solid var(--rule); }
-.h4-plate dt { font: 500 10px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.h4-plate dd { margin: 6px 0 0; font: 600 15px/1.2 var(--sans); }
-.h4-right { margin: 0; display: flex; flex-direction: column; padding: 24px max(var(--side), calc((100vw - var(--max)) / 2)) 24px 24px; }
-.h4-right .hud { color: var(--ink); padding: 10px 0; }
-.h4-right .hud-top, .h4-right .hud-bottom { border: 0; }
-.h4-right .hud-chev { color: var(--ink); }
-.h4-photo { position: relative; flex: 1; overflow: hidden; border: 1px solid var(--ink); }
-.h4-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 55% 50%; filter: contrast(0.92) saturate(0.85) brightness(0.98); }
-.h4-photo .grain { opacity: 0.32; }
-
 @media (max-width: 1000px) {
-  .h3-grid, .h4-grid { grid-template-columns: 1fr; }
-  .h3-right { min-height: 420px; }
-  .h3-left { border-right: 0; padding: 56px var(--side) 40px; }
-  .h4-left { border-right: 0; padding: 56px var(--side) 32px; }
-  .h4-right { padding: 16px var(--side) 24px; min-height: 420px; }
-  .h2-copy { grid-column: 1 / 13; }
-  .h2-card { position: relative; grid-column: 1 / 13; margin-top: 40px; justify-self: start; }
+  .hero-grid { grid-template-columns: 1fr; min-height: 0; }
+  .hero-left { border-right: 0; padding: 56px var(--side) 32px; }
+  .hero-right { padding: 16px var(--side) 24px; min-height: 440px; }
 }
 @media (max-width: 720px) {
+  .hero-title { font-size: 44px; }
   .hero-sentence { font-size: 17px; }
   .hero-actions .btn { flex: 1 1 100%; }
-  .h1-frame { height: 300px; }
-  .h2-grid { min-height: 0; }
-  .h2-title { text-align: left; margin-top: 28px; }
-  .h2-object { position: relative; left: auto; top: auto; grid-column: 1 / 13; width: 86%; margin: -24px auto 0; transform: rotate(-6deg); }
-  .h2-tag, .h2-corner { display: none; }
-  .h2-copy { margin-top: 8px; }
-  .h2-card { min-width: 0; right: auto; }
-    .h3-right .anno, .h3-right .anno-line, .h3-right .anno-tick { display: none; }
-  .h3-right { min-height: 340px; }
-  .h3-right img { width: 130%; left: -15%; }
-  .h3-stats { grid-template-columns: 1fr 1fr 1fr; }
-  .h3-stats dd { font-size: 18px; }
-  .h4-grid > *, .h3-grid > * { min-width: 0; }
-  .h4-title { font-size: 44px; }
-  .h4-plate dl { grid-template-columns: 1fr; }
-  .h4-plate dl div + div { padding-left: 0; border-left: 0; }
+  .hero-plate dl { grid-template-columns: 1fr; }
+  .hero-plate dl div + div { padding-left: 0; border-left: 0; }
 }

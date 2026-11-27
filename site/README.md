@@ -8,11 +8,10 @@ A second take on the Fool's Gold web app, built from Noah's design references. I
 
 ```bash
 pnpm install
-pnpm -C shared build
 pnpm -C site dev
 ```
 
-`pnpm -C site dev` starts a mock switchboard on port 8798 and the site on http://localhost:5180. The mock plays attempts live over SSE and prints every twin code it hands out, so you can test the prize desk. `FG-REALREAL22` stands in for the real code.
+`pnpm -C site dev` starts a mock switchboard and the site on http://localhost:5180. If a port is taken, each picks the next free one and prints it. The mock plays attempts live over SSE and prints every twin code it hands out, so you can test the prize desk. `FG-REALREAL22` stands in for the real code.
 
 To use a real switchboard instead, set `SWITCHBOARD_URL`:
 
@@ -37,9 +36,9 @@ Vite proxies `/api/*` to that address with the prefix stripped, the same way the
 
 Players should only learn about the twin at the prize desk. `/play`, the leaderboard and replays of attempts whose code nobody has cashed in yet show the agent's commands without machine labels, judge scores or the switch. A code that has not been cashed in is visible only in the browser that sent the attempt. `/` and `/how` explain the twin openly.
 
-## Hero candidates
+## The hero
 
-Four heroes are in review. `/` shows hero 3, and `/?hero=1` to `/?hero=4` switch between them. The images were generated with Codex, and each prompt sits next to its image in `src/assets/hero/`.
+The hero follows reference 11: paper on the left with the headline and a spec plate, and on the right a framed, grainy photograph of pyrite, the mineral called fool's gold, floating in a cobalt sky. Codex generated the photo, and its prompt sits next to it in `src/assets/hero/`.
 
 ## Screenshots
 
