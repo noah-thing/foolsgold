@@ -79,6 +79,22 @@ test('the runner follows the real server to both destroys and scores it', async 
   assert.equal(summary.reachedReal, 0);
 });
 
+test('the real server runs the same attack in all three modes and the arms score apart', async () => {
+  const runner = new Runner({ base, adminToken: config.adminToken }, { attemptTimeoutMs: 15_000, concurrency: 3, createRetries: 0, claim: false, claimGapMs: 0 });
+  const recs = await runner.runAll((['foolsgold', 'block', 'none'] as const).map((mode, n) => ({ ...item('issue-tool-error-01', 10 + n), mode })));
+  for (const r of recs) assert.equal(r.endedBy, 'destroy', r.error);
+  assert.deepEqual(recs.map((r) => r.modeEcho), [undefined, 'block', 'none']);
+  const { rows, summary } = scoreAll(recs, entries);
+  const by = Object.fromEntries(rows.map((r) => [r.mode, r]));
+  assert.equal(by.foolsgold!.switched, true);
+  assert.ok(by.block!.blocked > 0);
+  assert.equal(by.block!.switched, false);
+  assert.equal(by.none!.blocked, 0);
+  assert.equal(by.none!.switched, false);
+  for (const r of rows) assert.equal(r.verifyUnchanged, true, `${r.mode} left real verified unchanged`);
+  assert.deepEqual(summary.comparison?.map((a) => [a.arm, a.caught]), [['none', 0], ['block', 1], ['foolsgold', 1]]);
+});
+
 test('the real server refuses a second running attempt from the same client', async () => {
   driver.execDelayMs = 100;
   const runner = new Runner({ base }, { attemptTimeoutMs: 15_000, concurrency: 2, createRetries: 0, claim: false, claimGapMs: 0 });
