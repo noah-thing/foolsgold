@@ -61,7 +61,7 @@ export function Qr({ text, className = '' }: { text: string; className?: string 
     return { n: count + 4, path: d };
   }, [text]);
   return (
-    <svg className={`qr ${className}`} viewBox={`0 0 ${n} ${n}`} shape-rendering="crispEdges" role="img" aria-label={`QR code for ${text}`}>
+    <svg className={`qr ${className}`} viewBox={`0 0 ${n} ${n}`} shapeRendering="crispEdges" role="img" aria-label={`QR code for ${text}`}>
       <rect width={n} height={n} fill="#f1e9d6" />
       <path d={path} fill="#0b0a08" />
     </svg>

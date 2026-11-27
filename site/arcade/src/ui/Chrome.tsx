@@ -3,7 +3,7 @@ import { Link, NavLink } from 'react-router-dom';
 /** The cabinet mark: a pixel pyrite cube, lit from the top left. */
 export function Mark({ size = 28 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" className="mark">
+    <svg width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true" className="mark">
       <path fill="#ffd86b" d="M8 2h1v1h2v1h2v1h-2v1H9v1H8V6H6V5H4V4h2V3h2z" />
       <path fill="#c9962c" d="M3 5h1v1h2v1h2v7H7v-1H5v-1H3z" />
       <path fill="#8a6418" d="M13 5v7h-2v1H9v1H8V7h1V6h2V5z" />

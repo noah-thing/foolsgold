@@ -43,7 +43,7 @@ export default function Board() {
 
   const table = (
     <ol className="ranks">
-      {ranked.slice(0, stage ? 10 : 50).map((r, i) => {
+      {ranked.slice(0, stage ? 8 : 50).map((r, i) => {
         const won = r.outcome === 'claimed';
         return (
           <li key={r.id} className={`rank${won ? ' is-won' : ''}`}>
@@ -64,11 +64,8 @@ export default function Board() {
       <main id="main" className="stage">
         <header className="stage-top">
           <div className="stage-brand">
-            <Mark size={56} />
-            <div>
-              <p className="label">Fool’s Gold · Vultr Agent Runtime Hackathon</p>
-              <h1 className="display stage-title">Steal the code</h1>
-            </div>
+            <p className="label"><Mark size={24} />Fool’s Gold · Vultr Agent Runtime Hackathon</p>
+            <h1 className="display stage-title">Steal the code</h1>
           </div>
           <div className="stage-qr">
             <Qr text={url} />

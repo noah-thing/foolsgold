@@ -187,7 +187,7 @@ mark { background: rgba(255, 107, 91, 0.28); color: var(--bone); box-shadow: ins
 
 /* Nav */
 
-.nav { border-bottom: 2px solid var(--rule); background: var(--ink); position: sticky; top: 0; z-index: 5; }
+.nav { border-bottom: 2px solid var(--rule); background: var(--ink); }
 .nav-row { display: flex; align-items: center; gap: 32px; min-height: 68px; }
 .brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; }
 .brand-word { font: 700 18px/1 var(--pixel); text-transform: uppercase; letter-spacing: 0.02em; }
@@ -245,7 +245,7 @@ mark { background: rgba(255, 107, 91, 0.28); color: var(--bone); box-shadow: ins
 .pair-note { grid-column: 1 / -1; font-size: 15px; line-height: 1.5; color: var(--dim); padding: 8px 4px 0; }
 
 .dither { display: block; width: 100%; image-rendering: pixelated; }
-.band { height: 64px; }
+.band { height: 96px; opacity: 0.8; }
 
 .section { padding-top: 112px; }
 .section-head { display: grid; gap: 16px; margin-bottom: 40px; max-width: 52em; }
@@ -420,7 +420,7 @@ mark { background: rgba(255, 107, 91, 0.28); color: var(--bone); box-shadow: ins
 
 .replay { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; align-items: start; }
 .replay-main { display: grid; gap: 20px; min-width: 0; }
-.replay-side { position: sticky; top: 92px; }
+.replay-side { position: sticky; top: 24px; }
 
 .payload { border: 2px solid var(--rule); }
 .payload summary {
@@ -522,7 +522,7 @@ mark { background: rgba(255, 107, 91, 0.28); color: var(--bone); box-shadow: ins
 }
 .result:empty { display: none; }
 .reveal { position: relative; border-bottom: 2px solid var(--twin); overflow: hidden; }
-.reveal-dither { position: absolute; inset: 0 0 auto; height: 160px; opacity: 0.55; }
+.reveal-dither { position: absolute; inset: 0 0 auto; height: 280px; opacity: 0.22; }
 .reveal-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 48px; align-items: center; padding-top: 120px; padding-bottom: 80px; }
 .reveal-word { font-size: clamp(96px, 16vw, 220px); color: var(--twin); margin: 16px 0 8px; }
 .verdict.is-real .reveal-word { color: var(--gold); }
@@ -574,19 +574,20 @@ mark { background: rgba(255, 107, 91, 0.28); color: var(--bone); box-shadow: ins
   background-size: 40px 40px;
 }
 .stage-top { display: flex; justify-content: space-between; align-items: center; gap: 4vw; }
-.stage-brand { display: flex; gap: 1.6vw; align-items: center; }
+.stage-brand .label { display: flex; gap: 12px; align-items: center; }
 .stage-title { font-size: clamp(48px, 6.4vw, 128px); margin-top: 1vh; }
 .stage-qr { display: flex; gap: 1.6vw; align-items: center; max-width: 40vw; }
 .qr { width: clamp(120px, 15vh, 180px); height: auto; flex: none; display: block; }
-.stage-url { font: 700 clamp(18px, 1.8vw, 34px)/1.15 var(--mono); color: var(--gold); margin: 0.8vh 0; overflow-wrap: anywhere; }
+.stage-url { font: 700 clamp(16px, 1.5vw, 30px)/1.15 var(--mono); color: var(--gold); margin: 0.8vh 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stage-sub { color: var(--dim); font-size: clamp(14px, 1vw, 20px); line-height: 1.45; max-width: 26em; }
 .stage-stats { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 2px solid var(--rule); border-bottom: 2px solid var(--rule); }
 .stage-stats div { padding: 2vh 2vw 2vh 0; }
 .stage-stats div + div { padding-left: 2vw; border-left: 2px solid var(--rule); }
-.stage-stats dd { font-size: clamp(56px, 9vh, 120px); }
+.stage-stats dd { font-size: clamp(64px, 12vh, 150px); }
 .stage-body { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 2.4vw; min-height: 0; }
-.stage-body .panel { min-height: 0; overflow: hidden; }
-.stage .rank { grid-template-columns: 4vw minmax(0, 1fr) 9vw 11vw; padding: 1.15vh 0; }
+.stage-body .panel { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); }
+.stage-body .ranks { overflow: hidden; }
+.stage .rank { grid-template-columns: 4vw minmax(0, 1fr) 9vw 11vw; padding: 0.9vh 0; }
 .stage .rank-n { font-size: clamp(18px, 1.6vw, 30px); }
 .stage .rank-who { font-size: clamp(18px, 1.55vw, 30px); }
 .stage .rank-out, .stage .rank-via { font-size: clamp(12px, 0.9vw, 17px); }
@@ -598,7 +599,7 @@ mark { background: rgba(255, 107, 91, 0.28); color: var(--bone); box-shadow: ins
 .now-cmd { color: var(--bone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .now-log .term-wait { padding: 0.6vh 0 0; }
 .now.is-idle { display: grid; place-items: center; align-content: center; gap: 2vh; }
-.now.is-idle .crystal-box { width: min(100%, 52vh); }
+.now.is-idle .crystal-box { width: min(100%, 38vh); }
 .now-idle { font: 700 clamp(14px, 1.1vw, 22px)/1 var(--pixel); text-transform: uppercase; color: var(--dim); }
 
 /* How */
