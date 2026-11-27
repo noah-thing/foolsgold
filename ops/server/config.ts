@@ -16,6 +16,7 @@ export interface OpsConfig {
   vultrApiKey: string;
   vultrTag: string;
   benchResults: string;
+  judgeResults: string;
   dist: string;
 }
 
@@ -40,6 +41,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): OpsConfig {
     vultrApiKey: env.VULTR_API_KEY ?? '',
     vultrTag: env.VULTR_TAG ?? 'fools-gold',
     benchResults: env.BENCH_RESULTS ?? here('../../bench/results/latest.json'),
+    judgeResults: env.JUDGE_RESULTS ?? here('../../bench/results/judge-latest.json'),
     dist: env.OPS_DIST ?? here('../dist'),
   };
 }

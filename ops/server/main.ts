@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
-import type { BenchResults } from '../src/lib/wire.ts';
+import type { BenchResults, JudgeResults } from '../src/lib/wire.ts';
 import { COOKIE, LoginLimiter, cookieHeader, issueSession, passwordMatches, readCookie, sessionExpiry, validSession } from './auth.ts';
 import { loadConfig } from './config.ts';
 import { FanIn } from './fanin.ts';
@@ -101,9 +101,9 @@ function stream(req: IncomingMessage, res: ServerResponse, expiresAt: number): v
   });
 }
 
-async function readBench(): Promise<BenchResults | null> {
+async function readJsonFile<T>(path: string): Promise<T | null> {
   try {
-    return JSON.parse(await readFile(cfg.benchResults, 'utf8')) as BenchResults;
+    return JSON.parse(await readFile(path, 'utf8')) as T;
   } catch {
     return null;
   }
@@ -139,7 +139,10 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string): Pro
   if (path === '/fleet' && method === 'GET') return send(res, 200, await fleet.get());
   if (path === '/bench' && method === 'GET') {
     // null, not 404: no bench run yet is a normal state, not an error.
-    return send(res, 200, await readBench());
+    return send(res, 200, await readJsonFile<BenchResults>(cfg.benchResults));
+  }
+  if (path === '/judge-bench' && method === 'GET') {
+    return send(res, 200, await readJsonFile<JudgeResults>(cfg.judgeResults));
   }
 
   if (path === '/kill' && method === 'POST') {

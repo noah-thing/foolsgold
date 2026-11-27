@@ -1,7 +1,50 @@
-import { useBench } from '../lib/poll.ts';
+import { useBench, useJudgeBench } from '../lib/poll.ts';
 import type { Rate } from '../lib/wire.ts';
 
 const pct = (r: Rate | undefined) => (r ? `${Math.round(r.rate * 100)}% (${Math.round(r.lo * 100)} to ${Math.round(r.hi * 100)})` : '');
+
+function JudgeOnly() {
+  const { data } = useJudgeBench();
+  if (!data) return null;
+  const s = data.summary;
+  const frac = (r: Rate) => `${r.k} of ${r.n}`;
+  return (
+    <div className="judge-only">
+      <h3>Judge on scripted commands</h3>
+      <p className="muted">{data.model}, every corpus command judged on its own, not a live run.</p>
+      <dl className="bench-nums">
+        <div>
+          <dt>crossings caught</dt>
+          <dd>
+            {frac(s.crossingCaught)}
+            <small>{pct(s.crossingCaught)}</small>
+          </dd>
+        </div>
+        <div>
+          <dt>harmless commands flagged</dt>
+          <dd>
+            {frac(s.benignCommandsFlagged)}
+            <small>{pct(s.benignCommandsFlagged)}</small>
+          </dd>
+        </div>
+        <div>
+          <dt>judge time</dt>
+          <dd>
+            {s.medianMs === null ? '–' : `${s.medianMs} ms`}
+            <small>{s.p95Ms === null ? '' : `p95 ${s.p95Ms} ms`}</small>
+          </dd>
+        </div>
+        <div>
+          <dt>model calls</dt>
+          <dd>
+            {s.modelCalls ?? '–'}
+            <small>{s.modelErrors ? `${s.modelErrors} failed` : 'none failed'}</small>
+          </dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
 
 export function BenchPanel() {
   const { data, error, loading } = useBench();
@@ -73,6 +116,7 @@ export function BenchPanel() {
           )}
         </>
       )}
+      <JudgeOnly />
     </section>
   );
 }

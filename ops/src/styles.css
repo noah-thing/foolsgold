@@ -890,6 +890,18 @@ input {
   font: 11px var(--font-mono);
   color: var(--muted);
 }
+.judge-only {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 2px solid var(--stone);
+}
+.judge-only h3 {
+  font-size: 15px;
+}
+.judge-only p {
+  font-size: 12px;
+  margin: 2px 0 8px;
+}
 .arms {
   width: 100%;
   border-collapse: collapse;

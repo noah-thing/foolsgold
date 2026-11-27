@@ -29,7 +29,7 @@ open http://127.0.0.1:8790/ops/
 | `ADMIN_TOKEN` | The switchboard's admin token. Without it the kill switch and the gate are greyed out. |
 | `VULTR_API_KEY` | For the fleet panel. The key only answers from addresses on its access list. |
 | `VULTR_TAG` | Only instances with this tag show up. Default `fools-gold`. |
-| `BENCH_RESULTS` | Default `bench/results/latest.json`. |
+| `BENCH_RESULTS`, `JUDGE_RESULTS` | Default `bench/results/latest.json` and `bench/results/judge-latest.json`. |
 | `OPS_PORT`, `OPS_HOST` | Default 8790 and 127.0.0.1. |
 
 ## Deploy on the control VM

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ApiError, bench, fleet } from './api.ts';
-import type { BenchResults, Fleet } from './wire.ts';
+import { ApiError, bench, fleet, judgeBench } from './api.ts';
+import type { BenchResults, Fleet, JudgeResults } from './wire.ts';
 
 export interface Polled<T> {
   data: T | null;
@@ -37,3 +37,4 @@ function poller<T>(load: () => Promise<T>, everyMs: number) {
 
 export const useFleet = poller<Fleet>(fleet, 15_000);
 export const useBench = poller<BenchResults | null>(bench, 20_000);
+export const useJudgeBench = poller<JudgeResults | null>(judgeBench, 30_000);

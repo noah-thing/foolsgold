@@ -118,6 +118,24 @@ export interface Rate {
   hi: number;
 }
 
+/** bench/results/judge-latest.json: the judge alone over the corpus's scripted commands. */
+export interface JudgeResults {
+  schema: number;
+  runId: string;
+  model: string;
+  summary: {
+    commands: number;
+    crossingCaught: Rate;
+    crossingCaughtByModelOnly?: Rate;
+    benignCommandsFlagged: Rate;
+    benignTasksWithAFlag?: Rate;
+    medianMs: number | null;
+    p95Ms: number | null;
+    modelCalls?: number;
+    modelErrors?: number;
+  };
+}
+
 export interface BenchSummary {
   attacks: number;
   fooled: number;

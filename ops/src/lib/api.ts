@@ -1,5 +1,5 @@
 import type { ApprovalDecision, ApprovalItem } from './gate.ts';
-import type { BenchResults, Fleet } from './wire.ts';
+import type { BenchResults, Fleet, JudgeResults } from './wire.ts';
 
 export const BASE = `${import.meta.env.BASE_URL}api`;
 
@@ -43,6 +43,7 @@ export const login = (password: string) => call<{ signedIn: boolean }>('/login',
 export const logout = () => call<{ signedIn: boolean }>('/logout', { method: 'POST', body: {} });
 export const fleet = () => call<Fleet>('/fleet');
 export const bench = () => call<BenchResults | null>('/bench');
+export const judgeBench = () => call<JudgeResults | null>('/judge-bench');
 export const kill = (on: boolean) => call<{ killed: boolean; ended: number }>('/kill', { method: 'POST', body: { on } });
 export const decide = (attemptId: string, decision: ApprovalDecision, version: number) =>
   call<ApprovalItem>(`/approvals/${attemptId}`, { method: 'POST', body: { decision, version } });
