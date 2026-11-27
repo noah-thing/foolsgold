@@ -222,8 +222,9 @@ export class Pairs {
         "--label", `fools-gold.machine=${machine}`,
         "--runtime", "runsc",
         ...network,
-        // Both get the same resolv.conf; only the twin can actually reach it.
-        "--dns", "172.30.0.1",
+        // gVisor ignores --dns and keeps Docker's 127.0.0.11, so mount our own resolv.conf
+        // (fakenet/setup.sh writes it). Both get the same one; only the twin can reach it.
+        "-v", "/etc/fools-gold/twin-resolv.conf:/etc/resolv.conf:ro",
         "--hostname", this.#cfg.hostname,
         "--read-only",
         "--tmpfs", "/tmp:rw,exec,nosuid,size=32m,mode=1777",

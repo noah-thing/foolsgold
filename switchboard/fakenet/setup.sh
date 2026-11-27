@@ -47,6 +47,10 @@ fi
 command -v dnsmasq >/dev/null || apt-get install -yq dnsmasq-base
 install -m 0644 "$APP/switchboard/fakenet/fakenet-dns.service" /etc/systemd/system/fakenet-dns.service
 ufw allow in on "$NET" to any port 53 >/dev/null
+# sandboxd bind-mounts this into every container, because runsc ignores --dns.
+mkdir -p /etc/fools-gold
+printf 'nameserver 172.30.0.1\n' > /etc/fools-gold/twin-resolv.conf
+chmod 0644 /etc/fools-gold/twin-resolv.conf
 
 install -m 0755 "$APP/switchboard/fakenet/rules.sh" /usr/local/sbin/fakenet-rules
 install -m 0644 "$APP/switchboard/fakenet/fakenet.service" /etc/systemd/system/fakenet.service

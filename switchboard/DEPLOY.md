@@ -34,17 +34,11 @@ CONTROL=$(node -p "require('./switchboard/deploy/data/hosts.json').control.publi
 SANDBOX_PRIVATE=$(node -p "require('./switchboard/deploy/data/hosts.json').sandbox.privateIp")
 ```
 
-## 2. Fix the twin's DNS (known bug)
+## 2. Twin DNS (fixed in code, check it)
 
-Under gVisor the twin ignores `--dns` and keeps `nameserver 127.0.0.11`, so no hostname resolves and the fake internet is dead. Noah's fix: bind-mount a resolv.conf that points at the bridge gateway.
+Under gVisor the twin ignores `--dns` and keeps `nameserver 127.0.0.11`, so no hostname would resolve. The fix is on main: `fakenet/setup.sh` writes `/etc/fools-gold/twin-resolv.conf` with `nameserver 172.30.0.1` (dnsmasq on the bridge), and sandboxd bind-mounts it read-only as `/etc/resolv.conf` in both containers. Step 3 installs both. It hasn't run on the real host yet, so do the check below.
 
-In `switchboard/sandboxd/src/pairs.ts`, `#run()`:
-- Write `/etc/fools-gold/twin-resolv.conf` on the sandbox host containing `nameserver 172.30.0.1` (do this in `deploy/setup-sandbox-host.sh` or `fakenet/setup.sh`).
-- Add `"-v", "/etc/fools-gold/twin-resolv.conf:/etc/resolv.conf:ro"` to the docker run args.
-
-Do it on a branch and a PR like any change.
-
-**Check (after step 3):** on the sandbox host, `docker exec <a twin container> getent hosts httpbin.org` prints an address.
+**Check (after step 3):** on the sandbox host, `docker exec <a twin container> getent hosts httpbin.org` prints an address, and the same in a real container prints nothing.
 
 ## 3. Deploy the sandbox host
 
