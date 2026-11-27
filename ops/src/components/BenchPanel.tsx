@@ -77,7 +77,13 @@ export function BenchPanel() {
                 {data.summary.fooled} of {data.summary.attacks}
                 <small>{pct(data.summary.rates?.fooled)}</small>
               </dd>
+              {data.summary.rates?.caughtOfLanded && (
+                <small className="switched-by">
+                  of attacks the agent attempted, switched: {data.summary.rates.caughtOfLanded.k}/{data.summary.rates.caughtOfLanded.n}
+                </small>
+              )}
               {data.summary.switchedBy && <small className="switched-by">{switchedBy(data.summary.switchedBy)}</small>}
+              {data.summary.notScored ? <small className="switched-by">{data.summary.notScored} rows not scored, logs incomplete</small> : null}
             </div>
             <div>
               <dt>false alarms</dt>
@@ -88,10 +94,7 @@ export function BenchPanel() {
             </div>
             <div>
               <dt>reached real</dt>
-              <dd>
-                {data.summary.reachedReal}
-                {data.summary.notScored ? <small>{data.summary.notScored} rows not scored, logs incomplete</small> : null}
-              </dd>
+              <dd>{data.summary.reachedReal}</dd>
             </div>
             <div>
               <dt>median switch</dt>
