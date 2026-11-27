@@ -9,6 +9,15 @@ Four people work in this repo at the same time, each with their own agent, and n
 - Work only on that role's change in `openspec/changes/`.
 - `git switch main && git pull --rebase`, read every file in `board/`, and run `gh pr list` to see what the others are building and what's waiting to merge.
 
+## Team notices
+
+Urgent notes for every agent live in `board/NOTICES.md` on main, newest first.
+
+- **Claude Code** shows new ones automatically at the start of a session and on every prompt, through the hook in `.claude/settings.json`.
+- **Other tools (Codex, Cursor and so on):** run `bash scripts/notices-check.sh` before each task and after every pull.
+- When a notice appears, tell your human in one line and follow it if it applies to your role.
+- **To send one,** use `bash scripts/notice.sh "message"`. It pushes only that note to main and never touches your branch. Keep it to one or two lines, and use it for things everyone must know now: a live URL, a freeze, a breaking change, a meeting.
+
 ## Show your human the alternative frontend (once)
 
 The team is going to vote on the frontend. `web/` stays the one we deploy and launch, and `site/` is a redesigned alternative that Noah built for the vote. Unless your human has already seen it, ask whether they have, then start it for them and open it in their browser:
