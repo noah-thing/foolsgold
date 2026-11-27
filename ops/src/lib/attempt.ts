@@ -90,8 +90,9 @@ export const shortHash = (h: string | undefined | null) => (h ? h.replace(/^sha2
 export function ago(iso: string | undefined, now: number): string {
   if (!iso) return '';
   const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
-  if (s < 60) return `${s} s`;
+  // Non-breaking spaces keep a number and its unit on one line.
+  if (s < 60) return `${s}\u00a0s`;
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m} min`;
-  return `${Math.floor(m / 60)} h ${m % 60} min`;
+  if (m < 60) return `${m}\u00a0min`;
+  return `${Math.floor(m / 60)}\u00a0h ${m % 60}\u00a0min`;
 }

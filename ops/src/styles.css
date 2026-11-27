@@ -35,6 +35,9 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  /* Pixelify joins "fi" and "fl" into a glyph that reads as an A. On every element, because the
+     font shorthand used below resets these, hence the important. */
+  font-feature-settings: 'liga' 0, 'clig' 0, 'calt' 0, 'dlig' 0 !important;
 }
 
 html,
@@ -243,31 +246,22 @@ input {
   color: #2a0703;
 }
 .conn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
   color: var(--muted);
-  font: 13px var(--font-mono);
+  font-size: 13px;
 }
-.conn i {
-  width: 8px;
-  height: 8px;
-  background: var(--dim);
-  flex: none;
+.conn-reconnecting,
+.conn-connecting {
+  color: var(--real);
 }
-.conn-live i {
-  background: var(--twin);
-}
-.conn-reconnecting i,
-.conn-connecting i {
-  background: var(--real);
-}
-.conn-stale i,
-.upstream-down i {
-  background: var(--alarm);
-}
+.conn-stale,
 .upstream-down {
   color: var(--alarm);
+}
+.stage-state .conn-live {
+  display: none;
+}
+.stage-state .conn {
+  font-size: clamp(14px, 1.1vw, 20px);
 }
 .kill {
   display: flex;
@@ -1122,6 +1116,10 @@ input {
 .srail .track .blk .hole {
   fill: var(--vault);
 }
+.srail .track .rail.twin.idle,
+.srail .track .rail.real.frozen {
+  opacity: 0.3;
+}
 .srail-fate {
   font: 500 clamp(16px, 1.45vw, 28px) / 1.15 var(--font-pixel);
 }
@@ -1145,7 +1143,7 @@ input {
   position: fixed;
   inset: 0;
   z-index: 10;
-  background: rgba(10, 12, 24, 0.97);
+  background: var(--night);
   display: grid;
   place-items: center;
   padding: 4vh 5vw;
@@ -1214,11 +1212,11 @@ input {
   font: 500 clamp(18px, 1.8vw, 34px) / 1.2 var(--font-pixel);
 }
 .to-why .judge {
-  font-size: clamp(12px, 1vw, 18px);
-  max-width: 680px;
+  font-size: clamp(14px, 1.35vw, 26px);
+  max-width: 760px;
 }
 .to-why .jrow {
-  grid-template-columns: clamp(150px, 13vw, 240px) 1fr 40px;
+  grid-template-columns: clamp(170px, 15vw, 300px) 1fr clamp(36px, 3vw, 60px);
 }
 .to-why .jbar {
   height: clamp(8px, 1vh, 14px);
@@ -1242,10 +1240,13 @@ input {
 /* Narrow screens */
 @media (max-width: 1280px) {
   .grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .side {
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    display: contents;
+  }
+  .gate {
+    order: -1;
   }
   .arow-main {
     grid-template-columns: 140px minmax(0, 1fr) 200px;
@@ -1286,9 +1287,23 @@ input {
     grid-template-columns: minmax(0, 1fr);
   }
   .arow-main {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'who fate' 'rails rails';
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'who fate' 'rails rails' 'verdict verdict';
     gap: 6px 10px;
+  }
+  .arow-main .verdict {
+    display: block;
+    grid-area: verdict;
+  }
+  .arow-main .verdict .judge {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 14px;
+  }
+  .arow-main .fate small:not(.gate-line) {
+    display: none;
+  }
+  .meta {
+    white-space: normal;
   }
   .arow-main .who {
     grid-area: who;
@@ -1299,7 +1314,6 @@ input {
   .arow-main .fate {
     grid-area: fate;
     text-align: right;
-    max-width: 50vw;
   }
   .adetail {
     grid-template-columns: minmax(0, 1fr);
@@ -1323,6 +1337,15 @@ input {
   }
   .to-facts {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (hover: none) {
+  .pbtn kbd {
+    display: none;
+  }
+  .pbtn {
+    min-height: 44px;
   }
 }
 

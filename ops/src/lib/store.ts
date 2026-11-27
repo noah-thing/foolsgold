@@ -35,6 +35,7 @@ export interface State {
 const FLUSH_MS = 200;
 const STALE_MS = 30_000;
 const MAX_ATTEMPTS = 100;
+const MAX_EVENTS = 300;
 
 let state: State = {
   conn: 'connecting',
@@ -120,7 +121,7 @@ function apply(batch: StreamMessage[]): void {
       case 'event': {
         const r = touch(m.data.attemptId);
         if (!r) break;
-        r.events = [...r.events, m.data];
+        r.events = r.events.length >= MAX_EVENTS ? [...r.events.slice(-MAX_EVENTS + 1), m.data] : [...r.events, m.data];
         // History that arrives late (an older attempt loaded after the fact) is not a moment.
         const age = Date.now() + state.clockSkewMs - Date.parse(m.data.ts);
         if (m.data.kind === 'switch' && age < 10_000) moments.push({ attemptId: m.data.attemptId, at: Date.now() });

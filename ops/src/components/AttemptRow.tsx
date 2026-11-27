@@ -39,7 +39,7 @@ export const AttemptRow = memo(function AttemptRow({ view, now }: { view: Attemp
           </span>
         </span>
         <span className="rails">
-          <Track view={view} minCols={24} />
+          <Track view={view} minCols={36} />
         </span>
         <span className={`fate tone-${fate.tone}`}>
           {fate.text}

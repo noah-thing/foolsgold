@@ -22,5 +22,5 @@
 
 ## 4. Polish and live
 
-- [ ] 4.1 Layout check at 1920x1080 and 390x844, design critique pass and fixes. Check: screenshots reviewed, no horizontal scroll on the phone.
+- [x] 4.1 Layout check at 1920x1080 and 390x844, design critique pass and fixes. Check: screenshots reviewed, no horizontal scroll on the phone.
 - [ ] 4.2 Run against the live switchboard by changing `SWITCHBOARD_URL`. Check: real attempts and their events show in the console, and the kill switch reports the switchboard's real state.

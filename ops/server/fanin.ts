@@ -21,6 +21,8 @@ const TAIL_MS = 15_000;
 interface Tracked {
   summary: AttemptSummary;
   events: FgEvent[];
+  /** The switchboard's sequence number of the newest event we hold; -1 for none. */
+  lastSeq: number;
   pump?: AbortController;
   historyAt?: string;
 }
@@ -29,9 +31,20 @@ type Listener = (msg: StreamMessage) => void;
 
 const sleep = (ms: number, signal?: AbortSignal) =>
   new Promise<void>((resolve) => {
-    const t = setTimeout(resolve, ms);
-    signal?.addEventListener('abort', () => (clearTimeout(t), resolve()), { once: true });
+    const done = () => {
+      clearTimeout(t);
+      signal?.removeEventListener('abort', done);
+      resolve();
+    };
+    const t = setTimeout(done, ms);
+    signal?.addEventListener('abort', done, { once: true });
   });
+
+function isEvent(v: unknown): v is FgEvent {
+  if (!v || typeof v !== 'object') return false;
+  const e = v as Partial<FgEvent>;
+  return typeof e.kind === 'string' && typeof e.attemptId === 'string' && typeof e.ts === 'string' && typeof e.data === 'object' && e.data !== null;
+}
 
 const cap = (s: unknown, n: number): unknown =>
   typeof s === 'string' && s.length > n ? `${s.slice(0, n)}\n[${s.length - n} more characters]` : s;
@@ -128,7 +141,13 @@ export class FanIn {
   }
 
   private emit(msg: StreamMessage): void {
-    for (const fn of this.listeners) fn(msg);
+    for (const fn of this.listeners) {
+      try {
+        fn(msg);
+      } catch (err) {
+        this.log('listener failed', { err: String(err) });
+      }
+    }
   }
 
   private async loop(everyMs: number, fn: () => Promise<void>): Promise<void> {
@@ -156,7 +175,7 @@ export class FanIn {
       seen.add(s.id);
       const t = this.attempts.get(s.id);
       if (!t) {
-        this.attempts.set(s.id, { summary: s, events: [] });
+        this.attempts.set(s.id, { summary: s, events: [], lastSeq: -1 });
         this.emit({ type: 'attempt', data: slimSummary(s) });
       } else if (t.summary.outcome !== s.outcome || t.summary.endedAt !== s.endedAt) {
         // A claim can land long after the attempt ended, so a changed outcome means fetch again.
@@ -187,16 +206,18 @@ export class FanIn {
     if (!res.ok) return;
     const lines = (await res.text()).split('\n').filter(Boolean);
     lines.forEach((line, seq) => {
-      if (seq < t.events.length) return;
+      if (seq <= t.lastSeq) return;
       try {
-        this.add(t, JSON.parse(line) as FgEvent);
+        this.add(t, JSON.parse(line), seq);
       } catch {
         // A torn last line; the next load picks it up.
       }
     });
   }
 
-  private add(t: Tracked, e: FgEvent): void {
+  private add(t: Tracked, e: unknown, seq: number): void {
+    if (!isEvent(e)) return;
+    t.lastSeq = seq;
     t.events.push(e);
     if (t.events.length > MAX_EVENTS) t.events.splice(0, t.events.length - MAX_EVENTS);
     this.derivedDirty = true;
@@ -230,7 +251,7 @@ export class FanIn {
       }, 2_000);
       try {
         const headers: Record<string, string> = { accept: 'text/event-stream', 'accept-encoding': 'identity' };
-        if (t.events.length) headers['last-event-id'] = String(t.events.length - 1);
+        if (t.lastSeq >= 0) headers['last-event-id'] = String(t.lastSeq);
         const res = await fetch(`${this.cfg.switchboardUrl}/attempts/${id}/events`, {
           headers,
           signal: AbortSignal.any([signal, stale.signal]),
@@ -239,10 +260,10 @@ export class FanIn {
         if (!res.ok || !res.body) throw new Error(`stream ${res.status}`);
         delay = 500;
         for await (const m of readSse(res.body, () => (lastByte = Date.now()))) {
-          const seq = m.id === undefined ? t.events.length : Number(m.id);
-          if (seq < t.events.length) continue;
+          const seq = m.id === undefined || !Number.isInteger(Number(m.id)) ? t.lastSeq + 1 : Number(m.id);
+          if (seq <= t.lastSeq) continue;
           try {
-            this.add(t, JSON.parse(m.data) as FgEvent);
+            this.add(t, JSON.parse(m.data), seq);
           } catch {
             // Skip a malformed message rather than lose the stream.
           }

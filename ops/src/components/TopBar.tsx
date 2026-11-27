@@ -20,7 +20,6 @@ export function ConnState() {
   const upstream = status && !status.reachable ? `, switchboard: ${status.error ?? 'unreachable'}` : '';
   return (
     <span className={`conn conn-${conn}${upstream ? ' upstream-down' : ''}`} role="status">
-      <i aria-hidden="true" />
       {CONN_WORDS[conn]}
       {conn === 'live' && secs !== null && `, last update ${secs} s ago`}
       {conn !== 'live' && err && `: ${err}`}

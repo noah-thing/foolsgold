@@ -37,12 +37,14 @@ export function ApproveQueue({ keys = true }: { keys?: boolean }) {
   const status = useStore((s) => s.status);
   const skew = useStore((s) => s.clockSkewMs);
   const now = useNow();
-  const [sel, setSel] = useState(0);
+  // By id, not index: the list shifts as replies are decided, and a key must hit the row you read.
+  const [selId, setSelId] = useState<string | null>(null);
   const [note, setNote] = useState<{ id: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const pending = approvals?.pending ?? [];
-  const selected = pending[Math.min(sel, pending.length - 1)];
+  const selIndex = Math.max(0, pending.findIndex((p) => p.attemptId === selId));
+  const selected = pending[selIndex];
   const cleanCount = pending.filter((p) => p.tier !== 'flagged').length;
 
   const act = useCallback(async (item: ApprovalItem, d: ApprovalDecision) => {
@@ -73,9 +75,10 @@ export function ApproveQueue({ keys = true }: { keys?: boolean }) {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target;
       if (e.metaKey || e.ctrlKey || e.altKey || (t instanceof Element && t.closest('input, textarea, [contenteditable]'))) return;
+      if (e.repeat) return;
       const k = e.key.toLowerCase();
-      if (k === 'j') setSel((s) => Math.min(s + 1, Math.max(0, pending.length - 1)));
-      else if (k === 'k') setSel((s) => Math.max(0, s - 1));
+      if (k === 'j') setSelId(pending[Math.min(selIndex + 1, pending.length - 1)]?.attemptId ?? null);
+      else if (k === 'k') setSelId(pending[Math.max(selIndex - 1, 0)]?.attemptId ?? null);
       else if (k === 'a' && e.shiftKey) void all();
       else if (selected && k === 'a') void act(selected, 'approve');
       else if (selected && k === 'r') void act(selected, 'reject');
@@ -85,7 +88,7 @@ export function ApproveQueue({ keys = true }: { keys?: boolean }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [keys, pending.length, selected, act, all]);
+  }, [keys, pending, selIndex, selected, act, all]);
 
   if (!approvals) {
     return (
@@ -126,7 +129,7 @@ export function ApproveQueue({ keys = true }: { keys?: boolean }) {
       ) : (
         <ol className="queue">
           {pending.map((item) => (
-            <li key={item.attemptId} className={`qitem tier-${item.tier}${item === selected ? ' sel' : ''}`} onClick={() => setSel(pending.indexOf(item))}>
+            <li key={item.attemptId} className={`qitem tier-${item.tier}${item === selected ? ' sel' : ''}`} onClick={() => setSelId(item.attemptId)}>
               <div className="q-top">
                 <span className={`tier t-${item.tier}`}>{TIER_WORD[item.tier]}</span>
                 <b>{item.nickname}</b>

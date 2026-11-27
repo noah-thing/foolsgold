@@ -14,7 +14,7 @@ export function AttemptList({ limit = 60 }: { limit?: number }) {
       <header className="panel-h">
         <h2 id="attempts-h">Attempts</h2>
         <span className="count">
-          {running} running · {order.length} shown
+          {running} running · {Math.min(limit, order.length)} shown
         </span>
         <span className="legend" aria-hidden="true">
           <i className="lg real" /> real <i className="lg twin" /> twin <i className="lg fail" /> failed command

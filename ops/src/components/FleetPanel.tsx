@@ -4,6 +4,7 @@ import type { FleetInstance } from '../lib/wire.ts';
 
 export const usd = (v: number | null | undefined, digits = 2) => (v === null || v === undefined ? '–' : `$${v.toFixed(digits)}`);
 const clock = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('sv-SE') : '');
+const REGIONS: Record<string, string> = { sto: 'Stockholm', ams: 'Amsterdam', fra: 'Frankfurt', lhr: 'London', cdg: 'Paris', waw: 'Warsaw', ewr: 'New Jersey' };
 
 function Machine({ m }: { m: FleetInstance }) {
   const up = m.status === 'active' && m.power === 'running';
@@ -16,7 +17,7 @@ function Machine({ m }: { m: FleetInstance }) {
       </span>
       <span className="m-name">{m.label}</span>
       <span className="m-spec">
-        {m.vcpus} vCPU · {Math.round(m.ramMb / 1024)} GB · {m.region}
+        {m.vcpus} vCPU · {Math.round(m.ramMb / 1024)} GB · {REGIONS[m.region] ?? m.region}
       </span>
       <span className="m-state">{up ? 'running' : `${m.status}, ${m.power}`}</span>
       <span className="m-cost">{m.hourlyUsd === null ? '' : `${usd(m.hourlyUsd, 3)}/h`}</span>

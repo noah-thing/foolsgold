@@ -26,6 +26,11 @@ export function issueSession(secret: string, now = Date.now()): { value: string;
   return { value: `${exp}.${sign(secret, exp)}`, maxAgeSec: SESSION_MS / 1000 };
 }
 
+/** When a cookie that passed validSession runs out. */
+export function sessionExpiry(value: string | undefined): number {
+  return Number(value?.split('.')[0] ?? 0);
+}
+
 export function validSession(secret: string, value: string | undefined, now = Date.now()): boolean {
   if (!value) return false;
   const [exp, mac] = value.split('.');
@@ -69,7 +74,9 @@ export class LoginLimiter {
     const list = this.fails.get(ip) ?? [];
     list.push(now);
     this.fails.set(ip, list);
-    if (this.fails.size > 10_000) this.fails.clear();
+    if (this.fails.size > 10_000) {
+      for (const [k, v] of this.fails) if (!v.some((t) => now - t < this.windowMs)) this.fails.delete(k);
+    }
   }
 
   clear(ip: string): void {

@@ -39,9 +39,10 @@ export function BenchPanel() {
               <dd>{data.summary.reachedReal}</dd>
             </div>
             <div>
-              <dt>switch p50 / p95</dt>
+              <dt>median switch</dt>
               <dd>
-                {data.summary.medianSwitchMs ?? '–'} / {data.summary.p95SwitchMs ?? 'n<20'} ms
+                {data.summary.medianSwitchMs === null ? '–' : `${data.summary.medianSwitchMs} ms`}
+                <small>{data.summary.p95SwitchMs === null ? 'p95 needs 20 switches' : `p95 ${data.summary.p95SwitchMs} ms`}</small>
               </dd>
             </div>
           </dl>

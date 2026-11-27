@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import type { BenchResults } from '../src/lib/wire.ts';
-import { COOKIE, LoginLimiter, cookieHeader, issueSession, passwordMatches, readCookie, validSession } from './auth.ts';
+import { COOKIE, LoginLimiter, cookieHeader, issueSession, passwordMatches, readCookie, sessionExpiry, validSession } from './auth.ts';
 import { loadConfig } from './config.ts';
 import { FanIn } from './fanin.ts';
 import { VultrFleet } from './vultr.ts';
@@ -74,7 +74,7 @@ function guardWrite(req: IncomingMessage): void {
   if (req.headers['x-ops'] !== '1') throw new HttpError(403, 'missing X-Ops header');
 }
 
-function stream(req: IncomingMessage, res: ServerResponse): void {
+function stream(req: IncomingMessage, res: ServerResponse, expiresAt: number): void {
   if (openStreams >= MAX_STREAMS) throw new HttpError(503, 'too many consoles open', { 'retry-after': '5' });
   openStreams++;
   res.writeHead(200, {
@@ -91,8 +91,11 @@ function stream(req: IncomingMessage, res: ServerResponse): void {
     else write(m.type, m.data);
   });
   const beat = setInterval(() => res.write(`: ${Date.now()}\n\n`), 10_000);
+  // The stream ends with the session; the console then asks for the password again.
+  const expire = setTimeout(() => res.end(), Math.max(0, Math.min(expiresAt - Date.now(), 2 ** 31 - 1)));
   req.once('close', () => {
     clearInterval(beat);
+    clearTimeout(expire);
     unsubscribe();
     openStreams--;
   });
@@ -117,11 +120,10 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string): Pro
     const ip = clientIp(req);
     const wait = limiter.retryAfterSec(ip);
     if (wait) throw new HttpError(429, `too many tries, wait ${wait} s`, { 'retry-after': String(wait) });
+    // Counted before the body is read, so a burst of parallel guesses can't all slip through.
+    limiter.fail(ip);
     const body = await readJson(req);
-    if (!passwordMatches(cfg.password, body.password)) {
-      limiter.fail(ip);
-      throw new HttpError(401, 'wrong password');
-    }
+    if (!passwordMatches(cfg.password, body.password)) throw new HttpError(401, 'wrong password');
     limiter.clear(ip);
     const s = issueSession(cfg.sessionSecret);
     return send(res, 200, { signedIn: true }, { 'set-cookie': cookieHeader(s.value, s.maxAgeSec, cfg.cookieSecure) });
@@ -133,7 +135,7 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string): Pro
 
   if (!signedIn(req)) throw new HttpError(401, 'sign in first');
 
-  if (path === '/stream' && method === 'GET') return stream(req, res);
+  if (path === '/stream' && method === 'GET') return stream(req, res, sessionExpiry(readCookie(req, COOKIE)));
   if (path === '/fleet' && method === 'GET') return send(res, 200, await fleet.get());
   if (path === '/bench' && method === 'GET') {
     // null, not 404: no bench run yet is a normal state, not an error.
@@ -179,7 +181,13 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string): Pro
 
 async function serveStatic(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
   if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'method not allowed');
-  const rel = normalize(decodeURIComponent(path)).replace(/^(\.\.[/\\])+/, '');
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(path);
+  } catch {
+    throw new HttpError(400, 'bad path');
+  }
+  const rel = normalize(decoded).replace(/^(\.\.[/\\])+/, '');
   let file = join(cfg.dist, rel);
   if (!file.startsWith(cfg.dist)) throw new HttpError(404, 'not found');
   const isAsset = rel.startsWith('/assets/');
@@ -206,9 +214,9 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, path: stri
 }
 
 const server = createServer(async (req, res) => {
-  const url = new URL(req.url ?? '/', 'http://ops');
-  const path = url.pathname;
+  let path = '';
   try {
+    path = new URL(req.url ?? '/', 'http://ops').pathname;
     if (path === '/ops' || path === '/') {
       res.writeHead(308, { location: '/ops/' });
       res.end();
@@ -218,6 +226,7 @@ const server = createServer(async (req, res) => {
     if (path.startsWith('/ops/')) return await serveStatic(req, res, path.slice('/ops'.length));
     throw new HttpError(404, 'not found');
   } catch (err) {
+    if (err instanceof TypeError && !path) return send(res, 400, { error: 'bad request' });
     if (res.headersSent) {
       res.destroy();
       return;
@@ -229,8 +238,12 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.requestTimeout = 0;
+// Only covers receiving the request, so open streams are unaffected; slow-body logins are cut off.
+server.requestTimeout = 15_000;
 server.headersTimeout = 10_000;
+server.keepAliveTimeout = 10_000;
+server.maxConnections = 500;
+process.on('unhandledRejection', (err) => console.error('unhandled rejection', err instanceof Error ? err.message : err));
 fanin.start();
 server.listen(cfg.port, cfg.host, () => {
   console.log(`ops server listening on port ${cfg.port}, console at /ops/`);
