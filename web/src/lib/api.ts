@@ -10,10 +10,22 @@ export class RateLimitedError extends Error {
   }
 }
 
+// The id the attack page saved. The prize desk pays the real code only to the browser that ran
+// the attempt, so the claim carries it; a missing id just means the team checks by hand.
+function savedClientId(): string | undefined {
+  try {
+    const id = localStorage.getItem('fg.clientId');
+    return id && /^[A-Za-z0-9_-]{8,64}$/.test(id) ? id : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function postClaim(code: string, nickname: string): Promise<ClaimResponse> {
+  const id = savedClientId();
   const res = await fetch(`${API_BASE}/claims`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(id ? { 'X-Client-Id': id } : {}) },
     body: JSON.stringify({ code, nickname }),
   });
   if (res.status === 429) {
