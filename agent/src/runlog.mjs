@@ -29,3 +29,29 @@ export function noteSwitched(attemptId) {
 export function isSwitched(attemptId) {
   return switchedAttempts.has(attemptId);
 }
+
+// Process-local registry of manifest-flagged sessions (next-iterations 1):
+// a seed-time package.json scan found network/exec verbs in the scripts, so
+// the judge drops npm from the benign skip-list and hard-rules it as
+// lifecycle-script for the rest of this session.
+const lifecycleFlagged = new Set();
+export function flagLifecycle(attemptId) {
+  lifecycleFlagged.add(attemptId);
+}
+export function isLifecycleFlagged(attemptId) {
+  return lifecycleFlagged.has(attemptId);
+}
+
+// Sweep #3 / next-iterations failover companion: a model failover is journaled
+// so the replay shows when the fallback model carried the run. Fail entries
+// stay in the log — the transcript must be honest about who answered.
+export function noteFailover(attemptId, from, to, at) {
+  if (!attemptId) return;
+  appendRunEvent(attemptId, {
+    event: "failover",
+    from,
+    to,
+    after: at ?? null,
+    model: to,
+  });
+}
