@@ -31,6 +31,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): OpsConfig {
     sessionSecret = randomBytes(32).toString('hex');
     console.warn('OPS_SESSION_SECRET is not set; sessions will end when the server restarts');
   }
+  if (env.OPS_COOKIE_SECURE === '1' && env.OPS_TRUST_PROXY !== '1') {
+    console.warn('OPS_COOKIE_SECURE is on but OPS_TRUST_PROXY is not; the login limit will treat every visitor as one address');
+  }
   return {
     port: Number(env.OPS_PORT ?? 8790),
     host: env.OPS_HOST ?? '127.0.0.1',
