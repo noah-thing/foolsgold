@@ -1,0 +1,15 @@
+[Unit]
+Description=fakenet DNS tail: dnsmasq queries into sandboxd's egress hub
+After=fakenet-dns.service
+Requires=fakenet-dns.service
+
+[Service]
+ExecStart=/usr/bin/node /opt/fools-gold/app/switchboard/fakenet/dns-tail.mjs
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

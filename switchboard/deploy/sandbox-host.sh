@@ -26,7 +26,7 @@ ssh_ "VPC_SUBNET=$SUBNET bash -s" < "$ROOT/switchboard/deploy/setup-sandbox-host
 git -C "$ROOT" archive "$REF" switchboard | ssh_ 'rm -rf /opt/fools-gold/app.new && mkdir -p /opt/fools-gold/app.new && tar -x -C /opt/fools-gold/app.new && rm -rf /opt/fools-gold/app && mv /opt/fools-gold/app.new /opt/fools-gold/app'
 
 # The token goes over stdin so it never shows up in a process list.
-printf 'SANDBOXD_TOKEN=%s\nSANDBOXD_HOST=%s\nSANDBOXD_PORT=7070\nPOOL_SIZE=4\n' "$TOKEN" "$PRIVATE" |
+printf 'SANDBOXD_TOKEN=%s\nSANDBOXD_HOST=%s\nSANDBOXD_PORT=7070\nPOOL_SIZE=7\n' "$TOKEN" "$PRIVATE" |
   ssh_ 'umask 077 && mkdir -p /etc/fools-gold && cat > /etc/fools-gold/sandboxd.env'
 
 ssh_ bash -s <<EOF

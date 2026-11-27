@@ -6,7 +6,8 @@ Requires=docker.service
 [Service]
 ExecStart=/usr/sbin/dnsmasq --keep-in-foreground --conf-file=/dev/null --user=nobody \
   --interface=fg-twin --bind-dynamic --except-interface=lo \
-  --no-resolv --no-hosts --server=1.1.1.1 --server=8.8.8.8 --cache-size=1000 --log-facility=-
+  --no-resolv --no-hosts --server=1.1.1.1 --server=8.8.8.8 --cache-size=1000 --log-facility=- \
+  --log-queries
 Restart=always
 RestartSec=2
 
