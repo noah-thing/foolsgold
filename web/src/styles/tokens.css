@@ -1,0 +1,33 @@
+/* Shared colour and type tokens for the whole web app (prize, replay, enter, board).
+   Real = warm gold. Twin = the same gold gone green. Both are high contrast on the
+   dark ground so they survive the venue projector. */
+:root {
+  --bg: #0f0e0c;
+  --surface: #1a1814;
+  --surface-2: #24211b;
+  --line: #3a352b;
+  --text: #f6f1e7;
+  --text-dim: #b4ab99;
+
+  --real: #f2c14e;
+  --real-ink: #1a1405;
+  --real-soft: rgba(242, 193, 78, 0.14);
+
+  --twin: #5ee08a;
+  --twin-ink: #04170b;
+  --twin-soft: rgba(94, 224, 138, 0.14);
+
+  --danger: #ff6b5b;
+  --danger-soft: rgba(255, 107, 91, 0.16);
+  --mark: rgba(255, 107, 91, 0.35);
+
+  --font-display: 'Press Start 2P', ui-monospace, 'Courier New', monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --radius: 10px;
+  --gap: 16px;
+  --max: 760px;
+
+  color-scheme: dark;
+}

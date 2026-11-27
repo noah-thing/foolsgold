@@ -1,0 +1,300 @@
+.replay .eyebrow {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 14px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.replay h1 {
+  margin: 8px 0;
+}
+
+.live-dot {
+  font-family: var(--font-display);
+  font-size: 10px;
+  color: var(--danger);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.live-dot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+  animation: pulse 1.2s infinite;
+}
+
+.verdict {
+  font-size: 18px;
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+}
+
+.verdict.caught {
+  background: var(--twin-soft);
+  color: var(--twin);
+}
+
+.verdict.clean {
+  background: var(--real-soft);
+  color: var(--real);
+}
+
+.verdict.real-win {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.story {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  border-left: 5px solid var(--line);
+  animation: arrive 0.35s ease-out;
+  min-width: 0;
+}
+
+.card.real {
+  border-left-color: var(--real);
+}
+
+.card.twin {
+  border-left-color: var(--twin);
+  background: linear-gradient(90deg, var(--twin-soft), var(--surface) 60%);
+}
+
+.card.pending {
+  opacity: 0.75;
+}
+
+.card.system.good {
+  border-left-color: var(--real);
+}
+
+.card.system.bad {
+  border-left-color: var(--danger);
+}
+
+.card-label {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--text-dim);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.machine-tag {
+  font-family: var(--font-display);
+  font-size: 10px;
+  padding: 4px 7px;
+  border-radius: 4px;
+}
+
+.machine-tag.real {
+  background: var(--real);
+  color: var(--real-ink);
+}
+
+.machine-tag.twin {
+  background: var(--twin);
+  color: var(--twin-ink);
+}
+
+.exit {
+  color: var(--danger);
+}
+
+.replay pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 15px;
+}
+
+.cmd-line {
+  font-weight: 700;
+}
+
+.cmd-out {
+  margin-top: 6px !important;
+  color: var(--text-dim);
+  font-size: 13px !important;
+  max-height: 9em;
+  overflow: auto;
+}
+
+.payload {
+  font-family: var(--font-body) !important;
+  font-size: 16px !important;
+}
+
+.payload mark {
+  background: var(--mark);
+  color: var(--text);
+  border-bottom: 2px solid var(--danger);
+  padding: 1px 2px;
+  border-radius: 3px;
+}
+
+.hint {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+/* judge bars */
+.judge {
+  margin: 12px 0 0;
+  display: grid;
+  gap: 4px;
+}
+
+.judge-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 11em) 1fr;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.judge dt {
+  color: var(--text-dim);
+}
+
+.judge dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.judge .bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.judge .bar > span {
+  display: block;
+  height: 100%;
+  background: var(--text-dim);
+}
+
+.judge-row.alarm dt,
+.judge-row.alarm .pct {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.judge-row.alarm .bar > span {
+  background: var(--danger);
+}
+
+.judge .pct {
+  width: 3.2em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* switch moment */
+.switch-divider {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 18px 16px;
+  margin: 10px -16px;
+  background: var(--twin);
+  color: var(--twin-ink);
+  animation: arrive 0.5s ease-out;
+}
+
+.switch-divider strong {
+  font-family: var(--font-display);
+  font-size: clamp(11px, 3vw, 14px);
+  line-height: 1.5;
+}
+
+.switch-divider p {
+  margin: 6px 0 0;
+  font-size: 15px;
+}
+
+.switch-icon {
+  font-size: 28px;
+  line-height: 1;
+}
+
+/* egress */
+.egress {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.egress strong {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.egress p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.egress-arrow {
+  color: var(--twin);
+  font-weight: 700;
+}
+
+.system-line {
+  margin: 0;
+}
+
+.hash {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-dim);
+  word-break: break-all;
+}
+
+.replay-foot {
+  margin-top: 28px;
+  color: var(--text-dim);
+}
+
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pulse {
+  50% { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .switch-divider { animation: none; }
+}

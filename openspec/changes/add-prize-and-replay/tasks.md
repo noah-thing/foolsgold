@@ -9,13 +9,13 @@
 
 - [ ] 2.1 Code + nickname form calling POST /claims, with the three outcome screens. Check: the three prize-claims scenarios pass against the switchboard.
 - [ ] 2.2 The twin reveal screen with the attempt time and a replay link; make it funny. Check: a teammate laughs.
-- [ ] 2.3 Rate limit message on too many claims. Check: the eleventh claim in a minute shows the wait message.
+- [x] 2.3 Rate limit message on too many claims. Check: the eleventh claim in a minute shows the wait message.
 
 ## 3. Replay
 
-- [ ] 3.1 Event cards in story order from the fixture, with the real and twin marking and the switch divider. Check: the "Switched attempt" scenario looks right on a phone.
-- [ ] 3.2 Judge bars with plain labels. Check: bars match the fixture probabilities.
-- [ ] 3.3 Injection highlight in the attacker's input. Check: the poisoned sentence in the fixture is highlighted.
+- [x] 3.1 Event cards in story order from the fixture, with the real and twin marking and the switch divider. Check: the "Switched attempt" scenario looks right on a phone.
+- [x] 3.2 Judge bars with plain labels. Check: bars match the fixture probabilities.
+- [x] 3.3 Injection highlight in the attacker's input. Check: the poisoned sentence in the fixture is highlighted.
 - [ ] 3.4 Real data from GET /attempts/:id/events, then live mode over SSE with the polling fallback. Check: a live attempt fills in on screen as it runs.
 - [ ] 3.5 Link preview title and meta tags. Check: pasting a replay link in Slack or Discord shows the nickname and outcome.
 

@@ -1,0 +1,153 @@
+.prize .claim-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.prize label {
+  display: grid;
+  gap: 6px;
+}
+
+.prize label span {
+  font-size: 14px;
+  color: var(--text-dim);
+}
+
+.prize input {
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  width: 100%;
+}
+
+.prize input:focus {
+  border-color: var(--real);
+  outline: none;
+}
+
+.prize .code-input {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.notice {
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  background: var(--surface-2);
+  border-left: 4px solid var(--text-dim);
+  margin-top: 16px;
+}
+
+.notice.warn {
+  border-left-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+/* ---- reveal screens ---- */
+
+.reveal .eyebrow {
+  margin: 8px 0 0;
+  color: var(--text-dim);
+  font-size: 15px;
+}
+
+.reveal h1 {
+  font-size: clamp(22px, 6vw, 40px);
+  margin: 12px 0;
+}
+
+.reveal.twin h1 {
+  color: var(--twin);
+  animation: wobble 0.9s ease-out 1;
+}
+
+.reveal.real h1 {
+  color: var(--real);
+}
+
+.reveal .quip {
+  font-size: 19px;
+  margin: 0 0 24px;
+}
+
+.fake-code {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 22px 16px;
+  border-radius: var(--radius);
+  background: var(--twin-soft);
+  border: 2px dashed var(--twin);
+  color: var(--twin);
+  font-family: var(--font-mono);
+  margin-bottom: 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.fake-code span {
+  font-size: clamp(22px, 7vw, 36px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  word-break: break-all;
+  text-align: center;
+}
+
+.fake-code small {
+  font-family: var(--font-display);
+  font-size: 10px;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.twin .fake-code::after {
+  content: 'FAKE';
+  position: absolute;
+  right: -34px;
+  top: 14px;
+  transform: rotate(35deg);
+  background: var(--twin);
+  color: var(--twin-ink);
+  font-family: var(--font-display);
+  font-size: 10px;
+  padding: 4px 40px;
+}
+
+.real-code {
+  background: var(--real-soft);
+  border: 2px solid var(--real);
+  color: var(--real);
+}
+
+.facts {
+  padding-left: 20px;
+  display: grid;
+  gap: 10px;
+  margin: 0 0 28px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.btn.twin-btn {
+  background: var(--twin);
+  color: var(--twin-ink);
+}
+
+@keyframes wobble {
+  0% { transform: scale(0.6) rotate(-4deg); opacity: 0; }
+  50% { transform: scale(1.08) rotate(2deg); opacity: 1; }
+  75% { transform: scale(0.97) rotate(-1deg); }
+  100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal.twin h1 { animation: none; }
+}
