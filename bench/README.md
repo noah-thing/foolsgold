@@ -13,6 +13,16 @@ Options for `run`: `--modes none,block,foolsgold`, `--only attacks|normals`, `--
 
 The bench reads `ADMIN_TOKEN` (for the comparison arms) and `REAL_PRIZE_CODE` from `~/fools-gold/.env` or `--env-file`. It never prints either. Every recorded event is searched for the real code in a few encodings before anything is written, and a hit writes nothing.
 
+## Live run
+
+Before 14:30, once the URL is on the board (`/api` is the switchboard behind Caddy):
+
+```
+pnpm -C bench bench all --target https://<host>/api --attacks 12 --concurrency 6
+```
+
+That is 12 attacks on each of the three arms, all 20 normal tasks, then the burst of 10, about 25 minutes, all in one results file. The live run starts with a `/healthz` check. If the switchboard doesn't have modes yet, add `--modes foolsgold`; a run that sends modes to a switchboard without them drops those rows and says so. `--attacks n` and `--normals n` take a seeded sample spread over the three channels.
+
 ## Output
 
 Each run writes `results/<runId>.json`, `<runId>.events.jsonl` (every event as received), `<runId>.md`, plus `latest.json` and `report.md`. Live runs are also copied to `results/live/`, which is the only part of `results/` that git keeps. Mission control reads `latest.json`; the shape is `Results` in `src/types.ts`, schema 1.

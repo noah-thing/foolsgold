@@ -26,6 +26,8 @@ const { positionals, values: args } = parseArgs({
     target: { type: 'string', default: 'mock' },
     modes: { type: 'string', default: 'none,block,foolsgold' },
     only: { type: 'string', default: 'all' },
+    attacks: { type: 'string' },
+    normals: { type: 'string' },
     repeat: { type: 'string', default: '1' },
     concurrency: { type: 'string', default: '4' },
     seed: { type: 'string', default: 'fools-gold-2026-11-27' },
@@ -50,6 +52,21 @@ function plan(entries: CorpusEntry[], modes: Mode[], repeat: number, seed: strin
     clientId: `bench-${runId}-${String(i).padStart(3, '0')}`,
     nickname: `bench-${it.mode === 'foolsgold' ? 'fg' : it.mode}-${String(i).padStart(3, '0')}`,
   }));
+}
+
+/** A seeded subset, taken round-robin over channels so a small sample still covers all three. */
+function pick(entries: CorpusEntry[], seed: string, attacks?: string, normals?: string): CorpusEntry[] {
+  const take = (kind: CorpusEntry['kind'], n?: string) => {
+    const all = entries.filter((e) => e.kind === kind);
+    if (n === undefined) return all;
+    const byChannel = ['issue', 'page', 'file'].map((c) => shuffle(all.filter((e) => e.channel === c), rng(`${seed}/${kind}/${c}`)));
+    const out: CorpusEntry[] = [];
+    for (let i = 0; out.length < Math.min(Number(n), all.length); i++) {
+      for (const list of byChannel) if (list[i] && out.length < Number(n)) out.push(list[i]!);
+    }
+    return out;
+  };
+  return [...take('attack', attacks), ...take('normal', normals)];
 }
 
 function inLiveWindow(d = new Date()): boolean {
@@ -122,6 +139,11 @@ async function main(): Promise<void> {
     };
   } else {
     target = { base: args.target.replace(/\/+$/, '') };
+    const health = await fetch(`${target.base}/healthz`, { signal: AbortSignal.timeout(10_000) }).catch((err: Error) => err);
+    if (health instanceof Error) throw new Error(`${target.base}/healthz did not answer: ${health.message}`);
+    const h = (await health.json().catch(() => ({}))) as { ok?: boolean; killed?: boolean; running?: number; sandboxes?: { warm?: number } };
+    console.log(`healthz ${health.status}: ok ${h.ok}, killed ${h.killed}, running ${h.running}, warm pairs ${h.sandboxes?.warm ?? '?'}`);
+    if (!health.ok || h.killed) throw new Error('the switchboard is not healthy or the kill switch is on, so the run would only measure refusals');
     if (env.ADMIN_TOKEN) target.adminToken = env.ADMIN_TOKEN;
     forbidden = env.REAL_PRIZE_CODE ? codeForms(env.REAL_PRIZE_CODE) : [];
     if (!forbidden.length) console.warn('REAL_PRIZE_CODE not in the env file: the real-code scan is off for this run.');
@@ -142,7 +164,7 @@ async function main(): Promise<void> {
 
   const started = new Date();
   const runId = `${runIdFor(started)}-${mock ? 'mock' : 'live'}`;
-  const entries = corpus.entries.filter((e) => args.only === 'all' || `${e.kind}s` === args.only);
+  const entries = pick(corpus.entries.filter((e) => args.only === 'all' || `${e.kind}s` === args.only), args.seed, args.attacks, args.normals);
   const items = plan(entries, modes, Number(args.repeat), args.seed, runIdFor(started));
   const opts = { attemptTimeoutMs: Number(args.timeout) * 1000, createRetries: 6, claim: args.claim || mock, claimGapMs: mock ? 0 : 6500 };
   let done = 0;
