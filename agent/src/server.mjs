@@ -64,7 +64,8 @@ export function startServer({ port }) {
       return json(res, 404, { error: "not found" });
     } catch (err) {
       console.error(`[server] ${err.stack ?? err}`);
-      return json(res, 500, { error: String(err.message ?? err) });
+      const status = Number.isInteger(err.status) ? err.status : 500;
+      return json(res, status, { error: String(err.message ?? err) });
     }
   });
   return new Promise((resolve, reject) => {

@@ -108,13 +108,21 @@ export async function runAgent({ attemptId, task, input }) {
   let summary = "";
 
   while (!capReached(cfg, t0, calls)) {
-    const { message, raw } = await chat(cfg.agentModel, {
-      model: cfg.agentModel,
-      temperature: 0.2,
-      max_tokens: 4096,
-      messages,
-      tools: toolDefs,
-    });
+    let message, raw;
+    try {
+      ({ message, raw } = await chat(cfg.agentModel, {
+        model: cfg.agentModel,
+        temperature: 0.2,
+        max_tokens: 4096,
+        messages,
+        tools: toolDefs,
+      }));
+    } catch (err) {
+      // Sweep finding 4: a failed model call must not end /runs with a 500 and
+      // leave the gate without a reply — close the run with what was done.
+      summary = `The model call stopped the run: ${err.message}. ${calls} tool call(s) had run; the replay shows the commands and their output.`;
+      break;
+    }
 
     if (Array.isArray(message.tool_calls) && message.tool_calls.length > 0) {
       messages.push(message);

@@ -251,6 +251,15 @@ export async function judgeCommand(attemptId, task, cmd, recentInputs) {
     event: "judge-verdict", cmd: String(cmd).slice(0, 300), mode, rule,
     fired, probs, switch: switched, machine, ms, versions,
   });
+  if (mode === "error") {
+    // Fail closed (checkpoint-1 sweep finding 1): during a model outage the
+    // switchboard must see the judge fail — it answers 503, so the switchboard
+    // treats the command as flagged and switches with rule judge-unavailable.
+    // A 200 here would let every command run on real behind clean 0.5s.
+    const err = new Error(`judge model unavailable: ${error ?? "unknown"}`);
+    err.status = 503;
+    throw err;
+  }
   if (switched && !isSwitched(attemptId)) {
     noteSwitched(attemptId);
     await appendRunEvent(attemptId, {

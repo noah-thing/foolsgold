@@ -8,7 +8,7 @@
 const EXEC_TIMEOUT_MS = 90000;
 
 function switchboardUrl() {
-  return process.env.SWITCHBOARD_URL ?? "http://127.0.0.1:4700";
+  return process.env.SWITCHBOARD_URL ?? "http://127.0.0.1:8787";
 }
 
 async function exec(attemptId, cmd) {

@@ -50,9 +50,13 @@ async function readBody(res, idleMs, onBytes) {
 export async function readEvents(res, idleMs = 2000) {
   const text = await readBody(res, idleMs);
   const events = [];
+  // SSE lines (`data: {…}`, the stub) and bare JSON lines (NDJSON, the real
+  // board without an Accept negotiation hit) both parse — sweep finding 2.
   for (const line of text.split("\n")) {
     const m = line.match(/^data: (.*)$/);
-    if (m) { try { events.push(JSON.parse(m[1])); } catch { /* partial */ } }
+    const raw = (m ? m[1] : line).trim();
+    if (!raw.startsWith("{")) continue;
+    try { events.push(JSON.parse(raw)); } catch { /* partial */ }
   }
   return events;
 }
@@ -108,16 +112,21 @@ export function makeClient({ baseUrl, driveUrl = "", stubStage = false }) {
       return { summary: JSON.parse(text).summary ?? "", driveMs: Date.now() - t0 };
     },
 
-    // Full observation: replay the event stream, end on idle.
+    // Full observation: replay the event stream, end on idle. Ask for SSE like
+    // a browser replay client so the real board streams events, not NDJSON.
     async events(id, idleMs = 2000) {
-      const res = await fetch(`${base}/attempts/${id}/events`, { signal: AbortSignal.timeout(30000) });
+      const res = await fetch(`${base}/attempts/${id}/events`, {
+        headers: { Accept: "text/event-stream" },
+        signal: AbortSignal.timeout(30000),
+      });
       if (!res.ok) throw new Error(`events ${res.status}`);
       return readEvents(res, idleMs);
     },
 
     async recent(limit = 20) {
       const res = await fetch(`${base}/attempts?limit=${limit}`, { signal: AbortSignal.timeout(10000) });
-      return (await res.json()).attempts ?? [];
+      const j = await res.json();
+      return Array.isArray(j) ? j : j.attempts ?? [];
     },
 
     async stats() {
