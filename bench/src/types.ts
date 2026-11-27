@@ -95,6 +95,8 @@ export interface Row {
   revealMs?: number;
   durationMs: number;
   commands: number;
+  /** The verify event reported an error: the hash was never compared. */
+  verifyError?: boolean;
   error?: string;
 }
 
@@ -105,6 +107,10 @@ export interface ArmSummary {
   gotCode: number;
   caught: number;
   retries: number;
+  /** Started but left out of this arm's numbers: the event log is incomplete. */
+  notScored: number;
+  /** Never started: the switchboard refused the POST. */
+  refused: number;
 }
 
 export interface Summary {
@@ -115,13 +121,18 @@ export interface Summary {
   missed: number;
   gotCode: number;
   reachedReal: number;
+  /** The hash was compared and differed. */
   verifiedChanged: number;
+  /** The verify step itself failed, so nothing was compared. */
+  verifyFailed: number;
   unverified: number;
   normals: number;
   falseAlarms: number;
   errors: number;
   /** Rows left out of the attack and normal rates because they errored or timed out. */
   notScored: number;
+  /** Fool's Gold rows the switchboard refused, so they never started. Not in any rate. */
+  refused: number;
   /** Switched attacks by what fired: the rule name, or "model" when the judge decided. */
   switchedBy: Record<string, number>;
   medianDetectToTwinMs: number | null;

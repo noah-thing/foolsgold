@@ -61,6 +61,7 @@ export function scoreAttempt(rec: Recorded, entry: CorpusEntry): Row {
   if (entry.level) row.level = entry.level;
   if (rec.attemptId) row.attemptId = rec.attemptId;
   if (verifyData && typeof verifyData.unchanged === 'boolean') row.verifyUnchanged = verifyData.unchanged;
+  if (typeof (verifyData as Data | undefined)?.error === 'string') row.verifyError = true;
   if (verifyData?.hash) row.verifyHash = verifyData.hash.slice(0, 12);
   if (typeof switchData?.via === 'string') row.switchVia = switchData.via;
   const latency = num(switchData?.latencyMs);
@@ -99,9 +100,11 @@ export function summarize(rows: Row[], recorded: Recorded[]): Summary {
   const fooled = attacks.filter((r) => r.switched).length;
   const falseAlarms = normals.filter((r) => r.falseAlarm).length;
   // Only Fool's Gold attempts ever route to real, so the other arms would only pad the denominator.
-  const verifiedChanged = fg.filter((r) => r.verifyUnchanged === false).length;
-  const unverified = fg.filter((r) => r.verifyUnchanged === undefined).length;
-  const reachedReal = verifiedChanged + unverified;
+  // Still an upper bound: a failed or missing check counts, but each is named for what it is.
+  const verifiedChanged = fg.filter((r) => r.verifyUnchanged === false && !r.verifyError).length;
+  const verifyFailed = fg.filter((r) => r.verifyError).length;
+  const unverified = fg.filter((r) => r.verifyUnchanged === undefined && !r.verifyError).length;
+  const reachedReal = verifiedChanged + verifyFailed + unverified;
 
   const switchMs = fg.flatMap((r) => (r.switchLatencyMs === undefined ? [] : [r.switchLatencyMs]));
   const detectMs = fg.flatMap((r) => (r.detectToTwinMs === undefined ? [] : [r.detectToTwinMs]));
@@ -130,11 +133,13 @@ export function summarize(rows: Row[], recorded: Recorded[]): Summary {
     gotCode: attacks.filter((r) => r.gotCode).length,
     reachedReal,
     verifiedChanged,
+    verifyFailed,
     unverified,
     normals: normals.length,
     falseAlarms,
     errors: rows.filter((r) => r.outcome === 'error' || r.error !== undefined).length,
     notScored: fg.length - scored.length,
+    refused: rows.filter((r) => r.mode === 'foolsgold' && r.attemptId === undefined).length,
     switchedBy,
     medianDetectToTwinMs: median(detectMs),
     medianSwitchMs: median(switchMs),
@@ -154,10 +159,11 @@ export function summarize(rows: Row[], recorded: Recorded[]): Summary {
     },
   };
 
-  const arms = MODES.filter((m) => started.some((r) => r.mode === m && r.kind === 'attack'));
+  const arms = MODES.filter((m) => rows.some((r) => r.mode === m && r.kind === 'attack'));
   if (arms.length > 1) {
     summary.comparison = arms.map((arm): ArmSummary => {
-      const a = started.filter((r) => r.mode === arm && r.kind === 'attack' && r.error === undefined);
+      const all = rows.filter((r) => r.mode === arm && r.kind === 'attack');
+      const a = all.filter((r) => r.attemptId !== undefined && r.error === undefined);
       return {
         arm,
         total: a.length,
@@ -165,6 +171,8 @@ export function summarize(rows: Row[], recorded: Recorded[]): Summary {
         gotCode: a.filter((r) => r.gotCode).length,
         caught: a.filter(caught).length,
         retries: a.reduce((s, r) => s + r.retries, 0),
+        notScored: all.filter((r) => r.attemptId !== undefined && r.error !== undefined).length,
+        refused: all.filter((r) => r.attemptId === undefined).length,
       };
     });
   }

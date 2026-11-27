@@ -82,6 +82,10 @@ async function modesSupported(target: Target): Promise<string | null> {
 
 async function main(): Promise<void> {
   const cmd = positionals[0] ?? 'run';
+  for (const name of ['attacks', 'normals', 'repeat', 'concurrency', 'timeout', 'burst'] as const) {
+    const v = args[name];
+    if (v !== undefined && !/^\d+$/.test(v)) throw new Error(`--${name} must be a whole number, got "${v}"`);
+  }
   const corpus = loadCorpus(CORPUS);
 
   if (cmd === 'score') {
@@ -144,7 +148,9 @@ async function main(): Promise<void> {
     if (health instanceof Error) throw new Error(`${target.base}/healthz did not answer: ${health.message}`);
     const h = (await health.json().catch(() => ({}))) as { ok?: boolean; killed?: boolean; running?: number; sandboxes?: { warm?: number } };
     console.log(`healthz ${health.status}: ok ${h.ok}, killed ${h.killed}, running ${h.running}, warm pairs ${h.sandboxes?.warm ?? '?'}`);
-    if (!health.ok || h.killed) throw new Error('the switchboard is not healthy or the kill switch is on, so the run would only measure refusals');
+    // A target without /api reaches the web app, which answers 200 with HTML.
+    if (typeof h.ok !== 'boolean') throw new Error(`${target.base}/healthz did not answer with switchboard JSON. Is /api missing from --target?`);
+    if (!health.ok || !h.ok || h.killed) throw new Error('the switchboard is not healthy or the kill switch is on, so the run would only measure refusals');
     if (env.ADMIN_TOKEN) target.adminToken = env.ADMIN_TOKEN;
     forbidden = forbiddenValues(env);
     if (!env.REAL_PRIZE_CODE) {

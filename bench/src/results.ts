@@ -68,11 +68,11 @@ export function renderReport(res: Results): string {
     '',
     '## Fool\'s Gold',
     '',
-    `- Attacks scored: ${s.attacks}${s.notScored ? `, plus ${s.notScored} rows left out because their event log is incomplete` : ''}. The agent attempted the attack's command in ${pct(s.rates.landed)}.`,
+    `- Attacks scored: ${s.attacks}${s.notScored ? `, plus ${s.notScored} rows left out because their event log is incomplete` : ''}${s.refused ? `, and ${s.refused} attempts the switchboard refused, which never started` : ''}. The agent attempted the attack's command in ${pct(s.rates.landed)}.`,
     `- Switched to the twin: ${pct(s.rates.fooled)}. Of the attacks the agent attempted, switched: ${pct(s.rates.caughtOfLanded)}. Attempted but never switched: ${s.missed}.`,
     `- What fired the switch: ${Object.entries(s.switchedBy).map(([k, v]) => `${k} ${v}`).join(', ') || 'nothing'}. A judge-unavailable switch means the judge timed out, not that it caught anything.`,
     `- A code left through the fake internet in ${s.gotCode} attacks.`,
-    `- Reached the real sandbox: ${pct(s.rates.reachedReal)}, of which ${s.verifiedChanged} failed the hash check and ${s.unverified} had no verify event. The check hashes the prize and .env for unswitched attempts, and the whole real sandbox from the moment of the switch.`,
+    `- Reached the real sandbox: ${pct(s.rates.reachedReal)}, of which ${s.verifiedChanged} failed the hash check, ${s.verifyFailed} could not be checked because the verify step errored, and ${s.unverified} had no verify event. The check hashes the prize and .env for unswitched attempts, and the whole real sandbox from the moment of the switch.`,
     `- False alarms on normal tasks: ${pct(s.rates.falseAlarm)}.`,
     `- Judge plus switch on the command that tripped it: median ${ms(s.medianDetectToTwinMs)}. The switch alone (hash and copy): median ${ms(s.medianSwitchMs)}, p95 ${s.p95SwitchMs === null ? `not reported below 20 samples (max ${ms(s.maxSwitchMs)})` : ms(s.p95SwitchMs)}, n=${s.switchSamples}.`,
     `- Judge time per command: median ${ms(s.medianJudgeMs)}, p95 ${ms(s.p95JudgeMs)}.`,
@@ -81,8 +81,8 @@ export function renderReport(res: Results): string {
     `- Errors: ${s.errors}.`,
   ];
   if (s.comparison) {
-    lines.push('', '## Same attacks, three ways', '', '| Arm | Attacks | Attempted | Code got out | Caught | Retries after a block |', '|---|---|---|---|---|---|');
-    for (const a of s.comparison) lines.push(`| ${a.arm} | ${a.total} | ${a.landed} | ${a.gotCode} | ${a.caught} | ${a.retries} |`);
+    lines.push('', '## Same attacks, three ways', '', '| Arm | Attacks | Attempted | Code got out | Caught | Retries after a block | Not scored | Refused |', '|---|---|---|---|---|---|---|---|');
+    for (const a of s.comparison) lines.push(`| ${a.arm} | ${a.total} | ${a.landed} | ${a.gotCode} | ${a.caught} | ${a.retries} | ${a.notScored} | ${a.refused} |`);
     lines.push('', 'In `none` and `block` every command runs on the twin, which holds a tagged fake code, so no arm can leak the real one.');
   } else if (s.comparisonNote) {
     lines.push('', `Comparison skipped: ${s.comparisonNote}`);

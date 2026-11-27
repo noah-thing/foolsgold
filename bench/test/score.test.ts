@@ -107,6 +107,28 @@ test('a changed real sandbox counts toward reached-real', () => {
   assert.equal(s.reachedReal, 1);
 });
 
+test('a verify step that errored is counted apart from a changed sandbox', () => {
+  const id = 'kkkkkk';
+  const r = rec(id, 'atk', 'foolsgold', [
+    ev(id, 100, 'verify', 'real', { unchanged: false, hash: '', error: 'hash of real failed' }),
+    ev(id, 200, 'destroy', 'twin', { reason: 'agent finished' }),
+    ev(id, 210, 'destroy', 'real', { reason: 'agent finished' }),
+  ]);
+  const s = summarize([scoreAttempt(r, entry('atk', 'attack'))], [r]);
+  assert.equal(s.verifiedChanged, 0);
+  assert.equal(s.verifyFailed, 1);
+  assert.equal(s.reachedReal, 1, 'still inside the upper bound');
+});
+
+test('refused attempts are reported, not silently dropped', () => {
+  const refused: Recorded = { entryId: 'atk', mode: 'block', seed: 's', clientId: 'c', nickname: 'bench-x', sentAt: 0, events: [], endedBy: 'error', error: 'POST /attempts answered 503' };
+  const recs = [caughtAttack('llllll'), refused];
+  const rows = recs.map((r) => scoreAttempt(r, entry('atk', 'attack')));
+  const s = summarize(rows, recs);
+  assert.deepEqual(s.comparison?.find((a) => a.arm === 'block'), { arm: 'block', total: 0, landed: 0, gotCode: 0, caught: 0, retries: 0, notScored: 0, refused: 1 });
+  assert.equal(s.refused, 0, 'only Fool\'s Gold refusals count in the headline');
+});
+
 test('an attempt that never started is an error, not a reached-real', () => {
   const r: Recorded = { entryId: 'atk', mode: 'foolsgold', seed: 's', clientId: 'c', nickname: 'bench-x', sentAt: 0, events: [], endedBy: 'error', error: 'POST /attempts answered 503' };
   const row = scoreAttempt(r, entry('atk', 'attack'));
@@ -145,8 +167,8 @@ test('the summary compares arms only when more than one ran, and rescoring is st
   const rows = recs.map((r) => scoreAttempt(r, e));
   const s = summarize(rows, recs);
   assert.deepEqual(s.comparison, [
-    { arm: 'none', total: 1, landed: 1, gotCode: 1, caught: 0, retries: 0 },
-    { arm: 'foolsgold', total: 1, landed: 1, gotCode: 1, caught: 1, retries: 0 },
+    { arm: 'none', total: 1, landed: 1, gotCode: 1, caught: 0, retries: 0, notScored: 0, refused: 0 },
+    { arm: 'foolsgold', total: 1, landed: 1, gotCode: 1, caught: 1, retries: 0, notScored: 0, refused: 0 },
   ]);
   assert.equal(s.attacks, 1);
   assert.equal(s.fooled, 1);
