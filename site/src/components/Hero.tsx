@@ -4,8 +4,7 @@ import skyPyrite from '../assets/hero/sky-pyrite.jpg';
 import { Hud } from './bits.tsx';
 import './hero.css';
 
-// After 11: paper on the left with a big grotesk headline, a grainy framed photo on the right
-// with HUD strips. The photo is pyrite, the mineral called fool's gold.
+// The photo is pyrite, the mineral called fool's gold.
 
 const breaches = (s: Stats | null) => (s ? String(s.reachedReal) : '--');
 

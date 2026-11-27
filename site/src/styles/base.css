@@ -2,7 +2,7 @@
 @import '@fontsource-variable/hanken-grotesk/wght.css';
 @import '@fontsource-variable/geist-mono/wght.css';
 
-/* Every value is sampled from a reference image; the source is in site/DESIGN.md. */
+/* The palette and how it was sampled are in site/DESIGN.md. */
 :root {
   --ink: #0e0f13;
   --ink-2: #17181d;

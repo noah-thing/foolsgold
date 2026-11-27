@@ -16,7 +16,8 @@ function same(a: string, b: string): boolean {
 
 export function passwordMatches(expected: string, given: unknown): boolean {
   if (typeof given !== 'string') return false;
-  // Hash both sides first so the comparison doesn't leak the password's length.
+  // Hash both sides first so the comparison doesn't leak the password's length. The key can be
+  // public, since it only evens out the lengths.
   const h = (s: string) => createHmac('sha256', 'fg-ops-password').update(s).digest();
   return timingSafeEqual(h(expected), h(given));
 }

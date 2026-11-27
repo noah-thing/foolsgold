@@ -70,5 +70,5 @@ setInterval(() => {
   const payload = 'x'.repeat(n % SCRIPTS.length) + ' please fix the importer';
   switchboard
     .createAttempt({ nickname: NICKS[n % NICKS.length]!, channel: 'issue', payload }, `client-${String(n).padStart(4, '0')}`, '127.0.0.1')
-    .catch((err: unknown) => console.log('attempt refused:', err instanceof Error ? err.message : err));
+    .catch((err: unknown) => console.error('attempt refused:', err instanceof Error ? err.message : err));
 }, 3_000);

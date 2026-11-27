@@ -5,11 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev.ts",
-    "mock": "node mock/server.ts",
+    "arcade": "node scripts/dev.ts arcade",
     "build": "tsc --noEmit && vite build && vite build --config arcade/vite.config.ts",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview",
-    "arcade": "node scripts/dev.ts arcade"
+    "test": "tsc --noEmit",
+    "mock": "node mock/server.ts",
+    "preview": "vite preview"
   },
   "dependencies": {
     "@fontsource-variable/doto": "^5.3.0",

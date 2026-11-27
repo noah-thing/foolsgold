@@ -1,5 +1,3 @@
-/* Hero, after 11: paper left with the headline and a spec plate, a framed grainy photo right with
-   HUD strips. */
 .hero { position: relative; border-bottom: 1px solid var(--rule); }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: min(820px, calc(100vh - 68px)); }
 .hero-grid > * { min-width: 0; }
