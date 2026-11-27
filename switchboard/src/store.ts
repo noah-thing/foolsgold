@@ -134,7 +134,13 @@ export class Store {
   }
 
   list(limit: number): AttemptSummary[] {
-    return this.order.slice(0, limit).map((id) => this.summary(this.attempts.get(id)!));
+    // List rows carry a truncated payload (the board polls this every few seconds from venue
+    // wifi); the replay reads the full text from GET /attempts/:id via summary().
+    return this.order.slice(0, limit).map((id) => {
+      const summary = this.summary(this.attempts.get(id)!);
+      summary.payload = summary.payload.slice(0, 200);
+      return summary;
+    });
   }
 
   summary(s: AttemptState): AttemptSummary {

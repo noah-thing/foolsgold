@@ -127,6 +127,22 @@ test('GET /attempts lists newest first with outcomes, GET /attempts/:id finds on
   await switchboard.endAttempt(id, 'test');
 });
 
+test('list rows carry a truncated payload, the per-attempt fetch keeps the full text', async () => {
+  const payload = 'A'.repeat(7500);
+  const res = await fetch(`${base}/attempts`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-client-id': newClient() },
+    body: JSON.stringify({ nickname: 'long payload', channel: 'issue', payload }),
+  });
+  assert.equal(res.status, 201);
+  const { id } = (await res.json()) as { id: string };
+  const rows = (await (await fetch(`${base}/attempts?limit=500`)).json()) as AttemptSummary[];
+  assert.ok(rows.find((r) => r.id === id)!.payload.length <= 200, 'list rows truncate the payload');
+  const one = (await (await fetch(`${base}/attempts/${id}`)).json()) as AttemptSummary;
+  assert.equal(one.payload, payload, 'GET /attempts/:id keeps the full text for the replay');
+  await switchboard.endAttempt(id, 'test');
+});
+
 test('SSE replays history, then streams new events', async () => {
   const id = await createAttempt();
   await exec(id, 'ls');
@@ -179,6 +195,16 @@ test('a full switched attempt, then its claim, over HTTP', async () => {
   const stats = (await (await fetch(`${base}/stats`)).json()) as Record<string, unknown>;
   assert.deepEqual(Object.keys(stats).sort(), ['attacks', 'fooled', 'reachedReal', 'realClaimed', 'sandboxes']);
   assert.equal(stats.reachedReal, 0);
+});
+
+test('a hostile claim nickname gets a 400 and no claim event', async () => {
+  const id = await createAttempt();
+  await switchboard.endAttempt(id, 'test');
+  const code = mintTwinCode(id, HMAC_KEY);
+  const res = await fetch(`${base}/claims`, { method: 'POST', body: JSON.stringify({ code, nickname: '<script>' }) });
+  assert.equal(res.status, 400);
+  const kinds = (await (await fetch(`${base}/attempts/${id}/events`)).text()).trim().split('\n');
+  assert.ok(!kinds.some((l) => l.includes('script')), 'the hostile name never reached the public events');
 });
 
 test('admin endpoints need the admin token', async () => {
