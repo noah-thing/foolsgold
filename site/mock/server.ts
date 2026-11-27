@@ -1,7 +1,7 @@
 // A stand-in switchboard for building the site: every contract endpoint, POST /attempts included,
 // with scripted attempts that play out live over SSE. Not for production.
 //
-//   node mock/server.ts          PORT defaults to 8788
+//   node mock/server.ts          PORT defaults to 8798
 //
 // Twin codes are "FG-" + the attempt id in capitals + 4 chars. FG-REALREAL22 is the real code.
 
@@ -9,7 +9,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AttemptOutcome, AttemptSummary, Channel, FgEvent, Stats } from '@fools-gold/shared';
 import { looksHostile, scriptFor } from './script.ts';
 
-const PORT = Number(process.env.PORT ?? 8788);
+const PORT = Number(process.env.PORT ?? 8798);
 const REAL_CODE = 'FG-REALREAL22';
 const B32 = 'abcdefghijklmnopqrstuvwxyz234567';
 const NICKNAME = /^[\p{L}\p{N}_.\- ]{1,24}$/u;

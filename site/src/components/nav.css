@@ -23,6 +23,7 @@
 @media (max-width: 860px) {
   .nav-row { gap: 12px; height: 60px; }
   .nav-links { display: none; }
+  .nav-links + .nav-toggle { margin-left: auto; }
   .nav-cta { margin-left: auto; min-height: 38px; padding: 0 14px; font-size: 14px; }
   .nav-toggle {
     display: grid; place-content: center; gap: 6px;

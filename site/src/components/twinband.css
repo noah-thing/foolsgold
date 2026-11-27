@@ -1,0 +1,26 @@
+.twinband { padding: 112px 0; border-bottom: 1px solid var(--rule); }
+.twinband-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 56px; align-items: center; }
+.twinband-copy h2 { margin: 18px 0 22px; }
+.twinband-copy p:not(.eyebrow) { color: #34353a; max-width: 32em; }
+.twinband-copy p + p { margin-top: 14px; }
+.twinband-frame { position: relative; margin: 0; height: 440px; overflow: hidden; }
+.twinband-canvas { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--field); }
+.tb-label {
+  position: absolute; display: grid; gap: 5px; padding: 8px 11px;
+  background: rgba(14, 15, 19, 0.84); border: 1px solid rgba(255, 255, 255, 0.75); color: #fff;
+}
+.tb-label i { font-style: normal; }
+.tb-label b { font: 500 14px/1.25 var(--sans); }
+.tb-label .mark-real { color: var(--cobalt-hi); }
+.tb-label .mark-real::before { background: var(--cobalt-hi); }
+.tb-label .mark-twin { color: #ff9a8b; }
+.tb-real { left: 4%; }
+.tb-twin { right: 4%; }
+
+@media (max-width: 1000px) {
+  .twinband { padding: 80px 0; }
+  .twinband-grid { grid-template-columns: 1fr; gap: 40px; }
+  .twinband-frame { height: 340px; }
+}
+
+.twinband-grid > * { min-width: 0; }

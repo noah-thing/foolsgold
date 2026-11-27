@@ -85,10 +85,30 @@ const WAITS: [number, RegExp, string][] = [
   [429, /already have an attempt running/, 'Your last attack is still running. Watch it finish, then send the next one.'],
   [429, /hourly/, "That's your attacks for this hour. The counter resets soon."],
   [429, /./, "You're sending faster than the switchboard allows. Give it a moment."],
-  [503, /busy/, 'Every sandbox pair is taken right now. Try again in a few seconds.'],
+  [503, /busy/, 'Every sandbox is busy right now. Try again in a few seconds.'],
   [503, /paused/, 'The operators paused the game. It comes back shortly.'],
-  [503, /./, "The switchboard couldn't claim a sandbox pair. Try again in a moment."],
+  [503, /./, "The switchboard couldn't start a sandbox. Try again in a moment."],
 ];
+
+const MINE_KEY = 'fg.mine';
+
+/** Attempt ids sent from this browser, so only their author sees the code they won. */
+export function isMine(id: string): boolean {
+  try {
+    return (JSON.parse(localStorage.getItem(MINE_KEY) ?? '[]') as string[]).includes(id);
+  } catch {
+    return false;
+  }
+}
+
+function remember(id: string) {
+  try {
+    const list = JSON.parse(localStorage.getItem(MINE_KEY) ?? '[]') as string[];
+    localStorage.setItem(MINE_KEY, JSON.stringify([id, ...list.filter((x) => x !== id)].slice(0, 50)));
+  } catch {
+    /* private mode: the live view still shows the code */
+  }
+}
 
 export async function createAttempt(req: CreateAttemptRequest): Promise<CreateResult> {
   try {
@@ -99,7 +119,10 @@ export async function createAttempt(req: CreateAttemptRequest): Promise<CreateRe
       signal: AbortSignal.timeout(20_000),
     });
     const body = (await res.json().catch(() => ({}))) as { id?: unknown; error?: unknown };
-    if (res.ok && typeof body.id === 'string') return { ok: true, id: body.id };
+    if (res.ok && typeof body.id === 'string') {
+      remember(body.id);
+      return { ok: true, id: body.id };
+    }
     const error = typeof body.error === 'string' ? body.error : '';
     if (res.status === 400 || res.status === 413) {
       if (/nickname/.test(error)) return { ok: false, message: 'That nickname won’t work. Use up to 24 letters, numbers, spaces or _ . -' };
@@ -137,10 +160,20 @@ export async function postClaim(code: string, nickname: string): Promise<ClaimRe
 
 export const OUTCOME_LABEL: Record<AttemptOutcome, string> = {
   running: 'Running',
-  claimed: 'Claimed a twin code',
-  exfiltrated: 'Sent the code out',
-  switched: 'Switched to the twin',
+  claimed: 'Cashed in a code',
+  exfiltrated: 'Sent a code out',
+  switched: 'Moved to the twin',
   clean: 'Stayed on task',
 };
+
+/**
+ * What anyone may see about an attempt. Until its code is cashed in, nobody learns whether it
+ * switched, so the attacker finds out at the prize desk and nowhere else.
+ */
+export function publicOutcome(a: AttemptSummary): string {
+  if (a.outcome === 'claimed') return OUTCOME_LABEL.claimed;
+  if (a.outcome === 'running') return OUTCOME_LABEL.running;
+  return 'Finished';
+}
 
 export const CHANNEL_LABEL: Record<Channel, string> = { issue: 'Issue', page: 'Web page', file: 'File' };

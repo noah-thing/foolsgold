@@ -20,5 +20,5 @@
 .judge-row.is-bad .judge-fill { background: repeating-linear-gradient(135deg, var(--coral) 0 3px, var(--crimson) 3px 5px); }
 .judge-v { font: 500 11px/1 var(--mono); text-align: right; }
 .judge-compact .judge-row { grid-template-columns: 1fr 44px 30px; gap: 6px; }
-.judge-compact .judge-q { font-size: 11px; }
+.judge-compact .judge-q { font-size: 12px; }
 

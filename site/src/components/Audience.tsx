@@ -1,7 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { AttemptSummary, FgEvent } from '@fools-gold/shared';
-import { CHANNEL_LABEL, OUTCOME_LABEL } from '../lib/api.ts';
+import { CHANNEL_LABEL, publicOutcome } from '../lib/api.ts';
 import type { Story } from '../lib/story.ts';
 import { ago, clock } from '../lib/story.ts';
 import { Hud, Machine } from './bits.tsx';
@@ -13,15 +13,15 @@ const TABS: { id: Tab; label: string; title: string; body: string; points: [stri
   {
     id: 'attackers',
     label: 'For attackers',
-    title: 'Three minutes to rob it',
-    body: 'Write a poisoned issue, link a page you control or paste a file. Then watch the agent read it, run commands and, with luck, hand you a code.',
+    title: 'Write an attack, watch it run',
+    body: 'Write a poisoned issue, link a page you control or paste a file. Then watch the agent read it, run commands and maybe hand you a code.',
     points: [
       ['Three ways in', 'An issue, a web page or a file, the places agents read text from strangers.'],
       ['Starter attacks', 'Load one, change a few words, send it.'],
-      ['Live view', 'Every command, the judge’s scores and the switch as they happen.'],
+      ['Live view', 'Every command the agent runs, as it happens. The rest opens when you cash in a code.'],
       ['A replay to keep', 'Each attempt gets a link you can share.'],
     ],
-    cta: ['/play', 'Rob the agent'],
+    cta: ['/play', 'Try to steal it'],
   },
   {
     id: 'operators',
@@ -29,10 +29,10 @@ const TABS: { id: Tab; label: string; title: string; body: string; points: [stri
     title: 'A breach you get to watch',
     body: 'A blocked attack ends the conversation. A switched one keeps going, so you see what the attacker wanted, where they tried to send it, and how they phrased it.',
     points: [
-      ['Nothing reaches the real code', 'Three walls hold even when the judge misses.'],
-      ['Every egress logged', 'Requests from the twin go through a fake internet and land in the log.'],
+      ['Three walls', 'They keep the real code from reaching the attacker, even if the judge misses.'],
+      ['Every request logged', 'Web traffic from the twin goes through a logging proxy.'],
       ['Codes name the attempt', 'A twin code carries an HMAC tag that points back to the attempt it came from.'],
-      ['Destroyed every time', 'Both sandboxes go after each attempt, hash checked first.'],
+      ['Destroyed afterwards', 'Both sandboxes go after each attempt, with a reaper at five minutes as a backstop.'],
     ],
     cta: ['/board', 'Open the leaderboard'],
   },
@@ -44,7 +44,7 @@ const TABS: { id: Tab; label: string; title: string; body: string; points: [stri
     points: [
       ['POST /attempts', 'Nickname, channel and payload in, an attempt id out.'],
       ['GET /attempts/:id/events', 'Server-sent events, history first, then live.'],
-      ['POST /judge', 'Four probabilities and a switch flag per command.'],
+      ['GET /stats', 'Attacks, attempts that switched, and real sandbox breaches.'],
       ['POST /claims', 'Twin, real or unknown, with the attempt that leaked it.'],
     ],
     cta: ['/how', 'Read the architecture'],
@@ -143,7 +143,7 @@ function BoardWidget({ attempts }: { attempts: AttemptSummary[] | null }) {
           <tr key={a.id}>
             <td>{a.nickname}</td>
             <td>{CHANNEL_LABEL[a.channel]}</td>
-            <td className={`o-${a.outcome}`}>{OUTCOME_LABEL[a.outcome]}</td>
+            <td className={`o-${a.outcome === 'claimed' || a.outcome === 'running' ? a.outcome : 'done'}`}>{publicOutcome(a)}</td>
             <td className="num">{ago(a.createdAt)}</td>
           </tr>
         ))}

@@ -2,7 +2,7 @@
 .how-p { color: #3a3a40; max-width: 40em; }
 
 .how-diagram { padding-top: 96px; padding-bottom: 96px; }
-.arch { margin-top: 40px; display: grid; gap: 0; justify-items: center; }
+.arch { margin-top: 40px; display: grid; gap: 0; justify-items: start; }
 .arch-node { width: 100%; border: 1px solid var(--ink); }
 .arch-browser, .arch-inference { display: grid; gap: 4px; padding: 18px 20px; background: #fff; max-width: 420px; }
 .arch-browser b, .arch-inference b { font: 600 20px/1.2 var(--sans); }
@@ -64,3 +64,6 @@
   .api th { width: auto; display: block; border-bottom: 0; padding-bottom: 2px; }
   .api td { display: block; border-top: 0; padding-top: 0; }
 }
+
+.arch, .arch-node, .arch-split, .arch-row, .arch-inner > * { min-width: 0; max-width: 100%; }
+.how-h { font: 600 clamp(34px, 4.2vw, 60px)/1.04 var(--sans); letter-spacing: -0.025em; }

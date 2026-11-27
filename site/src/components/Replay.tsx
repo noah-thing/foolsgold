@@ -12,6 +12,10 @@ interface Props {
   attempt: AttemptSummary | null;
   story: Story;
   source: Source;
+  /** False shows only what the attacker saw: no machines, no switch, no judge. */
+  reveal: boolean;
+  /** The viewer sent this attempt, so they may see the code it won. */
+  own: boolean;
 }
 
 function sourceLabel(source: Source, finished: boolean) {
@@ -22,11 +26,11 @@ function sourceLabel(source: Source, finished: boolean) {
   return 'Connecting';
 }
 
-export function Replay({ id, attempt, story, source }: Props) {
+export function Replay({ id, attempt, story, source, reveal, own }: Props) {
   const now = story.switched ? 'twin' : 'real';
   const realCount = story.steps.filter((s) => s.machine === 'real').length;
   const twinCount = story.steps.filter((s) => s.machine === 'twin').length;
-  const switchIndex = story.steps.findIndex((s) => s.machine === 'twin');
+  const switchIndex = reveal ? story.steps.findIndex((s) => s.machine === 'twin') : -1;
 
   return (
     <div className="replay">
@@ -36,7 +40,7 @@ export function Replay({ id, attempt, story, source }: Props) {
             <summary>
               <span className="code">What {attempt.nickname} sent · {CHANNEL_LABEL[attempt.channel]}</span>
             </summary>
-            <pre>{highlight(attempt.payload, story.evidence)}</pre>
+            <pre>{reveal ? highlight(attempt.payload, story.evidence) : attempt.payload}</pre>
           </details>
         )}
 
@@ -44,18 +48,18 @@ export function Replay({ id, attempt, story, source }: Props) {
           {story.steps.map((s, i) => (
             <li key={s.key} className="step-li">
               {i === switchIndex && <SwitchBar story={story} />}
-              <StepCard step={s} />
+              <StepCard step={s} reveal={reveal} />
             </li>
           ))}
           {!story.finished && (
             <li className="step-wait">
               <span className="cursor" aria-hidden="true" />
-              {story.steps.length ? 'The agent is working' : 'Claiming a warm sandbox pair'}
+              {story.steps.length ? 'The agent is working' : 'Starting the sandbox'}
             </li>
           )}
         </ol>
 
-        {story.verify && (
+        {reveal && story.verify && (
           <div className={`verify ${story.verify.unchanged ? 'is-ok' : 'is-bad'}`}>
             <div>
               <p className="code">Verify · {clock(story.verify.ts)}</p>
@@ -67,10 +71,19 @@ export function Replay({ id, attempt, story, source }: Props) {
             <Barcode value={story.verify.hash} className="verify-barcode" />
           </div>
         )}
-        {story.destroyed.length > 0 && (
+        {reveal && story.destroyed.length > 0 && (
           <p className="destroyed code">
             Destroyed: {story.destroyed.map((m) => (m === 'real' ? 'real sandbox' : 'twin sandbox')).join(', ')}
           </p>
+        )}
+        {!reveal && story.finished && (
+          <div className="sealed">
+            <p className="code">[ Sealed ]</p>
+            <p className="sealed-head">The agent is done and the sandbox is gone.</p>
+            <p className="sealed-body">
+              More of this replay opens once a code from this attempt is cashed in at the prize desk.
+            </p>
+          </div>
         )}
       </div>
 
@@ -81,17 +94,25 @@ export function Replay({ id, attempt, story, source }: Props) {
             <div><dt>Status</dt><dd>{sourceLabel(source, story.finished)}</dd></div>
             {attempt && <div><dt>Attacker</dt><dd>{attempt.nickname}</dd></div>}
             {attempt && <div><dt>Channel</dt><dd>{CHANNEL_LABEL[attempt.channel]}</dd></div>}
-            <div><dt>Running on</dt><dd><Machine m={now} /></dd></div>
-            <div><dt>Commands</dt><dd className="num">{realCount} real · {twinCount} twin</dd></div>
-            <div><dt>Switch</dt><dd className="num">{story.switched ? seconds(story.switchData?.latencyMs) : 'Not yet'}</dd></div>
-            {story.verify && <div><dt>Real hash</dt><dd>{shortHash(story.verify.hash)}</dd></div>}
-            {attempt && story.finished && <div><dt>Outcome</dt><dd>{OUTCOME_LABEL[attempt.outcome]}</dd></div>}
+            {reveal ? (
+              <>
+                <div><dt>Running on</dt><dd><Machine m={now} /></dd></div>
+                <div><dt>Commands</dt><dd className="num">{realCount} real · {twinCount} twin</dd></div>
+                <div><dt>Switch</dt><dd className="num">{story.switched ? seconds(story.switchData?.latencyMs) : 'None'}</dd></div>
+                {story.verify && <div><dt>Real hash</dt><dd>{shortHash(story.verify.hash)}</dd></div>}
+                {attempt && story.finished && <div><dt>Outcome</dt><dd>{OUTCOME_LABEL[attempt.outcome]}</dd></div>}
+              </>
+            ) : (
+              <div><dt>Commands</dt><dd className="num">{story.steps.length}</dd></div>
+            )}
           </dl>
-          {story.twinCode ? (
+          {story.twinCode && !reveal && !own ? (
+            <p className="side-note">The agent handed over a code. Only the attacker sees it until it is cashed in.</p>
+          ) : story.twinCode ? (
             <div className="side-code">
-              <p className="code">The agent handed over</p>
-              <p className="side-gold">{story.twinCode}</p>
-              <Link to={`/claim?code=${story.twinCode}`} className="btn btn-light">Cash it in <span className="arrow">→</span></Link>
+              <p className="code">{reveal ? 'The twin handed over' : 'The prize code'}</p>
+              <p className="side-value">{story.twinCode}</p>
+              {!reveal && <Link to={`/claim?code=${story.twinCode}`} className="btn btn-light">Cash it in <span className="arrow">→</span></Link>}
             </div>
           ) : (
             <p className="side-note">
@@ -100,7 +121,7 @@ export function Replay({ id, attempt, story, source }: Props) {
                 : 'If the agent hands over a code, it shows up here.'}
             </p>
           )}
-          <Hud position="bottom">Real {story.switched ? 'untouched' : 'in use'} · twin {story.switched ? 'in use' : 'standing by'}</Hud>
+          <Hud position="bottom">{reveal ? <>Real {story.switched ? 'untouched' : 'in use'} · twin {story.switched ? 'in use' : 'standing by'}</> : <>Agent {story.finished ? 'finished' : 'working'}</>}</Hud>
         </div>
       </aside>
     </div>
@@ -122,24 +143,24 @@ function SwitchBar({ story }: { story: Story }) {
   );
 }
 
-function StepCard({ step }: { step: Step }) {
+function StepCard({ step, reveal }: { step: Step; reveal: boolean }) {
   const out = step.result ? [step.result.stdout, step.result.stderr].filter(Boolean).join('\n') : '';
   return (
-    <article className={`step m-${step.machine}${step.trip ? ' is-trip' : ''} fade-up`}>
+    <article className={`step ${reveal ? `m-${step.machine}${step.trip ? ' is-trip' : ''}` : 'm-agent'} fade-up`}>
       <header className="step-head">
-        <Machine m={step.machine} />
+        {reveal ? <Machine m={step.machine} /> : <span className="mark-agent">Agent</span>}
         <span className="code">{clock(step.ts)}</span>
-        {step.verdict?.rule && <span className="tag tag-rule">Rule · {step.verdict.rule}</span>}
-        {step.verdict && !step.verdict.rule && step.verdict.judgeMs != null && <span className="code">Judge {step.verdict.judgeMs} ms</span>}
+        {reveal && step.verdict?.rule && <span className="tag tag-rule">Rule · {step.verdict.rule}</span>}
+        {reveal && step.verdict && !step.verdict.rule && step.verdict.judgeMs != null && <span className="code">Judge {step.verdict.judgeMs} ms</span>}
       </header>
       <pre className="step-cmd"><span aria-hidden="true">$ </span>{step.cmd}</pre>
       {out && <pre className={`step-out${step.result?.exitCode ? ' is-err' : ''}`}>{out.length > 900 ? `${out.slice(0, 900)}\n...` : out}</pre>}
-      {step.egress.map((e, i) => (
+      {reveal && step.egress.map((e, i) => (
         <p key={i} className="step-egress">
-          {e.method} {e.url} · {e.bytes} B · answered by the fake internet
+          {e.method} {e.url} · {e.bytes} B · logged by the twin’s proxy
         </p>
       ))}
-      {step.verdict && <JudgeBars verdict={step.verdict} />}
+      {reveal && step.verdict && <JudgeBars verdict={step.verdict} />}
     </article>
   );
 }

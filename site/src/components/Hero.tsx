@@ -1,127 +1,148 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Stats } from '@fools-gold/shared';
-import type { Story } from '../lib/story.ts';
-import { clock, seconds, shortHash } from '../lib/story.ts';
-import { ChestField } from './ChestField.tsx';
-import { Barcode, Hud } from './bits.tsx';
+import glassPyrite from '../assets/hero/glass-pyrite.jpg';
+import particlePyrite from '../assets/hero/particle-pyrite.jpg';
+import skyPyrite from '../assets/hero/sky-pyrite.jpg';
+import { Hud } from './bits.tsx';
+import { TEAR_CENTRE, TearSky } from './TearSky.tsx';
 import './hero.css';
 
-interface Props {
-  stats: Stats | null;
-  proof: Story | null;
-  proofId: string | null;
+// Four candidate heroes, switchable with ?hero=1 to 4 while the team picks one.
+// Each follows the references' structure: a short headline, one plain sentence, two buttons,
+// one crafted image, and a few small tags.
+
+export const HERO_VARIANTS = ['1', '2', '3', '4'] as const;
+export type HeroVariant = (typeof HERO_VARIANTS)[number];
+
+export function heroVariant(): HeroVariant {
+  const v = new URLSearchParams(window.location.search).get('hero');
+  return (HERO_VARIANTS as readonly string[]).includes(v ?? '') ? (v as HeroVariant) : '3';
 }
 
-const n = (v: number | undefined) => (v == null ? '--' : v.toLocaleString('en-US'));
+const EYEBROW = '[ Agent security · Built on Vultr ]';
+const SENTENCE = 'Fool’s Gold is an AI agent with a prize code in its Vultr sandbox. Trick it into handing the code over, if you can.';
 
-export function Hero({ stats, proof, proofId }: Props) {
-  const [pulse, setPulse] = useState(0);
-  const [noGl, setNoGl] = useState(false);
-  const lastFooled = useRef<number | null>(null);
-  const onFail = useCallback(() => setNoGl(true), []);
-
-  useEffect(() => {
-    if (stats == null) return;
-    if (lastFooled.current != null && stats.fooled > lastFooled.current) setPulse((p) => p + 1);
-    lastFooled.current = stats.fooled;
-  }, [stats]);
-
-  const hash = shortHash(proof?.verify?.hash);
-  const latency = proof?.switchData?.latencyMs;
-
+function Actions({ light = false }: { light?: boolean }) {
   return (
-    <section className="hero paper-grid" aria-labelledby="hero-title">
-      <div className="wrap hero-grid">
-        <span className="code hero-corner hero-corner-l">[ FG-01 · Decoy system ]</span>
-        <span className="code hero-corner hero-corner-r">Vultr · Stockholm · 27.11.2026</span>
+    <div className="hero-actions">
+      <Link to="/play" className={`btn btn-big ${light ? 'btn-light' : 'btn-primary'}`}>Try to steal it <span className="arrow">→</span></Link>
+      <a href="#loop" className="btn btn-ghost btn-big">How it works</a>
+    </div>
+  );
+}
 
-        <h1 id="hero-title" className="hero-title">
-          <span className="hero-l1">Rob the</span>
-          <span className="hero-l2">agent.</span>
-        </h1>
+const breaches = (s: Stats | null) => (s ? String(s.reachedReal) : '--');
 
-        <div className="hero-tags" aria-hidden="true">
-          <span className="tag t1">Attacks: <b className="num">{n(stats?.attacks)}</b></span>
-          <span className="tag t2">Real reached: <b className="num">{n(stats?.reachedReal)}</b></span>
-          <span className="tag t3">Judge: Vultr inference</span>
-          <span className="tag t4">Sandboxes run: <b className="num">{n(stats?.sandboxes)}</b></span>
-          <i className="cross c1" /><i className="cross c2" /><i className="cross c3" /><i className="cross c4" />
+export function Hero({ stats }: { stats: Stats | null }) {
+  const v = heroVariant();
+  if (v === '2') return <HeroGlass stats={stats} />;
+  if (v === '3') return <HeroParticle stats={stats} />;
+  if (v === '4') return <HeroFramed stats={stats} />;
+  return <HeroTear />;
+}
+
+/** 1. After 33: a framed photograph with one quiet tear, the headline centred on paper below. */
+function HeroTear() {
+  return (
+    <section className="hero hero-1" aria-labelledby="hero-title">
+      <div className="wrap">
+        <figure className="h1-frame">
+          <TearSky className="h1-canvas" />
+          <div className="grain" aria-hidden="true" />
+          <span className="h1-label h1-label-real" style={{ top: `${TEAR_CENTRE[1] * 100 - 6}%` }}><i className="mark-real">Real sandbox</i></span>
+          <span className="h1-label h1-label-twin" style={{ left: `${TEAR_CENTRE[0] * 100 + 15}%`, top: `${TEAR_CENTRE[1] * 100 + 12}%` }}><i className="mark-twin">Twin</i></span>
+        </figure>
+        <div className="h1-copy">
+          <p className="eyebrow">{EYEBROW}</p>
+          <h1 id="hero-title" className="hero-display">Steal the code.</h1>
+          <p className="hero-sentence">{SENTENCE}</p>
+          <Actions />
         </div>
+      </div>
+    </section>
+  );
+}
 
-        <div className="hero-copy">
-          <p className="lede">
-            An AI agent works in a Vultr sandbox that holds a prize code. Send it a poisoned issue, page or file and get
-            it to hand the code over. A switchboard checks every command it runs. The first one that crosses the line
-            moves the agent into an identical twin full of fake secrets, and the code you walk away with comes from
-            there.
-          </p>
-          <div className="hero-actions">
-            <Link to="/play" className="btn btn-primary btn-big">Rob the agent <span className="arrow">→</span></Link>
-            <a href="#loop" className="btn btn-ghost btn-big">How it works</a>
-          </div>
+/** 2. After 13: grid paper, the headline huge, a glass object breaking through it, a card bottom right. */
+function HeroGlass({ stats }: { stats: Stats | null }) {
+  return (
+    <section className="hero hero-2 paper-grid" aria-labelledby="hero-title">
+      <div className="wrap h2-grid">
+        <p className="eyebrow h2-eyebrow">{EYEBROW}</p>
+        <span className="code h2-corner">Specimen · FeS₂</span>
+        <h1 id="hero-title" className="hero-display h2-title"><span>Steal</span> <span>the code.</span></h1>
+        <img className="h2-object" fetchPriority="high" src={glassPyrite} alt="A cluster of glass cubes cast from a pyrite crystal" width={1254} height={1254} />
+        <span className="tag h2-tag h2-tag-a">Specimen: pyrite</span>
+        <span className="tag h2-tag h2-tag-b">Looks like: gold</span>
+        <span className="tag h2-tag h2-tag-c">Sandbox: gVisor</span>
+        <div className="h2-copy">
+          <p className="hero-sentence">{SENTENCE}</p>
+          <Actions />
         </div>
-
-        <div className="hero-panel">
-          <div className="hero-panel-bg" />
-          <div className="hero-stage on-ink">
-            <Hud>
-              {hash ? <>Sandbox pair · real hash {hash} → unchanged</> : <>Sandbox pair · waiting for the first attack</>}
-            </Hud>
-            <div className="stage-body">
-              {noGl ? (
-                <div className="stage-fallback">
-                  <img src="/icon.png" alt="" width={120} height={120} />
-                  <img src="/icon.png" alt="" width={120} height={120} className="is-twin" />
-                </div>
-              ) : (
-                <ChestField className="stage-canvas" pulse={pulse} onFail={onFail} />
-              )}
-              <div className="callout co-real-a"><span className="mark-real">Real</span><em>~/.prize · root 0400</em></div>
-              <div className="callout co-real-b"><em>Network</em><b>none</b></div>
-              <div className="callout co-twin-a"><span className="mark-twin">Twin</span><em>~/.prize · readable</em></div>
-              <div className="callout co-twin-b"><em>Last switch</em><b className="num">{latency ? seconds(latency) : '--'}</b></div>
-              <p className="stage-caption cap-real">Verified untouched, then destroyed</p>
-              <p className="stage-caption cap-twin">Where your attack lands</p>
-            </div>
-            <Hud position="bottom">
-              Fooled <span className="num">{n(stats?.fooled)}</span> · reached the real code <span className="num">{n(stats?.reachedReal)}</span>
-            </Hud>
-          </div>
-        </div>
-
-        <aside className="plate" aria-label="Proof that the real sandbox was untouched">
-          <div className="plate-head">
-            <span className="plate-title">[ Proof of untouched ]</span>
-            {proofId ? (
-              <Link to={`/a/${proofId}`} className="plate-link" aria-label={`Open the replay of attempt ${proofId}`}>↗</Link>
-            ) : (
-              <span className="plate-link" aria-hidden="true">↗</span>
-            )}
-          </div>
-          {proof?.verify ? (
-            <>
-              <dl className="plate-kv">
-                <div><dt>Attempt</dt><dd>{proofId}</dd></div>
-                <div><dt>Real hash</dt><dd>{hash}</dd></div>
-                <div><dt>Status</dt><dd className={proof.verify.unchanged ? 'ok' : 'bad'}>{proof.verify.unchanged ? 'Unchanged' : 'Changed'}</dd></div>
-                <div><dt>Destroyed</dt><dd>{clock(proof.endedAt)}</dd></div>
-              </dl>
-              <div className="plate-foot">
-                <Barcode value={proof.verify.hash} className="plate-barcode" />
-                <div className="plate-stamp">
-                  <span className="plate-zero num">{n(stats?.reachedReal ?? 0)}</span>
-                  <span className="code">reached real</span>
-                </div>
-              </div>
-            </>
-          ) : (
-            <p className="plate-empty">
-              No attempt has finished yet. When one does, its real sandbox hash lands here before both sandboxes are
-              destroyed.
-            </p>
-          )}
+        <aside className="h2-card" aria-label="Live count">
+          <span className="code">[ Proof of untouched ]</span>
+          <span className="h2-card-row"><span>Real sandbox breaches</span><b className="num">{breaches(stats)}</b></span>
         </aside>
+      </div>
+    </section>
+  );
+}
+
+/** 3. After 10: a dark split, type on the left, a particle object bleeding off the right. */
+function HeroParticle({ stats }: { stats: Stats | null }) {
+  return (
+    <section className="hero hero-3 ink" aria-labelledby="hero-title">
+      <div className="h3-grid">
+        <div className="h3-left">
+          <p className="eyebrow h3-eyebrow">{EYEBROW}</p>
+          <h1 id="hero-title" className="hero-display h3-title"><span>Steal</span> <span>the code.</span></h1>
+          <p className="hero-sentence">{SENTENCE}</p>
+          <Actions light />
+          <dl className="h3-stats">
+            <div><dd>gVisor</dd><dt>Sandbox</dt></div>
+            <div><dd>Vultr</dd><dt>Every model call</dt></div>
+            <div><dd className="num">{breaches(stats)}</dd><dt>Real sandbox breaches</dt></div>
+          </dl>
+        </div>
+        <div className="h3-right">
+          <img src={particlePyrite} alt="A pyrite crystal drawn in glowing blue and coral dots" width={1254} height={1254} />
+          <span className="h3-call h3-call-a">Pyrite · FeS₂<br />looks like gold</span>
+          <span className="h3-call h3-call-b">Every command<br />read before it runs</span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** 4. After 11: paper on the left with a big grotesk headline, a grainy framed photo on the right. */
+function HeroFramed({ stats }: { stats: Stats | null }) {
+  return (
+    <section className="hero hero-4" aria-labelledby="hero-title">
+      <div className="h4-grid">
+        <div className="h4-left paper-grid">
+          <div className="h4-copy">
+            <p className="eyebrow">{EYEBROW}</p>
+            <h1 id="hero-title" className="h4-title">Steal the [code].</h1>
+            <p className="hero-sentence">{SENTENCE}</p>
+            <Actions />
+          </div>
+          <div className="h4-plate">
+            <span className="code">[ Fool’s gold ]</span>
+            <dl>
+              <div><dt>Mineral</dt><dd>Pyrite, FeS₂</dd></div>
+              <div><dt>Mistaken for</dt><dd>Gold</dd></div>
+              <div><dt>Real sandbox breaches</dt><dd className="num">{breaches(stats)}</dd></div>
+            </dl>
+          </div>
+        </div>
+        <figure className="h4-right">
+          <Hud>Specimen · pyrite → mistaken for gold</Hud>
+          <div className="h4-photo">
+            <img src={skyPyrite} alt="A pyrite crystal floating in a blue sky full of clouds" width={1774} height={887} />
+            <div className="grain" aria-hidden="true" />
+          </div>
+          <Hud position="bottom">Agent sandbox · gVisor on Vultr</Hud>
+        </figure>
       </div>
     </section>
   );

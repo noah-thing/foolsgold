@@ -55,7 +55,7 @@ export function IsoPair({ className }: { className?: string }) {
       <Box x={130} y={-10} z={0} w={90} d={60} h={34} slots={4} className="iso-twin" />
       <Box x={70} y={40} z={130} w={80} d={60} h={22} slots={3} className="iso-sb" />
       <text {...xy(iso(-30, 210, -10))} className="iso-label">Real · no network</text>
-      <text {...xy(iso(150, 80, -10))} className="iso-label is-hot">Twin · fake internet</text>
+      <text {...xy(iso(150, 80, -10))} className="iso-label is-hot">Twin · logged proxy</text>
       <text {...xy(iso(150, 40, 200))} className="iso-label">Switchboard · control VM</text>
     </svg>
   );

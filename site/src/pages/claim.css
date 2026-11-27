@@ -1,4 +1,13 @@
-.claim-head { padding-bottom: 24px; }
+.claim-desk { position: relative; overflow: hidden; background: var(--ultra); padding: 72px 0 80px; }
+.claim-field { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.3; }
+.claim-head { position: relative; max-width: 1040px; }
+.claim-head > * { position: relative; }
+.claim-head .code { color: rgba(255, 255, 255, 0.75); }
+.claim-head .page-title { color: #fff; }
+.claim-head .lede { color: rgba(255, 255, 255, 0.88); max-width: 34em; }
+.claim-form { background: var(--paper); padding: 20px; border: 1px solid var(--paper); }
+.claim-form .code { color: var(--muted); }
+.claim-head .form-error { color: #ffd2c8; }
 .claim-form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 20px; align-items: end; margin-top: 40px; max-width: 1040px; }
 .claim-form label { display: grid; gap: 10px; }
 .claim-form input {
@@ -10,22 +19,25 @@
 .claim-head .form-error { margin-top: 16px; min-height: 24px; color: var(--coral-lo); font-weight: 600; }
 
 .claim-result { scroll-margin-top: 68px; }
-.reveal { position: relative; overflow: hidden; background: var(--ultra); min-height: 640px; display: flex; align-items: center; }
-.reveal-field { position: absolute; inset: 0; width: 100%; height: 100%; }
-.reveal-copy { position: relative; padding-top: 96px; padding-bottom: 96px; }
-.reveal-copy > * { max-width: 620px; }
+.reveal { position: relative; overflow: hidden; background: var(--ultra); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); min-height: 620px; }
+.reveal-copy { position: relative; padding-top: 88px; padding-bottom: 88px; max-width: none; margin: 0; padding-left: max(var(--side), calc((100vw - var(--max)) / 2)); }
+.reveal-field { position: relative; width: 100%; height: 100%; min-height: 420px; }
 .reveal-title {
-  margin: 20px 0 24px;
-  font: 700 clamp(56px, 7.4vw, 112px)/0.9 var(--display); font-variation-settings: 'ROND' 100;
-  text-transform: uppercase; letter-spacing: -0.02em; word-spacing: -0.25em;
+  margin: 20px 0 10px;
+  font: 900 clamp(72px, 9vw, 140px)/0.9 var(--display); font-variation-settings: 'ROND' 100;
+  text-transform: uppercase; letter-spacing: -0.02em;
 }
-.reveal-body { font-size: 19px; line-height: 1.55; background: rgba(12, 9, 203, 0.86); padding: 4px 0; }
-.reveal-body b { font: 600 0.92em var(--mono); letter-spacing: 0.04em; color: var(--gold); }
+.reveal-lead { font: 600 clamp(26px, 2.6vw, 36px)/1.15 var(--sans); margin-bottom: 20px; }
+.reveal-body { font-size: 18px; line-height: 1.55; color: rgba(255, 255, 255, 0.9); max-width: 30em; }
+.reveal-body b { font: 600 0.92em var(--mono); letter-spacing: 0.04em; color: var(--lime); }
 .verdict { padding-top: 96px; padding-bottom: 112px; }
 .verdict h2 { margin: 18px 0 16px; }
 
 @media (max-width: 860px) {
   .claim-form { grid-template-columns: 1fr; }
-  .reveal { min-height: 0; }
-  .reveal-field { opacity: 0.45; }
+  .reveal { grid-template-columns: 1fr; min-height: 0; }
+  .reveal-copy { padding-right: var(--side); }
+  .reveal-field { min-height: 260px; }
 }
+
+.claim-form input { color: var(--ink); }

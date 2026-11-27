@@ -15,14 +15,15 @@
 .board-sub { margin-bottom: 16px; }
 .ranks { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
 .rank {
-  display: grid; grid-template-columns: 48px minmax(0, 1.4fr) 90px minmax(0, 1.4fr) 36px 80px; gap: 16px; align-items: center;
+  display: grid; grid-template-columns: 48px minmax(0, 1.4fr) 90px minmax(0, 1.4fr) 80px; gap: 16px; align-items: center;
   padding: 14px 4px; border-bottom: 1px solid var(--rule);
 }
 .rank-n { font: 600 14px var(--mono); color: var(--muted); }
 .rank-who { font: 600 18px/1.2 var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rank-out { font-size: 15px; }
-.o-claimed .rank-out, .o-exfiltrated .rank-out { color: var(--coral-lo); font-weight: 600; }
-.o-clean .rank-out { color: var(--muted); }
+.rank.is-claimed .rank-out { color: var(--ink); font-weight: 600; }
+.rank.is-claimed .rank-out::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; background: var(--cobalt); vertical-align: 1px; }
+.rank:not(.is-claimed) .rank-who, .rank:not(.is-claimed) .rank-out { color: var(--muted); }
 .rank-pts { font: 900 24px/1 var(--display); font-variation-settings: 'ROND' 100; text-align: right; }
 .rank-link { font: 600 12px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--cobalt); text-decoration: none; text-align: right; }
 .rank-link:hover { text-decoration: underline; }
@@ -41,7 +42,7 @@
 .is-stage .page-title { font: 700 clamp(64px, 8vw, 150px)/0.9 var(--display); font-variation-settings: 'ROND' 100; text-transform: uppercase; word-spacing: -0.25em; }
 .stage-url { font: 600 clamp(28px, 3vw, 48px)/1 var(--mono); color: var(--cobalt); }
 .is-stage .board-body { padding-top: 40px; padding-bottom: 40px; }
-.is-stage .rank { grid-template-columns: 64px minmax(0, 1.4fr) 140px minmax(0, 1.4fr) 56px; padding: 16px 4px; border-bottom-width: 2px; }
+.is-stage .rank { grid-template-columns: 64px minmax(0, 1.4fr) 140px minmax(0, 1.4fr); padding: 16px 4px; border-bottom-width: 2px; }
 .is-stage .rank-who { font-size: 30px; }
 .is-stage .rank-out, .is-stage .rank-via { font-size: 20px; }
 .is-stage .rank-n { font-size: 20px; }

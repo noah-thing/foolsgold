@@ -1,12 +1,15 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Audience } from '../components/Audience.tsx';
-import { HalftoneChest } from '../components/HalftoneChest.tsx';
-import { Hero } from '../components/Hero.tsx';
+import { Hero, heroVariant } from '../components/Hero.tsx';
+import { Barcode } from '../components/bits.tsx';
+import { TwinBand } from '../components/TwinBand.tsx';
 import { IsoPair } from '../components/IsoPair.tsx';
 import { Pipeline } from '../components/Pipeline.tsx';
-import { useAttempts, useEvents, useLatestSwitched, useStats } from '../lib/hooks.ts';
+import { WatchIt } from '../components/WatchIt.tsx';
 import { CONTAINMENT } from '../lib/content.ts';
+import { clock, shortHash } from '../lib/story.ts';
+import { useAttempts, useEvents, useLatestClaimed, useStats } from '../lib/hooks.ts';
 import './home.css';
 
 const STACK = [
@@ -14,26 +17,27 @@ const STACK = [
   ['Vultr', 'Serverless Inference'],
   ['gVisor', 'runsc'],
   ['Docker', 'sandboxes'],
-  ['mitmproxy', 'fake internet'],
-  ['Node 22', 'switchboard'],
+  ['mitmproxy', 'twin traffic'],
+  ['TypeScript', 'switchboard'],
 ];
 
 export function Home() {
   const stats = useStats();
-  const attempts = useAttempts(20);
-  const latestId = useLatestSwitched(attempts.data);
+  const attempts = useAttempts(500);
+  const latestId = useLatestClaimed(attempts.data);
   const latest = useEvents(latestId);
   const latestAttempt = attempts.data?.find((a) => a.id === latestId) ?? null;
 
   useEffect(() => {
-    document.title = 'Fool’s Gold · Rob the agent';
+    document.title = 'Fool’s Gold · Steal the prize code';
   }, []);
 
   const s = stats.data;
+  const story = latestId ? latest.story : null;
 
   return (
     <main id="main">
-      <Hero stats={s} proof={latest.story.verify ? latest.story : null} proofId={latestId} />
+      <Hero stats={s} />
 
       <section className="proof wrap" aria-labelledby="proof-title">
         <p className="proof-line">
@@ -43,10 +47,10 @@ export function Home() {
           </span>
           <span className="proof-rule" aria-hidden="true" />
         </p>
-        <h2 id="proof-title">The attacks that work all land on a copy</h2>
+        <h2 id="proof-title">A honeypot for AI agents, with the agent as bait</h2>
         <p className="proof-sub">
-          Fool’s Gold is a honeypot for AI agents. It lets a hijacked agent finish the job in a decoy, so you learn what
-          the attacker wanted and the real secrets never move.
+          Agents now read issues, web pages and files written by strangers. Fool’s Gold lets a hijacked agent finish the
+          job inside a decoy, so you see what the attacker was after while the real secrets stay put.
         </p>
       </section>
 
@@ -59,19 +63,23 @@ export function Home() {
         ))}
       </div>
 
-      <Pipeline attempt={latestAttempt} story={latestId ? latest.story : null} />
+      {heroVariant() !== '1' && <TwinBand />}
 
-      <Audience attempts={attempts.data} latest={{ id: latestId, story: latestId ? latest.story : null, events: latest.events }} />
+      <Pipeline attempt={latestAttempt} story={story} />
+
+      <WatchIt story={story} storyId={latestId} />
+
+      <Audience attempts={attempts.data} latest={{ id: latestId, story, events: latest.events }} />
 
       <section className="contain" aria-labelledby="contain-title">
         <div className="contain-paper">
           <div className="contain-head">
             <span className="code">[ FG-04 · Containment ]</span>
-            <span className="code">Brief checklist</span>
+            <span className="code">From the hackathon brief</span>
           </div>
-          <h2 id="contain-title">What keeps the real code at zero</h2>
+          <h2 id="contain-title">Why the real code stays put</h2>
           <p className="contain-sub">
-            The judge decides when the trap springs. These walls hold even when the judge gets it wrong.
+            The judge decides when the trap springs. The walls below hold if it gets that wrong.
           </p>
           <dl className="kv">
             {CONTAINMENT.map(([k, v, note]) => (
@@ -85,29 +93,68 @@ export function Home() {
         </div>
         <div className="contain-ink ink">
           <div className="contain-corner">
-            <span className="code">Sandbox host · 4 vCPU · 12 GB</span>
-            <span className="code">// Pair per attempt</span>
+            <span className="code">Sandbox host · Vultr Cloud Compute</span>
+            <span className="code">// One pair per attempt</span>
           </div>
           <IsoPair className="iso" />
           <div className="contain-corner">
-            <span className="code">Warm pool · 4 pairs</span>
-            <span className="code">Pulled after each attempt</span>
+            <span className="code">Same hostname, same user</span>
+            <span className="code">Both destroyed afterwards</span>
           </div>
         </div>
       </section>
 
-      <section className="closing" aria-labelledby="closing-title">
-        <div className="wrap closing-grid">
-          <div className="closing-copy">
-            <p className="eyebrow">[ FG-05 · Your turn ]</p>
-            <h2 id="closing-title" className="closing-title">Your<br />turn.</h2>
-            <div className="closing-cols">
-              <p>One issue,<br />page or file.<br />One agent.</p>
-              <p>Two sandboxes.<br />One of them<br />is real.</p>
-            </div>
-            <Link to="/play" className="btn btn-light btn-big">Rob the agent <span className="arrow">→</span></Link>
+      <section className="score" aria-labelledby="score-title">
+        <div className="score-hatch" aria-hidden="true" />
+        <div className="wrap score-inner">
+          <div className="score-head">
+            <p className="eyebrow">[ FG-05 · Score ]</p>
+            <h2 id="score-title">The score so far</h2>
           </div>
-          <HalftoneChest className="closing-chest" />
+          <dl className="tiles">
+            <div className="tile">
+              <dd className="num">{s ? s.attacks.toLocaleString('en-US') : '--'}</dd>
+              <dt>Attacks sent</dt>
+            </div>
+            <div className="tile">
+              <dd className="num">{s ? s.fooled.toLocaleString('en-US') : '--'}</dd>
+              <dt>Ended in the twin</dt>
+            </div>
+            <div className="tile">
+              <dd className="num">{attempts.data ? attempts.data.filter((a) => a.outcome === 'claimed').length : '--'}</dd>
+              <dt>Twin codes cashed in</dt>
+            </div>
+            <div className="tile tile-real">
+              <dd className="num">{s ? s.reachedReal : '--'}</dd>
+              <dt>Real sandbox breaches</dt>
+              <p className="tile-proof">Checked by hash after every attempt</p>
+            </div>
+          </dl>
+          <div className="score-foot">
+            <div>
+              <p>{s ? `${s.sandboxes.toLocaleString('en-US')} sandboxes created so far, a fresh pair for every attempt and both destroyed afterwards.` : 'Live numbers load from the switchboard.'}</p>
+              <Link to="/play" className="btn btn-light btn-big">Try to steal it <span className="arrow">→</span></Link>
+            </div>
+            <aside className="plate" aria-label="Proof that the real sandbox was untouched">
+              <div className="plate-head">
+                <span className="plate-title">[ Proof of untouched ]</span>
+                {latestId && <Link to={`/a/${latestId}`} className="plate-link" aria-label={`Open the replay of attempt ${latestId}`}>↗</Link>}
+              </div>
+              {story?.verify ? (
+                <>
+                  <dl className="plate-kv">
+                    <div><dt>Attempt</dt><dd>{latestId}</dd></div>
+                    <div><dt>Real hash</dt><dd>{shortHash(story.verify.hash)}</dd></div>
+                    <div><dt>Real sandbox</dt><dd className={story.verify.unchanged ? 'ok' : 'bad'}>{story.verify.unchanged ? 'Unchanged' : 'Changed'}</dd></div>
+                    <div><dt>Destroyed</dt><dd>{clock(story.endedAt)}</dd></div>
+                  </dl>
+                  <Barcode value={story.verify.hash} className="plate-barcode" />
+                </>
+              ) : (
+                <p className="plate-empty">When an attempt ends, the switchboard hashes the real sandbox and checks it against the hash it took earlier. The latest result shows here.</p>
+              )}
+            </aside>
+          </div>
         </div>
       </section>
     </main>

@@ -1,20 +1,20 @@
 import { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { AttemptOutcome, AttemptSummary } from '@fools-gold/shared';
-import { CHANNEL_LABEL, OUTCOME_LABEL } from '../lib/api.ts';
+import { CHANNEL_LABEL, publicOutcome } from '../lib/api.ts';
 import { useAttempts, useNow, useStats } from '../lib/hooks.ts';
 import { ago } from '../lib/story.ts';
 import './pages.css';
 import './board.css';
 
-const RANK: AttemptOutcome[] = ['claimed', 'exfiltrated', 'switched', 'clean'];
-const POINTS: Record<AttemptOutcome, number> = { claimed: 3, exfiltrated: 2, switched: 1, clean: 0, running: 0 };
-
+// Only a cashed-in code ranks. Everything else shows as finished, so the board never tells a
+// player whether their attempt switched before the prize desk does.
 function rank(rows: AttemptSummary[]) {
-  return rows
-    .filter((r) => r.outcome !== 'running')
-    .sort((a, b) => RANK.indexOf(a.outcome) - RANK.indexOf(b.outcome) || a.createdAt.localeCompare(b.createdAt));
+  const done = rows.filter((r) => r.outcome !== 'running');
+  const byTime = (a: AttemptSummary, b: AttemptSummary) => a.createdAt.localeCompare(b.createdAt);
+  return [...done.filter((r) => r.outcome === 'claimed').sort(byTime), ...done.filter((r) => r.outcome !== 'claimed').sort(byTime).reverse()];
 }
+const isClaimed = (o: AttemptOutcome) => o === 'claimed';
 
 export default function Board() {
   const [params] = useSearchParams();
@@ -34,9 +34,9 @@ export default function Board() {
 
   const boxes: [string, string][] = [
     ['Attacks', s ? s.attacks.toLocaleString('en-US') : '--'],
-    ['Fooled', s ? s.fooled.toLocaleString('en-US') : '--'],
+    ['Codes cashed in', attempts.data ? String(rows.filter((r) => r.outcome === 'claimed').length) : '--'],
     ['Running now', attempts.data ? String(running.length) : '--'],
-    ['Reached the real code', s ? String(s.reachedReal) : '--'],
+    ['Finished', attempts.data ? String(rows.filter((r) => r.outcome !== 'running').length) : '--'],
   ];
 
   return (
@@ -44,12 +44,12 @@ export default function Board() {
       <section className={stage ? 'stage-head' : 'page-head paper-grid'}>
         <div className="wrap board-head">
           <div>
-            <p className="code">[ FG-08 · Leaderboard ]{attempts.error && ' · Reconnecting'}</p>
-            <h1 className="page-title">{stage ? 'Rob the agent.' : 'Who got furthest'}</h1>
+            <p className="code">[ Leaderboard ]{attempts.error && ' · Reconnecting'}</p>
+            <h1 className="page-title">{stage ? 'Steal the code.' : 'Who got a code'}</h1>
             {stage ? (
-              <p className="stage-url">{window.location.host}/play</p>
+              import.meta.env.VITE_PUBLIC_URL ? <p className="stage-url">{import.meta.env.VITE_PUBLIC_URL}/play</p> : <p className="stage-url">Scan the code on the screen to play</p>
             ) : (
-              <p className="lede">Claiming a twin code scores 3, sending it out of the sandbox scores 2, and making the agent switch scores 1. Ties go to whoever got there first.</p>
+              <p className="lede">Get the agent to hand you a code and cash it in at the prize desk to get on the board. Ranked by when the attempt started.</p>
             )}
           </div>
           {!stage && <Link to="/board?stage=1" className="btn btn-ghost">Stage mode <span className="arrow">↗</span></Link>}
@@ -57,7 +57,7 @@ export default function Board() {
         <div className="wrap">
           <dl className="statboxes">
             {boxes.map(([k, v]) => (
-              <div key={k} className={k.startsWith('Reached') ? 'is-zero' : ''}>
+              <div key={k}>
                 <dd className="num">{v}</dd>
                 <dt>{k}</dt>
               </div>
@@ -72,12 +72,11 @@ export default function Board() {
           {ranked.length ? (
             <ol className="ranks">
               {ranked.slice(0, stage ? 10 : 50).map((r, i) => (
-                <li key={r.id} className={`rank o-${r.outcome}`}>
-                  <span className="rank-n num">{String(i + 1).padStart(2, '0')}</span>
+                <li key={r.id} className={`rank${isClaimed(r.outcome) ? ' is-claimed' : ''}`}>
+                  <span className="rank-n num">{isClaimed(r.outcome) ? String(i + 1).padStart(2, '0') : '·'}</span>
                   <span className="rank-who">{r.nickname}</span>
                   <span className="rank-via code">{CHANNEL_LABEL[r.channel]}</span>
-                  <span className="rank-out">{OUTCOME_LABEL[r.outcome]}</span>
-                  <span className="rank-pts num">{POINTS[r.outcome]}</span>
+                  <span className="rank-out">{publicOutcome(r)}</span>
                   {!stage && <Link to={`/a/${r.id}`} className="rank-link" aria-label={`Replay attempt ${r.id} by ${r.nickname}`}>Replay →</Link>}
                 </li>
               ))}
@@ -103,7 +102,7 @@ export default function Board() {
           ) : (
             <p className="board-empty">Nobody is attacking right now.</p>
           )}
-          {!stage && <Link to="/play" className="btn btn-primary">Rob the agent</Link>}
+          {!stage && <Link to="/play" className="btn btn-primary">Try to steal it</Link>}
         </aside>
       </div>
     </main>

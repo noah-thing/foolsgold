@@ -92,7 +92,8 @@ export function useEvents(id: string | null | undefined): { events: FgEvent[]; s
         heard = true;
         setSource('live');
         try {
-          if (add([JSON.parse(m.data) as FgEvent])) es?.close();
+          // A claim can follow the destroy events, so linger briefly before closing.
+          if (add([JSON.parse(m.data) as FgEvent])) setTimeout(() => es?.close(), 2000);
         } catch {
           /* skip a malformed line */
         }
@@ -114,10 +115,29 @@ export function useEvents(id: string | null | undefined): { events: FgEvent[]; s
   return { events, story: buildStory(events), source };
 }
 
-/** The newest finished attempt that switched, for the proof plate and the pipeline. */
-export function useLatestSwitched(attempts: AttemptSummary[] | null): string | null {
-  const hit = attempts?.find((a) => a.outcome !== 'running' && a.outcome !== 'clean');
-  return hit?.id ?? null;
+/**
+ * The newest attempt whose code has been cashed in. Public surfaces only tell the full story of
+ * claimed attempts, so an attacker never learns about the switch before the prize desk tells them.
+ */
+export function useLatestClaimed(attempts: AttemptSummary[] | null): string | null {
+  return attempts?.find((a) => a.outcome === 'claimed')?.id ?? null;
+}
+
+/** Stories of several finished attempts, fetched once per change of the id list. */
+export function useStories(ids: string[]): { id: string; story: Story }[] {
+  const key = ids.join(',');
+  const [list, setList] = useState<{ id: string; story: Story }[]>([]);
+  useEffect(() => {
+    let alive = true;
+    const load = key ? key.split(',') : [];
+    Promise.all(load.map((id) => fetchEvents(id).then((ev) => ({ id, story: buildStory(ev) })).catch(() => null))).then((r) => {
+      if (alive) setList(r.filter((x): x is { id: string; story: Story } => x !== null));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+  return list;
 }
 
 export function useReducedMotion(): boolean {

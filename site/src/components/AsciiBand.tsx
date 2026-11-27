@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useReducedMotion } from '../lib/hooks.ts';
 
 // Cobalt burning into coral, written in characters, thinning out into the paper below.
-const RAMP = ' .·:;=+*x%#@';
+const RAMP = ' ..··::;;++oo';
 const STOPS: [number, [number, number, number]][] = [
   [0, [20, 39, 220]],
   [0.4, [96, 30, 200]],
@@ -57,7 +57,7 @@ export function AsciiBand({ className }: { className?: string }) {
             Math.sin(x * 0.07 + t * 0.6) * 0.5 +
             Math.sin(y * 0.21 - t * 0.45 + x * 0.02) * 0.35 +
             Math.sin((x - y * 2) * 0.045 + t * 0.3) * 0.4;
-          const v = fade * (0.86 + n * 0.3);
+          const v = fade * (0.72 + n * 0.3);
           if (v < 0.08) continue;
           const glyph = RAMP[Math.min(RAMP.length - 1, Math.floor(v * RAMP.length))]!;
           if (glyph === ' ') continue;

@@ -2,22 +2,25 @@
 @import '@fontsource-variable/hanken-grotesk/wght.css';
 @import '@fontsource-variable/geist-mono/wght.css';
 
-/* Sources for each value are in site/DESIGN.md. */
+/* Every value is sampled from a reference image; the source is in site/DESIGN.md. */
 :root {
-  --ink: #0b0b0d;
-  --ink-2: #16161a;
-  --ink-3: #24242a;
-  --paper: #f4f4f1;
-  --paper-2: #eaeae5;
-  --rule: rgba(11, 11, 13, 0.14);
-  --rule-ink: rgba(244, 244, 241, 0.14);
-  --grid: rgba(11, 11, 13, 0.055);
-  --muted: #5d5d63;
-  --muted-ink: #9a9aa3;
+  --ink: #0e0f13;
+  --ink-2: #17181d;
+  --ink-3: #24252b;
+  --paper: #f4f3ef;
+  --paper-2: #e9e8e3;
+  --mist: #d3dae4;
+  --rule: rgba(14, 15, 19, 0.14);
+  --rule-ink: rgba(244, 243, 239, 0.14);
+  --grid: rgba(14, 15, 19, 0.055);
+  --muted: #5d5e64;
+  --muted-ink: #9a9ba3;
 
   --cobalt: #1427dc;
   --field: #0226d4;
   --ultra: #0c09cb;
+  --signal: #3151ff;
+  --lavender: #b9c0ff;
   --cobalt-hi: #7d8bff;
   --coral: #e16555;
   --crimson: #d23b55;
@@ -25,7 +28,7 @@
   --coral-lo: #b8402f;
   --teal: #18ccbe;
   --lime: #bbf85a;
-  --gold: #f8b05c;
+  --verified-lo: #0a7a62;
 
   --display: 'Doto Variable', ui-monospace, monospace;
   --sans: 'Hanken Grotesk Variable', 'Helvetica Neue', Arial, sans-serif;
@@ -112,15 +115,15 @@ h3 { font: 600 22px/1.25 var(--sans); letter-spacing: -0.01em; }
   border: 1px solid transparent; border-radius: 0;
   transition: background-color 180ms var(--ease), color 180ms var(--ease), transform 180ms var(--ease);
 }
-.btn::before, .btn::after {
+.btn-primary::before, .btn-primary::after, .btn-light::before, .btn-light::after {
   content: ''; position: absolute; width: 9px; height: 9px; pointer-events: none;
   border: 1.5px solid var(--c);
   transition: inset 180ms var(--ease);
 }
 .btn::before { inset: -6px auto auto -6px; border-right: 0; border-bottom: 0; }
 .btn::after { inset: auto -6px -6px auto; border-left: 0; border-top: 0; }
-.btn:hover::before { inset: -9px auto auto -9px; }
-.btn:hover::after { inset: auto -9px -9px auto; }
+.btn-primary:hover::before, .btn-light:hover::before { inset: -9px auto auto -9px; }
+.btn-primary:hover::after, .btn-light:hover::after { inset: auto -9px -9px auto; }
 .btn:active { transform: translateY(1px); }
 .btn-primary { background: var(--cobalt); color: #fff; --c: var(--cobalt); }
 .btn-primary:hover { background: #0d1ec4; }

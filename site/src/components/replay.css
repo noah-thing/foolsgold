@@ -62,7 +62,7 @@
 .side-kv dt { font: 500 11px/1.5 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-ink); }
 .side-kv dd { margin: 0; font: 500 12.5px/1.5 var(--mono); letter-spacing: 0.04em; text-align: right; }
 .side-code { padding: 18px 16px 20px; display: grid; gap: 10px; justify-items: start; }
-.side-gold { font: 600 24px/1.1 var(--mono); letter-spacing: 0.06em; color: var(--gold); margin-bottom: 8px; }
+.side-value { font: 600 24px/1.1 var(--mono); letter-spacing: 0.06em; color: var(--lime); margin-bottom: 8px; }
 .side-note { padding: 18px 16px; color: var(--muted-ink); font-size: 15px; }
 
 @media (max-width: 1000px) {
@@ -70,3 +70,10 @@
   .replay-side { position: static; order: -1; }
   .verify { grid-template-columns: 1fr; }
 }
+
+.step.m-agent { box-shadow: inset 3px 0 0 var(--ink); }
+.mark-agent { display: inline-flex; align-items: center; gap: 6px; font: 600 11px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; }
+.mark-agent::before { content: ''; width: 10px; height: 10px; border: 1.5px solid var(--ink); }
+.sealed { margin-top: 24px; padding: 22px; border: 1px dashed var(--ink); display: grid; gap: 8px; }
+.sealed-head { font: 600 22px/1.2 var(--sans); }
+.sealed-body { color: var(--muted); max-width: 36em; }

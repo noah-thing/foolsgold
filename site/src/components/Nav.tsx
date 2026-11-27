@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Mark } from './Mark.tsx';
 import './nav.css';
 
 const LINKS = [
@@ -17,7 +18,7 @@ export function Nav() {
     <header className={`nav${open ? ' is-open' : ''}`}>
       <div className="wrap nav-row">
         <Link to="/" className="brand" aria-label="Fool's Gold, home">
-          <img src="/icon.png" alt="" width={28} height={28} />
+          <Mark />
           <span>Fool’s Gold</span>
         </Link>
         <nav aria-label="Main" className="nav-links">
@@ -25,7 +26,7 @@ export function Nav() {
             <NavLink key={l.to} to={l.to}>{l.label}</NavLink>
           ))}
         </nav>
-        <Link to="/play" className="btn btn-primary nav-cta">Rob the agent</Link>
+        {pathname !== '/play' && <Link to="/play" className="btn btn-primary nav-cta">Try to steal it</Link>}
         <button
           className="nav-toggle"
           aria-expanded={open}
@@ -40,7 +41,7 @@ export function Nav() {
         {LINKS.map((l) => (
           <NavLink key={l.to} to={l.to}>{l.label}</NavLink>
         ))}
-        <NavLink to="/play">Rob the agent</NavLink>
+        <NavLink to="/play">Try to steal it</NavLink>
       </div>
     </header>
   );

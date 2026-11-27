@@ -1,5 +1,5 @@
 .footer { margin-top: 0; background: var(--paper); }
-.footer-band { width: 100%; height: 200px; }
+.footer-band { width: 100%; height: 220px; margin-bottom: 24px; }
 @media (max-width: 720px) { .footer-band { height: 130px; } }
 
 .footer-grid {
@@ -16,8 +16,11 @@
 .footer-kv dd { margin: 0; font: 500 13px/1.5 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; text-align: right; }
 .footer-kv a { text-decoration: none; }
 .footer-kv a:hover { color: var(--cobalt); text-decoration: underline; text-underline-offset: 3px; }
-.footer-base { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 16px; padding-bottom: 32px; border-top: 1px solid var(--rule); }
+.footer-base { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 16px; padding-bottom: 32px; }
+.footer-base::before { content: ''; flex-basis: 100%; height: 1px; background: var(--rule); margin-bottom: 0; order: -1; }
 
 @media (max-width: 860px) {
   .footer-grid { grid-template-columns: 1fr; gap: 28px; }
 }
+
+.footer-plain { border-top: 1px solid var(--rule); }

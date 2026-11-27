@@ -1,19 +1,17 @@
 import { useEffect, useRef } from 'react';
 import { useReducedMotion } from '../lib/hooks.ts';
 
-// A field of the system's own words. The cells under the chest mark light up, so the chest
-// appears out of DECOY, TWIN, SWITCH and VERIFY.
-const WORDS = ['DECOY', 'TWIN', 'SWITCH', 'VERIFY', 'HONEY', 'COPY', 'FAKE', 'REPLAY'];
+// A field of the system's own words. The cells under the mark light up, so two squares, the real
+// sandbox and its twin, appear out of DECOY, SWITCH, VERIFY and the rest.
+const WORDS = ['DECOY', 'TWIN', 'SWITCH', 'VERIFY', 'HONEY', 'COPY', 'JUDGE', 'REPLAY'];
 
-export function WordField({ className }: { className?: string }) {
+export function WordField({ className, figure = true, words = WORDS }: { className?: string; figure?: boolean; words?: string[] }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const reduce = useReducedMotion();
 
   useEffect(() => {
     const el = ref.current!;
     const ctx = el.getContext('2d')!;
-    const img = new Image();
-    img.src = '/icon.png';
     let mask: number[] = [];
     let cols = 0, rows = 0, cw = 0, ch = 0;
     let raf = 0, stop = false;
@@ -31,24 +29,23 @@ export function WordField({ className }: { className?: string }) {
       ch = Math.round(size * 1.75);
       cols = Math.ceil(w / cw);
       rows = Math.ceil(h / ch);
-      if (!img.complete || !img.naturalWidth) return;
-      // The chest sits in a square on the right half, so the copy on the left stays on plain field.
-      const side = Math.min(rows, Math.round((cols * cw * 0.5) / ch));
-      const ox = Math.max(0, cols - Math.round((side * ch) / cw) - 1);
-      const oy = Math.max(0, Math.round((rows - side) / 2));
-      const sw = Math.round((side * ch) / cw);
+      // Rasterise TWIN at one pixel per cell on the right half, so the copy on the left stays on plain field.
       const sample = document.createElement('canvas');
-      sample.width = sw;
-      sample.height = side;
+      sample.width = cols;
+      sample.height = rows;
       const sctx = sample.getContext('2d', { willReadFrequently: true })!;
-      sctx.drawImage(img, 0, 0, sw, side);
-      const { data } = sctx.getImageData(0, 0, sw, side);
-      mask = Array.from({ length: cols * rows }, (_, i) => {
-        const x = (i % cols) - ox, y = Math.floor(i / cols) - oy;
-        if (x < 0 || y < 0 || x >= sw || y >= side) return 0;
-        const j = (y * sw + x) * 4;
-        return (data[j]! * 0.3 + data[j + 1]! * 0.55 + data[j + 2]! * 0.15) / 255;
-      });
+      // The mark, two squares, one behind the other: brighter cells for the front one.
+      if (figure) {
+        const side = Math.min(rows * 0.56, (cols * 0.5 * cw) / ch) ;
+        const sx = (side * ch) / cw;
+        const x0 = cols / 2 - sx * 0.62, y0 = rows / 2 - side * 0.62;
+        sctx.fillStyle = 'rgba(255,255,255,0.5)';
+        sctx.fillRect(x0 + sx * 0.42, y0 + side * 0.42, sx, side);
+        sctx.fillStyle = '#fff';
+        sctx.fillRect(x0, y0, sx, side);
+      }
+      const { data } = sctx.getImageData(0, 0, cols, rows);
+      mask = Array.from({ length: cols * rows }, (_, i) => data[i * 4 + 3]! / 255);
     };
 
     const draw = (t: number) => {
@@ -58,7 +55,7 @@ export function WordField({ className }: { className?: string }) {
         for (let x = 0; x < cols; x++) {
           const i = y * cols + x;
           const lum = mask[i] ?? 0;
-          const word = WORDS[(x * 7 + y * 3) % WORDS.length]!;
+          const word = words[(x * 7 + y * 3) % words.length]!;
           const flick = Math.sin(t * 1.3 + x * 0.7 + y * 1.1) > 0.92;
           if (lum > 0.22) {
             ctx.fillStyle = lum > 0.55 ? 'rgba(244, 244, 241, 0.95)' : 'rgba(170, 180, 255, 0.75)';
@@ -87,7 +84,7 @@ export function WordField({ className }: { className?: string }) {
       draw(0);
       if (!reduce) raf = requestAnimationFrame(loop);
     };
-    Promise.all([document.fonts.ready, img.decode().catch(() => undefined)]).then(start);
+    document.fonts.ready.then(start);
     const ro = new ResizeObserver(() => {
       fit();
       draw(0);
@@ -98,7 +95,7 @@ export function WordField({ className }: { className?: string }) {
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [reduce]);
+  }, [reduce, figure, words]);
 
   return <canvas ref={ref} className={className} aria-hidden="true" />;
 }

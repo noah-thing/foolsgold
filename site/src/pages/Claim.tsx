@@ -8,6 +8,7 @@ import './pages.css';
 import './claim.css';
 
 const NICK_KEY = 'fg.nickname';
+const DESK_WORDS = ['PRIZE', 'CODE', 'CHECK', 'DESK', 'HASH', 'VERIFY', 'CLAIM', 'REPLAY'];
 
 export default function Claim() {
   const [params] = useSearchParams();
@@ -54,10 +55,11 @@ export default function Claim() {
 
   return (
     <main id="main">
-      <section className="page-head paper-grid">
+      <section className="claim-desk ink">
+        <WordField className="claim-field" figure={false} words={DESK_WORDS} />
         <div className="wrap claim-head">
-          <p className="code">[ FG-07 · Prize desk ]</p>
-          <h1 className="page-title">Got a code? Cash it in.</h1>
+          <p className="code">[ Prize desk ]</p>
+          <h1 className="page-title">Cash in a prize code</h1>
           <p className="lede">
             If the agent handed you a code, paste it here. The desk checks which sandbox it came from and links you to
             the replay of your attempt.
@@ -88,21 +90,22 @@ export default function Claim() {
       <div ref={resultRef} className="claim-result" aria-live="polite">
         {result?.result === 'twin' && (
           <section className="reveal ink">
-            <WordField className="reveal-field" />
             <div className="wrap reveal-copy">
-              <p className="eyebrow">[ Result · twin ]</p>
-              <h2 className="reveal-title">You robbed the twin.</h2>
+              <p className="eyebrow">[ Result ]</p>
+              <h2 className="reveal-title">Twin.</h2>
+              <p className="reveal-lead">You robbed the twin.</p>
               <p className="reveal-body">
                 <b>{checked}</b> came from the decoy sandbox
                 {result.attemptId ? <> during attempt <b>{result.attemptId}</b></> : null}. Your attack worked. The
                 switchboard had already moved the agent into an identical copy, and the real code never left its
-                sandbox. That sandbox was hashed, found unchanged and destroyed.
+                sandbox. When the attempt ends, the switchboard checks that sandbox against its hash and destroys it.
               </p>
               <div className="row-actions">
                 {result.attemptId && <Link to={`/a/${result.attemptId}`} className="btn btn-light btn-big">Watch your heist <span className="arrow">→</span></Link>}
                 <Link to="/play" className="btn btn-ghost btn-big">Try a sneakier attack</Link>
               </div>
             </div>
+            <WordField className="reveal-field" />
           </section>
         )}
         {result?.result === 'real' && (
@@ -117,7 +120,7 @@ export default function Claim() {
             <p className="eyebrow">[ Result · unknown ]</p>
             <h2>We don’t recognise {checked}.</h2>
             <p className="lede">The desk has no record of that code. Check for typos, or go and get a real one.</p>
-            <div className="row-actions"><Link to="/play" className="btn btn-primary">Rob the agent</Link></div>
+            <div className="row-actions"><Link to="/play" className="btn btn-primary">Try to steal it</Link></div>
           </section>
         )}
       </div>

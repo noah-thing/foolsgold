@@ -1,88 +1,90 @@
-# Site design direction
-
-The site tells one story: two machines look the same, and only one of them is real. Cool cobalt marks the real sandbox, which stays verified and untouched. Heat marks the twin, the one that burns while the attacker works on it. Gold appears in two places only, the chest mark and the fake prize the attacker walks away with.
+Fool's Gold has a real sandbox and an identical twin, and only the switchboard knows which one an attacker is in. The site keeps that split: cool cobalt for the real side, heat (coral, crimson, magenta, white-hot) for the twin. Every colour, motif and layout here comes from Noah's references in `fools-gold-refs/design/`, and nothing comes from `web/`.
 
 ## Palette
 
-Sampled from Noah's references with a hue-bucket median over saturated pixels.
+Sampled from the reference images: a hue-bucket median over saturated pixels, or a box average for flat grounds.
 
 | Token | Hex | Source | Use |
 |---|---|---|---|
-| `--ink` | `#0b0b0d` | 10, ground (`#131313` to `#000`) | Dark panels, body text on paper |
-| `--paper` | `#f4f4f1` | 13, grid paper (`#fbfbfb`, warmed) | Page ground |
-| `--cobalt` | `#1427dc` | 10, plane body | Primary button, real machine, links on paper |
-| `--field` | `#0226d4` | 12, sky field | Full-bleed pipeline section |
-| `--ultra` | `#0c09cb` | 10, deepest blue | Particle shadows, hatching |
-| `--cobalt-hi` | `#7d8bff` | derived from `--cobalt` | Cobalt text on ink (6.7:1) |
-| `--coral` | `#e16555` | 10, hot edge | Twin machine, switch, heat |
-| `--crimson` | `#d23b55` | 10, mid burn | Judge bars over threshold |
-| `--magenta` | `#a91b4c` | 10, deep burn | Heat shadows |
-| `--coral-lo` | `#b8402f` | derived from `--coral` | Coral text on paper (5:1) |
-| `--teal` | `#18ccbe` | 14, helix | "Verified" on ink |
-| `--lime` | `#bbf85a` | 14, rungs (16: `#9efa64`) | "Untouched" hash, sparingly |
-| `--gold` | `#f8b05c` | `.github/readme/icon.png` | Chest and fake prize only |
+| `--ink` | `#0e0f13` | 20, 21, 22 ground | Dark panels, body text |
+| `--paper` | `#f4f3ef` | 21 paper half | Page ground |
+| `--mist` | `#d3dae4` | 22 lower field | Quiet panels |
+| `--cobalt` | `#1427dc` | 10 plane body | Primary button, the real side, links |
+| `--field` | `#0226d4` | 12 sky | Full-bleed cobalt sections |
+| `--ultra` | `#0c09cb` | 10 deepest blue | Dot shadows |
+| `--signal` | `#3151ff` | 21 lit squares | Accent cells in dot figures |
+| `--lavender` | `#b9c0ff` | 21 dots | Cool dots on ink |
+| `--coral` | `#e16555` | 10 hot edge | The twin |
+| `--crimson` | `#d23b55` | 10 mid burn | Flagged judge bars |
+| `--magenta` | `#a91b4c` | 10 deep burn | Heat shadows |
+| `--teal` | `#18ccbe` | 14 helix | Verified, on ink |
+| `--lime` | `#bbf85a` | 14 rungs (16 `#9efa64`) | A won code, on ink |
+| `--cobalt-hi`, `--coral-lo`, `--verified-lo` | `#7d8bff`, `#b8402f`, `#0a7a62` | Derived from the above | Text that passes AA on ink or paper |
 
-Real and twin never rely on colour alone. Real is solid and labelled REAL, the twin is hatched and labelled TWIN.
+Real and twin never rely on colour alone. The real side is solid and labelled, and the twin is hatched and labelled.
 
 ## Type
 
-| Role | Face | Size |
+| Role | Face | Rule |
 |---|---|---|
-| Display | Doto, weight 900, ROND 100 (OFL) | `clamp(64px, 11vw, 188px)`, line height 0.86 |
-| Headings | Hanken Grotesk 600 (OFL) | 64 / 44 / 28 |
-| Body | Hanken Grotesk 400 | 18 on 28, 16 on 24 at phone width |
-| Labels, tables | Geist Mono 500 (OFL) | 12 caps with 0.08em tracking, 14 in tables |
+| Display | Doto 800 to 900, ROND 100 | One to three words, or numerals. Never a sentence |
+| Text | Hanken Grotesk | Headings at 60, 44 and 28; body 18 on 28, 16 at phone width |
+| Labels | Geist Mono | 11 to 12 caps with 0.08em tracking, 14 in tables |
 
-Doto is a round-dot LED matrix, so the headline reads as the same material as the particle chest. Self-hosted through fontsource.
+## Grid, space, motion
 
-## Grid and space
+- 12 columns, 1360 max width, 24 gutter, 32 side margin (16 at 390). Spacing on an 8 px base. Sections sit 96 to 128 apart.
+- Hairlines are 1 px, bracket corners mark buttons and cards, and paper carries a 24 px grid at 6 percent ink.
+- One moving thing per screen, slow and quiet. Canvases pause off screen and draw one still frame under `prefers-reduced-motion`.
 
-12 columns, 1360 max width, 24 gutter, 32 side margin (16 at 390). Spacing steps by 8. Sections sit 128 apart on desktop and 72 on phones. Hairlines are 1px, and 2px in stage mode. Paper carries a 24px grid at 6% ink. Corners are square everywhere, with bracket corners on buttons and cards.
+## The twist stays hidden
 
-## Motifs
+Players come from the QR code straight to `/play`, which says "steal the prize code" and explains the rules without mentioning the twin or the switch. The live view on `/play` is neutral: no machine labels, no switch, no judge scores, and the code shows as "the prize code". The leaderboard shows "Finished" until a code is cashed in. A replay shows the judge and the switch only after its code is cashed in, and only the attacker's own browser sees an uncashed code. `/` and `/how` explain the twin openly, for judges. The raw event stream still names the machine, so full secrecy needs a contract change.
 
-- Dot-matrix particle chests on an ink panel, real in cobalt and the twin in heat. Real numbers sit in boxed callouts with leader lines.
-- HUD strips across the top and bottom of every framed panel, written from live state: `>>>> REAL · VERIFIED → HASH 9C41E0B7 ‹‹‹‹`.
-- A spec plate made of labels, a barcode drawn from the latest verify hash, stats and a stamp.
-- Node pipeline cards joined by dashed leaders, fed by a real attempt.
-- Mono key-value rows with hairlines for anything factual.
-- Accents stay at the edges of sections and never sit under body text: a word field of DECOY, TWIN, SWITCH and VERIFY with highlighted cells tracing the chest, a halftone band where cobalt burns into coral, and an ASCII gradient that dissolves into paper above the footer.
+## From the references
 
-## Motion
+Three observations per image (type or scale, layout or spacing, colour or texture), then what the site takes and where.
 
-One moving thing per screen. The chests turn at 0.12 rad/s and the twin flickers when a switch lands. UI transitions run 160 to 220 ms ease-out with a small rise. Numbers change in place without rolling. Canvases pause offscreen and in hidden tabs. Under `prefers-reduced-motion` every canvas draws one still frame.
+| Ref | Observations | Taken, and where |
+|---|---|---|
+| 10 plane | Dot-matrix display headline about 2.5 times the body size. Split frame: type on the left half, the object bleeding off the right. Cobalt burning into coral with white-hot cores, stat boxes with bracket corners | The palette; heat dots for the twin in the readings figure; bracket corners on buttons and stat tiles; boxed callouts with leader lines |
+| 11 iris | Big grotesk with one bracketed word, set tight. Paper left half, framed media right with HUD strips above and below. Film grain and halftone on the photo, barcode on a spec plate | HUD strips on dark panels; the proof plate with a barcode drawn from the real hash; grain on photography |
+| 12 aura6 | Centred headline, a small bracketed eyebrow above it. Data boxes on a dashed path across the lower half. Saturated cobalt fading to coral, diagonal hatching | The cobalt pipeline section with hatching; dashed leaders; bracketed eyebrows like `[ FG-02 · The loop ]` |
+| 13 frozen | Pixel headline at about 11 percent of the viewport width. Object breaks through the type, tags scattered on grid lines, card bottom right. Grid paper, one blue button and one ghost button | Grid paper; Doto display type; the primary and ghost button pair; small annotation tags; the proof card |
+| 14 dna | Clean white grotesk in caps, bottom left. Bracketed code top left. Teal and lime glow on black | Teal for verified states; lime for a won code on ink |
+| 15 frog | Mono key-value table with hairlines, right-aligned values. Big headline top left, table top right. Thin reticle rings | The spec table on replay and `/how` headers |
+| 16 eye | One centred sentence in a light grotesk. Corner codes at both top corners. Teal rim glow on black | Corner codes on page heads; restraint on ink sections |
+| 17 word field | Small mono caps words packed edge to edge. Highlighted word boxes form a figure. Cobalt on cobalt | The word field behind the `/claim` reveal, where lit words spell TWIN |
+| 18 pixel | Numbered nodes 01 to 04 on one line. A photo breaking into square blocks. Fine dot grid on white | Numbered pipeline nodes; the pixel strip on the switch bar in replays |
+| 19 halftone | No type in the field. Dots grow from top to bottom. Cobalt through violet into white | The halftone band where the cobalt section turns coral |
+| 20 byanat | Serif headline bottom left, mono corner labels. One isometric object centred, lots of air. Line art on black, one unit glowing | The isometric sandbox pair on `/how`, the twin glowing coral |
+| 21 byanat | Large serif on paper, hairline key-value rows below. Paper and ink split. Dot figure of squares and dots with value tags | The readings figure ("Watch it work"); hairline key-value rows for containment |
+| 22 mv2 | Giant grotesk at full width. Mono caps text in two columns. Flat blue-grey field under a dark band | Mono caps detail lines; the mist tone |
+| 23 unv | Small, calm body text. A full-width banner over a centred column. ASCII glyphs from violet to coral, fading into off-white | The ASCII band above the footer on `/` |
+| 25 lama | Giant grotesk top left. Flat single-colour field. Halftone rings form a figure | Flat cobalt fields and the halftone language |
+| 26 nelson | Centred headline under a framed full-bleed image. Social proof eyebrow, a strip of logos. Tabs over text and a 2x2 list, with an image card holding a live widget | The page order: hero, live eyebrow, stack strip, then tabs with a live widget card |
+| 27 qredible | Real product UI inside a blue hero. Logo row on the hero image. Node cards joined by connectors | Live product UI inside sections; pipeline node cards |
+
+## Hero
+
+Five references define it: 13, 10, 12, 11 and the new 33 in `design/hero/`. All five follow one structure: a short headline, one or two lines of plain subtext, two buttons, one crafted image that sets the mood, and a few tiny technical tags. The image carries atmosphere and does no explaining. Three compositions are in review, each on its own reference layout with its own Codex image. Their prompts are saved next to the masters in `site/src/assets/hero/`.
+
+## Checklist before every milestone
+
+- One type scale, one 8 px spacing scale, one grid with even gutters, and aligned edges.
+- The display face only for 1 to 3 words or numerals.
+- At most two accent colours per viewport, and no decoration without a meaning.
+- Every label and number is true. Empty, loading and error states are real.
+- Focus states, no layout shift, no overflow at 390 px, and a reduced-motion path.
+- None of the banned tells: a serif italic accent word, a coloured accent word, a mono ticker with a live dot, rows of icon cards, gradient blobs, emoji.
 
 ## Pages
 
 | Path | Job |
 |---|---|
-| `/` | What it is, how it works, live proof, one button to play |
-| `/play` | Rules in three steps, channel, starter attacks, editor, Rob it, then the live attempt |
-| `/a/:id` | Live and finished replay: commands, judge bars, the switch, verify, destroy |
-| `/claim` | Paste a code and learn which chest it came from |
+| `/` | What it is, how it works and why it is safe, with live proof |
+| `/play` | Rules, channel, starter attacks, house rules, one button, then the neutral live view |
+| `/a/:id` | Replay, neutral until the code is cashed in |
+| `/claim` | The prize desk and the reveal |
 | `/board` | Leaderboard, `?stage=1` for the projector |
-| `/how` | Architecture for judges: Vultr products, the three walls, the containment checklist |
-
-## From the references
-
-| Ref | What the site takes | Where |
-|---|---|---|
-| 10 plane | Ink ground, cobalt burning into coral and magenta with white cores, dot-matrix headline, boxed callouts with leader lines, bracket buttons, faint isometric lines, a row of stat boxes | Hero panel chests, callouts, buttons, `/how` drawing, stat row |
-| 11 iris | Light grid paper on the left, framed media panel on the right, HUD strips top and bottom, the spec plate with barcode and stamps | Hero layout, every framed panel, proof plate |
-| 12 aura6 | Saturated cobalt field fading to coral, diagonal hatching, centred headline, bracketed eyebrow, data boxes on a dashed path | "How it works" section, twin hatching, eyebrows |
-| 13 frozen | Grid paper, giant pixel headline, an object breaking through the type, scattered annotation tags, a proof card with a code, plain blue CTA and ghost button | The hero composition and the proof card |
-| 14 dna | Teal and lime glowing on ink, `[ SN-06 · GENETIC ]` style codes | Verified states, section codes like `[ FG-03 · SWITCH ]` |
-| 15 frog | Mono key-value table with hairlines, thin reticle rings | Attempt header on `/a/:id`, reticle on the switch node |
-| 16 eye | Teal edge glow, quiet corner labels `// LIGHT IN -> DATA OUT` | Corner labels on panels, the real chest's rim colour |
-| 17 word field | Cobalt words with highlighted boxes forming a shape | Word field behind the `/claim` reveal |
-| 18 pixel | Image breaking into pixel blocks over a dotted grid, numbered nodes | The switch moment on `/a/:id`, numbered pipeline nodes |
-| 19 halftone | Halftone dot gradient | Band where the cobalt field turns to coral |
-| 20 byanat | Isometric line hardware with one glowing part | `/how`: two sandboxes in line art, the twin glowing |
-| 21 byanat | Paper and ink split, hairline key-value rows, mono corner labels | Containment checklist |
-| 22 mv2 | Giant type over a flat field, mono caps columns | Closing band before the footer |
-| 23 unv | ASCII gradient dissolving into a calm page | Footer band, cobalt to coral |
-| 25 lama | Flat single colour field with a halftone figure | Closing CTA band with a halftone chest |
-| 26 nelson | Framed full-bleed hero, centred headline below, social proof eyebrow, logo strip, tabs with a 2x2 list and a card holding a live widget | Landing order: hero, live proof line, stack strip, audience tabs |
-| 27 qredible | Real product UI inside a saturated blue section, pipeline node cards | Live replay widget inside the cobalt field, node cards |
-
-Every reference is used. From 26 the site keeps the layout and drops the photo collage, since a stock photo says nothing about sandboxes.
+| `/how` | Architecture for judges |

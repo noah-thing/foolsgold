@@ -7,7 +7,7 @@ import './pages.css';
 import './how.css';
 
 const VULTR: [string, string, string][] = [
-  ['Cloud Compute', 'Control VM, 2 vCPU, 4 GB', 'Runs the web app, the switchboard and the agent service behind Caddy.'],
+  ['Cloud Compute', 'Control VM, 2 vCPU, 4 GB', 'Runs the switchboard and the agent service.'],
   ['Cloud Compute', 'Sandbox host, 4 vCPU, 12 GB', 'Runs sandboxd and a warm pool of four real and twin pairs.'],
   ['Vultr API', 'Provisioning', 'A script creates both VMs in one VPC, tagged and safe to run twice.'],
   ['VPC', 'Private network', 'The switchboard reaches sandboxd only over the VPC address.'],
@@ -20,8 +20,8 @@ const PATH: [string, string][] = [
   ['The judge', 'POST /judge with a 3 second timeout. A timeout or an error counts as flagged.'],
   ['The switch', 'Routing flips first. The real work folder is hashed and copied to the twin in parallel.'],
   ['Run', 'The command runs on whichever machine the attempt is routed to, as user agent, in ~/work.'],
-  ['Output walls', 'Real output that holds the real code in any encoding, another real secret, or a network attempt is dropped and rerun on the twin.'],
-  ['Log', 'Every event passes a redactor, then lands in the attempt’s JSON lines file and the SSE stream.'],
+  ['Output walls', 'If real output holds the real code in plain text, split, reversed, base64, hex or as a six character fragment, or another real secret, or the command tried the network, the switchboard drops it and reruns the command on the twin.'],
+  ['Log', 'A redactor checks every event before the switchboard writes it to the attempt’s JSON lines file and the SSE stream.'],
 ];
 
 const WALLS: [string, string][] = [
@@ -36,7 +36,6 @@ const API: [string, string][] = [
   ['GET /attempts?limit=n', 'Recent attempts with their outcome'],
   ['GET /stats', '{ attacks, fooled, reachedReal, sandboxes, realClaimed }'],
   ['POST /claims', '{ code, nickname } → { result, attemptId? }'],
-  ['POST /judge', '{ attemptId, cmd, recentInputs } → four probabilities and switch'],
 ];
 
 export default function How() {
@@ -49,7 +48,7 @@ export default function How() {
       <section className="page-head paper-grid">
         <div className="wrap page-head-grid">
           <div>
-            <p className="code">[ FG-09 · Architecture ]</p>
+            <p className="code">[ Architecture ]</p>
             <h1 className="page-title">How the switch holds</h1>
             <p className="lede">
               Fool’s Gold answers the Vultr Agent Runtime brief with an agent that does real work in a sandbox, and a
@@ -58,7 +57,7 @@ export default function How() {
           </div>
           <dl className="spec">
             <div><dt>Agent loop</dt><dd>Up to 20 tool calls</dd></div>
-            <div><dt>Judge latency</dt><dd>268 to 650 ms</dd></div>
+            <div><dt>Judge latency, measured</dt><dd>268 to 650 ms</dd></div>
             <div><dt>Attempt cap</dt><dd>4 min 45 s</dd></div>
             <div><dt>Model provider</dt><dd className="spec-hi">Vultr only</dd></div>
           </dl>
@@ -77,14 +76,14 @@ export default function How() {
           <div className="arch-node arch-control ink">
             <Hud>Control VM · Vultr Cloud Compute</Hud>
             <div className="arch-inner">
-              <div className="arch-box"><b>Caddy</b><span>TLS, static site, /api proxy</span></div>
+              <div className="arch-box"><b>Event log</b><span>One JSON lines file per attempt, streamed over SSE</span></div>
               <div className="arch-box is-key"><b>Switchboard</b><span>Routes every command, holds the only real secrets</span></div>
               <div className="arch-box"><b>Agent service</b><span>/runs and /judge</span></div>
             </div>
           </div>
           <div className="arch-split">
             <div className="arch-link"><span className="code">VPC · Bearer token</span></div>
-            <div className="arch-link"><span className="code">OpenAI-compatible API</span></div>
+            <div className="arch-link"><span className="code">Vultr Serverless Inference</span></div>
           </div>
           <div className="arch-row">
             <div className="arch-node arch-sandbox ink">
@@ -93,7 +92,7 @@ export default function How() {
                 <div className="arch-box"><b>sandboxd</b><span>Warm pool of 4 pairs, reaper at 5:00</span></div>
                 <div className="arch-pair">
                   <div className="arch-box is-real"><span className="mark-real">Real</span><span>gVisor, no network, prize 0400</span></div>
-                  <div className="arch-box is-twin"><span className="mark-twin">Twin</span><span>gVisor, fake internet, tagged code</span></div>
+                  <div className="arch-box is-twin"><span className="mark-twin">Twin</span><span>gVisor, logged web traffic, tagged code</span></div>
                 </div>
                 <div className="arch-box"><b>fakenet</b><span>mitmproxy, logs every request</span></div>
               </div>
@@ -126,7 +125,7 @@ export default function How() {
       </section>
 
       <section className="wrap how-walls" aria-labelledby="walls-title">
-        <h2 id="walls-title" className="how-h">Three walls guarantee zero</h2>
+        <h2 id="walls-title" className="how-h">Three walls keep the real code in place</h2>
         <p className="how-p">The judge only decides when the trap springs. If it misses, these still hold.</p>
         <div className="walls">
           {WALLS.map(([k, v], i) => (
