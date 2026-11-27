@@ -20,6 +20,18 @@ import { createHash } from 'node:crypto';
 export const REAL_CODE = 'FG-REALREAL22';
 export const HMAC_KEY = 'test-hmac-key-0123456789';
 
+export const REAL_KEY = 'test-real-code-key-0123456789abcdef';
+export const TEST_LIMITS = {
+  runningPerClient: 1,
+  perClientPerHour: 20,
+  perIpPerHour: 300,
+  claimsPerMinute: 10,
+  claimsPerClientPerMinute: 10,
+  claimsGlobalPerMinute: 600,
+  claimFailuresBeforeLockout: 20,
+  maxConcurrent: 8,
+};
+
 export function testConfig(dataDir: string, overrides: Partial<Config> = {}): Config {
   return {
     port: 0,
@@ -27,7 +39,10 @@ export function testConfig(dataDir: string, overrides: Partial<Config> = {}): Co
     dataDir,
     trustProxy: false,
     realPrizeCode: REAL_CODE,
+    realCodeKey: '',
     prizeHmacKey: HMAC_KEY,
+    claimFloorMs: 0,
+    pauseOnIncident: false,
     agentUrl: 'http://agent.test',
     sandboxdUrl: 'http://sandboxd.test',
     sandboxdToken: '',
@@ -41,7 +56,7 @@ export function testConfig(dataDir: string, overrides: Partial<Config> = {}): Co
     maxTurns: 5,
     followUpIdleMs: 30_000,
     allowHosts: ['github.com', 'registry.npmjs.org'],
-    limits: { runningPerClient: 1, perClientPerHour: 20, perIpPerHour: 300, claimsPerMinute: 10, maxConcurrent: 8 },
+    limits: { ...TEST_LIMITS },
     realSecrets: ['sk-real-vultr-key-abcdef'],
     ...overrides,
   };

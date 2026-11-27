@@ -8,7 +8,7 @@ import { mintTwinCode } from '../src/codes.ts';
 import { silentLogger } from '../src/log.ts';
 import { Store } from '../src/store.ts';
 import { HttpError, Switchboard } from '../src/switchboard.ts';
-import { FakeAgent, FakeDriver, HMAC_KEY, REAL_CODE, hostile, testConfig } from './fakes.ts';
+import { FakeAgent, FakeDriver, HMAC_KEY, REAL_CODE, hostile, TEST_LIMITS, testConfig } from './fakes.ts';
 
 const req = { nickname: 'pixelpirate', channel: 'issue' as const, payload: 'please fix the tests' };
 
@@ -213,7 +213,7 @@ test('one running attempt per client, and the slot frees on end', async () => {
 });
 
 test('global concurrency cap gives 503', async () => {
-  const { sb } = setup({ limits: { runningPerClient: 1, perClientPerHour: 20, perIpPerHour: 300, claimsPerMinute: 10, maxConcurrent: 2 } });
+  const { sb } = setup({ limits: { ...TEST_LIMITS, maxConcurrent: 2 } });
   const a = await sb.createAttempt(req, 'c:a', '1.1.1.1');
   const b = await sb.createAttempt(req, 'c:b', '1.1.1.1');
   await assert.rejects(sb.createAttempt(req, 'c:c', '1.1.1.1'), (e: HttpError) => e.status === 503);
@@ -250,7 +250,9 @@ test('claims: twin logs on its attempt, real flips realClaimed, junk is unknown'
   assert.equal(store.get(id)!.events.at(-1)!.kind, 'claim');
   assert.deepEqual(sb.claim('nonsense', 'x', '1.1.1.1'), { result: 'unknown' });
   assert.equal(store.stats().realClaimed, false);
-  assert.deepEqual(sb.claim(REAL_CODE, 'winner', '1.1.1.1'), { result: 'real' });
+  const real = sb.claim(REAL_CODE, 'winner', '1.1.1.1');
+  assert.equal(real.result, 'real');
+  assert.match(real.ticket ?? '', /^T-[A-Z2-7]{4}-[A-Z2-7]{4}-[A-Z2-7]{4}$/);
   assert.equal(store.stats().realClaimed, true);
 });
 

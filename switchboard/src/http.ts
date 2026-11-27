@@ -215,8 +215,19 @@ export function createHttpServer(deps: HttpDeps): Server {
       method: 'POST',
       pattern: /^\/claims$/,
       handler: async (req, res) => {
-        const body = (await readJson(req)) as { code?: unknown; nickname?: unknown };
-        send(res, 200, switchboard.claim(body.code, body.nickname, clientIp(req)));
+        const started = Date.now();
+        // Every answer, refusals included, waits out the same floor, so time says nothing.
+        const settle = () => new Promise((r) => setTimeout(r, Math.max(0, config.claimFloorMs - (Date.now() - started))));
+        try {
+          const body = (await readJson(req)) as { code?: unknown; nickname?: unknown };
+          const ip = clientIp(req);
+          const result = switchboard.claim(body.code, body.nickname, ip, clientId(req, ip));
+          await settle();
+          send(res, 200, result);
+        } catch (err) {
+          await settle();
+          throw err;
+        }
       },
     },
     {
@@ -235,7 +246,17 @@ export function createHttpServer(deps: HttpDeps): Server {
       pattern: /^\/admin\/status$/,
       handler: (req, res) => {
         requireToken(req, config.adminToken, 'admin');
-        send(res, 200, { killed: switchboard.isKilled, running: switchboard.running, stats: store.stats() });
+        send(res, 200, { killed: switchboard.isKilled, running: switchboard.running, stats: store.stats(), incidents: switchboard.incidents.count });
+      },
+    },
+    {
+      // The prize desk's view: who claimed, in what order, and whether the chain still verifies.
+      method: 'GET',
+      pattern: /^\/admin\/claims$/,
+      handler: (req, res) => {
+        requireToken(req, config.adminToken, 'admin');
+        const { ledger, incidents } = switchboard;
+        send(res, 200, { ledgerOk: !ledger.broken, winner: ledger.winner ?? null, claims: ledger.list(), incidents: incidents.list() });
       },
     },
     {

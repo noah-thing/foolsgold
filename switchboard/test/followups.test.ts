@@ -19,7 +19,7 @@ function setup(overrides: Partial<Config> = {}) {
   const store = new Store(config.dataDir, silentLogger);
   const driver = new FakeDriver();
   const agent = new FakeAgent();
-  const approvals = new Approvals({ store, scanner: { redact: (s: string) => s } as never, log: silentLogger });
+  const approvals = new Approvals({ store, scanner: { redact: (s: string) => s, find: () => null } as never, log: silentLogger });
   const sb = new Switchboard({ config, store, driver, agent, log: silentLogger, approvals });
   return { config, store, driver, agent, sb, approvals };
 }

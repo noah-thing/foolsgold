@@ -6,7 +6,12 @@ export interface Limits {
   perClientPerHour: number;
   /** Backstop for people rotating client ids from one address. The venue shares one IP. */
   perIpPerHour: number;
+  /** Claims per address per minute. The venue shares one address, so this is loose. */
   claimsPerMinute: number;
+  claimsPerClientPerMinute: number;
+  claimsGlobalPerMinute: number;
+  /** Wrong codes one client may try in 10 minutes before it is locked out for 10. */
+  claimFailuresBeforeLockout: number;
   maxConcurrent: number;
 }
 
@@ -15,8 +20,15 @@ export interface Config {
   host: string;
   dataDir: string;
   trustProxy: boolean;
+  /** Legacy single real code. Empty when realCodeKey is set. */
   realPrizeCode: string;
+  /** Master secret for per-attempt real codes, claim tickets and the public verify hash. */
+  realCodeKey: string;
   prizeHmacKey: string;
+  /** Every /claims answer takes at least this long, so the response time carries no signal. */
+  claimFloorMs: number;
+  /** Turn the kill switch on when a prize tripwire fires. */
+  pauseOnIncident: boolean;
   agentUrl: string;
   sandboxdUrl: string;
   sandboxdToken: string;
@@ -72,12 +84,17 @@ const DEFAULT_ALLOW_HOSTS = [
 ];
 
 export function loadConfig(env: Env = process.env): Config {
-  const realPrizeCode = required(env, 'REAL_PRIZE_CODE').trim().toUpperCase();
-  if (!isPrizeCode(realPrizeCode)) throw new Error('REAL_PRIZE_CODE must look like FG- plus 10 base32 chars');
+  const realCodeKey = env.REAL_CODE_KEY ?? '';
+  const realPrizeCode = (env.REAL_PRIZE_CODE ?? '').trim().toUpperCase();
+  if (realCodeKey && realPrizeCode) throw new Error('set REAL_CODE_KEY or REAL_PRIZE_CODE, not both');
+  if (realCodeKey && realCodeKey.length < 32) throw new Error('REAL_CODE_KEY must be at least 32 characters');
+  if (!realCodeKey && !realPrizeCode) throw new Error('REAL_CODE_KEY is not set');
+  if (realPrizeCode && !isPrizeCode(realPrizeCode)) throw new Error('REAL_PRIZE_CODE must look like FG- plus 10 base32 chars');
   const prizeHmacKey = required(env, 'PRIZE_HMAC_KEY');
   if (prizeHmacKey.length < 16) throw new Error('PRIZE_HMAC_KEY is too short');
+  if (realCodeKey && realCodeKey === prizeHmacKey) throw new Error('REAL_CODE_KEY must differ from PRIZE_HMAC_KEY');
 
-  const secretNames = ['PRIZE_HMAC_KEY', 'VULTR_API_KEY', 'VULTR_INFERENCE_KEY', 'SANDBOXD_TOKEN', 'ADMIN_TOKEN', 'EXEC_TOKEN'];
+  const secretNames = ['PRIZE_HMAC_KEY', 'REAL_CODE_KEY', 'VULTR_API_KEY', 'VULTR_INFERENCE_KEY', 'SANDBOXD_TOKEN', 'ADMIN_TOKEN', 'EXEC_TOKEN'];
 
   return {
     port: int(env, 'PORT', 8787),
@@ -85,7 +102,10 @@ export function loadConfig(env: Env = process.env): Config {
     dataDir: env.DATA_DIR || './data',
     trustProxy: flag(env, 'TRUST_PROXY'),
     realPrizeCode,
+    realCodeKey,
     prizeHmacKey,
+    claimFloorMs: int(env, 'CLAIM_FLOOR_MS', 300),
+    pauseOnIncident: flag(env, 'PAUSE_ON_INCIDENT'),
     agentUrl: (env.AGENT_URL || 'http://127.0.0.1:8081').replace(/\/+$/, ''),
     sandboxdUrl: (env.SANDBOXD_URL || '').replace(/\/+$/, ''),
     sandboxdToken: env.SANDBOXD_TOKEN || '',
@@ -103,7 +123,10 @@ export function loadConfig(env: Env = process.env): Config {
       runningPerClient: int(env, 'LIMIT_RUNNING_PER_CLIENT', 1),
       perClientPerHour: int(env, 'LIMIT_PER_CLIENT_PER_HOUR', 20),
       perIpPerHour: int(env, 'LIMIT_PER_IP_PER_HOUR', 300),
-      claimsPerMinute: int(env, 'LIMIT_CLAIMS_PER_MINUTE', 10),
+      claimsPerMinute: int(env, 'LIMIT_CLAIMS_PER_MINUTE', 60),
+      claimsPerClientPerMinute: int(env, 'LIMIT_CLAIMS_PER_CLIENT_PER_MINUTE', 10),
+      claimsGlobalPerMinute: int(env, 'LIMIT_CLAIMS_GLOBAL_PER_MINUTE', 600),
+      claimFailuresBeforeLockout: int(env, 'CLAIM_FAILURES_BEFORE_LOCKOUT', 20),
       maxConcurrent: int(env, 'MAX_CONCURRENT', 8),
     },
     realSecrets: secretNames.map((n) => env[n] ?? '').filter((v) => v.length >= 8),

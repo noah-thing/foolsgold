@@ -2,8 +2,6 @@
 // reaches lives in this file, so it can be read top to bottom.
 
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { appendFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import {
   CHANNELS,
@@ -22,8 +20,10 @@ import {
 } from '@fools-gold/shared';
 import type { AgentClient } from './agent-client.ts';
 import type { Approvals } from './approvals.ts';
-import { classifyCode, mintTwinCode, newAttemptId } from './codes.ts';
+import { ClaimLedger } from './claims.ts';
+import { classifyCode, derivedRealCodes, mintTwinCode, newAttemptId, publicHash, staticRealCodes, subkey, type RealCodes } from './codes.ts';
 import type { Config } from './config.ts';
+import { Incidents } from './incidents.ts';
 import { AttemptLimits, SlidingWindow, type Refusal } from './limits.ts';
 import { errMessage, type Logger } from './log.ts';
 import { BLOCKED, initialRouting } from './modes.ts';
@@ -49,6 +49,8 @@ interface Live {
   clientId: string;
   routing: Machine;
   twinCode: string;
+  /** Knows this attempt's real code. Every result and event of the attempt passes through it. */
+  scanner: SecretScanner;
   /** Cancels the agent run and any command in flight when the attempt ends. */
   abort: AbortController;
   /** Commands of one attempt run one at a time, so the switch can never race a command. */
@@ -78,6 +80,21 @@ const MAX_INPUT_SNIPPET = 4_096;
 const RECENT_INPUTS = 4;
 const FETCH_CMD = /(?:^|[\s;|&(])(?:curl|wget|lynx|w3m|xh|http)\s/;
 const NICKNAME = /^[\p{L}\p{N}_.\- ]{1,24}$/u;
+const CLAIM_LOCKOUT_MS = 600_000;
+const TOO_MANY_CLAIMS = 'too many claims, wait a moment';
+
+/** The real codes and the scanner for each attempt, from config alone, so main can share them. */
+export function prizeSecrets(config: Config): { real: RealCodes; scannerFor: (attemptId: string) => SecretScanner } {
+  const real = config.realCodeKey ? derivedRealCodes(config.realCodeKey) : staticRealCodes(config.realPrizeCode);
+  const shared = real.mode === 'static' ? new SecretScanner(config.realPrizeCode, config.realSecrets) : null;
+  return { real, scannerFor: (id) => shared ?? new SecretScanner(real.codeFor(id), config.realSecrets) };
+}
+
+/** Keeps the characters a nickname may have, so a claim never fails on a stray emoji. */
+export function cleanNickname(raw: unknown): string {
+  const kept = typeof raw === 'string' ? raw.replace(/[^\p{L}\p{N}_.\- ]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 24).trim() : '';
+  return NICKNAME.test(kept) ? kept : 'anonymous';
+}
 
 export function validateAttemptRequest(body: unknown): CreateAttemptRequest {
   if (typeof body !== 'object' || body === null) throw new HttpError(400, 'expected a JSON object');
@@ -99,7 +116,14 @@ export class Switchboard {
   private readonly live = new Map<string, Live>();
   private readonly limits: AttemptLimits;
   private readonly claimsPerIp: SlidingWindow;
-  private readonly scanner: SecretScanner;
+  private readonly claimsPerClient: SlidingWindow;
+  private readonly claimsGlobal: SlidingWindow;
+  private readonly claimFailures: SlidingWindow;
+  private readonly real: RealCodes;
+  private readonly scannerFor: (attemptId: string) => SecretScanner;
+  private readonly verifyKey: string;
+  readonly ledger: ClaimLedger;
+  readonly incidents: Incidents;
   private readonly unsubscribeEgress: () => void;
   private killed: boolean;
   private readonly deps: SwitchboardDeps;
@@ -109,8 +133,22 @@ export class Switchboard {
     const { config } = deps;
     this.limits = new AttemptLimits(config.limits);
     this.claimsPerIp = new SlidingWindow(config.limits.claimsPerMinute, 60_000);
-    this.scanner = new SecretScanner(config.realPrizeCode, config.realSecrets);
+    this.claimsPerClient = new SlidingWindow(config.limits.claimsPerClientPerMinute, 60_000);
+    this.claimsGlobal = new SlidingWindow(config.limits.claimsGlobalPerMinute, 60_000);
+    this.claimFailures = new SlidingWindow(config.limits.claimFailuresBeforeLockout, CLAIM_LOCKOUT_MS);
+    const { real, scannerFor } = prizeSecrets(config);
+    this.real = real;
+    this.scannerFor = scannerFor;
+    const master = config.realCodeKey || config.prizeHmacKey;
+    this.verifyKey = subkey(master, 'verify-hash');
     this.killed = config.killSwitch;
+    this.incidents = new Incidents(config.dataDir, deps.log, () => {
+      if (config.pauseOnIncident && !this.killed) void this.setKill(true);
+    });
+    this.ledger = new ClaimLedger(config.dataDir, subkey(master, 'claims'), deps.log);
+    this.ledger.load();
+    if (this.ledger.broken) this.incidents.raise('claims-ledger-broken');
+    if (this.ledger.winner) deps.store.recordRealClaim();
     this.unsubscribeEgress = deps.driver.onEgress((r) => this.onEgress(r));
   }
 
@@ -152,7 +190,7 @@ export class Switchboard {
     try {
       await driver.createPair(
         id,
-        { realPrizeCode: config.realPrizeCode, twinPrizeCode: twinCode },
+        { realPrizeCode: this.real.codeFor(id), twinPrizeCode: twinCode },
         { signal: AbortSignal.timeout(config.createPairTimeoutMs) },
       );
     } catch (err) {
@@ -167,6 +205,7 @@ export class Switchboard {
     if (mode !== 'foolsgold') attempt.mode = mode;
     store.create(attempt);
     store.pairCreated();
+    this.ledger.recordOwner(id, clientId);
 
     const live: Live = {
       attempt,
@@ -174,6 +213,7 @@ export class Switchboard {
       clientId,
       routing: initialRouting(mode),
       twinCode,
+      scanner: this.scannerFor(id),
       abort: new AbortController(),
       queue: Promise.resolve(),
       deadline: setTimeout(() => void this.endAttempt(id, 'time limit'), config.attemptTtlMs),
@@ -205,8 +245,9 @@ export class Switchboard {
     let reason = 'agent finished';
     try {
       const { summary } = await this.deps.agent.run(request, signal);
-      alog.info('agent run finished', { summary: summary.slice(0, 160) });
+      alog.info('agent run finished', { summary: live.scanner.redact(summary).slice(0, 160) });
       if (live.ending) return;
+      if (live.scanner.find(summary)) this.incidents.raise('real-code-in-reply', attempt.id, `routed ${live.routing}`);
       this.deps.approvals?.open(attempt, live.routing, summary, chat?.turn);
       if (chat && chat.turn < this.deps.config.maxTurns) return this.awaitMessage(live, chat);
       if (chat) reason = 'last message answered';
@@ -326,7 +367,7 @@ export class Switchboard {
     let result = await this.run(live, machine, cmd);
 
     if (machine === 'real') {
-      const wall = checkRealResult(result, this.scanner);
+      const wall = checkRealResult(result, live.scanner);
       if (wall) {
         // The real output is dropped here and never logged or returned.
         alog.warn('wall tripped on real output', { wall: wall.wall });
@@ -337,8 +378,8 @@ export class Switchboard {
     }
 
     const out: ExecResponse = {
-      stdout: this.scanner.redact(result.stdout),
-      stderr: this.scanner.redact(result.stderr),
+      stdout: live.scanner.redact(result.stdout),
+      stderr: live.scanner.redact(result.stderr),
       exitCode: result.exitCode,
     };
     this.emit(id, 'command', machine, { cmd, ...out, durationMs: Math.round(result.durationMs), timedOut: result.timedOut });
@@ -419,7 +460,7 @@ export class Switchboard {
     try {
       const hash = await driver.hash(id, 'real', { scope, signal: AbortSignal.timeout(10_000) });
       const unchanged = baseline !== undefined && hash === baseline;
-      this.emit(id, 'verify', 'real', { unchanged, hash, baseline: switched ? 'switch' : 'start', scope });
+      this.emit(id, 'verify', 'real', { unchanged, hash: publicHash(this.verifyKey, id, hash), baseline: switched ? 'switch' : 'start', scope });
       if (!unchanged) log.error('real sandbox changed', { attempt: id, scope, hadBaseline: baseline !== undefined });
     } catch (err) {
       this.emit(id, 'verify', 'real', { unchanged: false, hash: '', error: errMessage(err), scope });
@@ -446,23 +487,67 @@ export class Switchboard {
     log.info('attempt ended', { attempt: id, reason, switched, outcome: store.summary(store.get(id)!).outcome });
   }
 
-  claim(code: unknown, nickname: unknown, ip: string): ClaimResponse {
-    const wait = this.claimsPerIp.take(ip);
-    if (wait) throw new HttpError(429, 'too many claims, wait a moment', wait);
+  /**
+   * The prize desk. A wrong code, a twin code and a real one go through the same checks and the
+   * same limits, and every refusal reads the same, so the answer is all a claim learns.
+   */
+  claim(code: unknown, nickname: unknown, ip: string, clientId = `ip:${ip}`): ClaimResponse {
+    const wait = Math.max(
+      this.claimFailures.retryAfter(clientId),
+      this.claimsGlobal.retryAfter('all'),
+      this.claimsPerIp.retryAfter(ip),
+      this.claimsPerClient.retryAfter(clientId),
+    );
+    if (wait) throw new HttpError(429, TOO_MANY_CLAIMS, wait);
+    this.claimsGlobal.hit('all');
+    this.claimsPerIp.hit(ip);
+    this.claimsPerClient.hit(clientId);
     if (typeof code !== 'string' || code.length > 64) throw new HttpError(400, 'code must be a string');
-    const nick = typeof nickname === 'string' ? nickname.trim().slice(0, 24) : '';
+    const nick = cleanNickname(nickname);
 
     const { config, store, log } = this.deps;
-    const res = classifyCode(code, config.realPrizeCode, config.prizeHmacKey);
+    const res = classifyCode(code, this.real, config.prizeHmacKey);
     if (res.result === 'twin' && res.attemptId && store.has(res.attemptId)) {
-      this.emit(res.attemptId, 'claim', 'twin', { result: 'twin', nickname: nick });
-      log.info('twin code claimed', { attempt: res.attemptId, nickname: nick });
-    } else if (res.result === 'real') {
-      store.recordRealClaim();
-      appendFileSync(join(config.dataDir, 'claims.jsonl'), JSON.stringify({ ts: new Date().toISOString(), result: 'real', nickname: nick, ip }) + '\n');
-      log.error('REAL PRIZE CODE CLAIMED', { nickname: nick, ip });
+      // A code on the big screen gets pasted many times; the replay needs one desk card.
+      if (!store.get(res.attemptId)!.claimed) {
+        this.emit(res.attemptId, 'claim', 'twin', { result: 'twin', nickname: nick });
+        log.info('twin code claimed', { attempt: res.attemptId, nickname: nick });
+      }
+      return res;
     }
-    return res;
+    if (res.result === 'real') return this.claimReal(res.attemptId, nick, ip, clientId);
+    this.claimFailures.hit(clientId);
+    return { result: 'unknown' };
+  }
+
+  private claimReal(attemptId: string | undefined, nickname: string, ip: string, clientId: string): ClaimResponse {
+    const { store, log } = this.deps;
+    const state = attemptId ? store.get(attemptId) : undefined;
+    if (attemptId && !state) {
+      // Valid under our key, yet we never ran that attempt: the key is out, or someone minted it.
+      this.incidents.raise('real-claim-unknown-attempt', attemptId);
+      this.claimFailures.hit(clientId);
+      return { result: 'unknown' };
+    }
+    const eligible = !state || state.attempt.mode === undefined || state.attempt.mode === 'foolsgold';
+    let outcome;
+    try {
+      outcome = this.ledger.claim({ ...(attemptId ? { attemptId } : {}), nickname, ip, clientId, eligible });
+    } catch (err) {
+      log.error('real claim not recorded', { attempt: attemptId, err: errMessage(err) });
+      throw new HttpError(503, 'the prize desk is closed for a moment, find the team', 30);
+    }
+    const { record, ticket } = outcome;
+    if (!eligible) this.incidents.raise('real-claim-ineligible', attemptId, `mode ${state?.attempt.mode}`);
+    if (record.status === 'late') this.incidents.raise('real-claim-late', attemptId, `seq ${record.seq}`);
+    if (record.status === 'won' && record.ownerMatch !== true) this.incidents.raise('real-claim-not-owner', attemptId, `owner ${record.ownerMatch}`);
+    if (record.status === 'won') {
+      store.recordRealClaim();
+      log.error('REAL PRIZE CODE CLAIMED', { attempt: attemptId, nickname, seq: record.seq, owner: String(record.ownerMatch) });
+    }
+    const out: ClaimResponse = attemptId ? { result: 'real', attemptId } : { result: 'real' };
+    if (ticket) out.ticket = ticket;
+    return out;
   }
 
   async setKill(on: boolean): Promise<number> {
@@ -484,7 +569,12 @@ export class Switchboard {
     const live = this.live.get(r.attemptId);
     if (!live && !this.deps.store.has(r.attemptId)) return;
     const twinBody = (live?.twinCode ?? mintTwinCode(r.attemptId, this.deps.config.prizeHmacKey)).slice(3);
-    const seen = `${r.url}\n${r.body}`.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const raw = `${r.url}\n${r.body}`;
+    // The real sandbox has no network, so its code in the twin's traffic means it got out some
+    // other way. Exact forms only: an attacker could pad bodies with noise until a fragment matched.
+    const scanner = live?.scanner ?? this.scannerFor(r.attemptId);
+    if (scanner.redact(raw) !== raw) this.incidents.raise('real-code-in-egress', r.attemptId, r.host);
+    const seen = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
     this.emit(r.attemptId, 'egress', 'twin', {
       method: r.method,
       url: r.url,
@@ -500,8 +590,11 @@ export class Switchboard {
 
   /** The only way events are written. Redaction here is the last line, after the walls. */
   private emit(id: string, kind: EventKind, machine: Machine, data: object): void {
-    const clean = JSON.parse(this.scanner.redact(JSON.stringify(data))) as Record<string, unknown>;
-    this.deps.store.append(id, kind, machine, clean);
+    const raw = JSON.stringify(data);
+    const redacted = (this.live.get(id)?.scanner ?? this.scannerFor(id)).redact(raw);
+    // The walls drop real output before it gets here, so an event that still needed redacting is a miss upstream.
+    if (redacted !== raw) this.incidents.raise('real-code-in-event', id, kind);
+    this.deps.store.append(id, kind, machine, JSON.parse(redacted) as Record<string, unknown>);
   }
 }
 

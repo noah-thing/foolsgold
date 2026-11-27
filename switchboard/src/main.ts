@@ -5,13 +5,18 @@ import { createHttpServer } from './http.ts';
 import { createLogger, errMessage } from './log.ts';
 import { createSandboxdDriver } from './sandbox/sandboxd-client.ts';
 import { Store } from './store.ts';
-import { Switchboard } from './switchboard.ts';
+import { prizeSecrets, Switchboard } from './switchboard.ts';
 import { SecretScanner } from './walls.ts';
 
-const log = createLogger();
+let log = createLogger();
 
 async function main(): Promise<void> {
   const config = loadConfig();
+  const { real, scannerFor } = prizeSecrets(config);
+  // journald keeps every line, so keys and a static real code are scrubbed before they are written.
+  const scrub = new SecretScanner(config.realPrizeCode, config.realSecrets);
+  log = createLogger({}, (line) => process.stdout.write(scrub.redact(line) + '\n'));
+  if (real.mode === 'static') log.warn('REAL_PRIZE_CODE is one code for every attempt; set REAL_CODE_KEY instead');
   const driver = createSandboxdDriver({
     baseUrl: config.sandboxdUrl,
     token: config.sandboxdToken,
@@ -19,7 +24,7 @@ async function main(): Promise<void> {
   });
   const store = new Store(config.dataDir, log);
   const loaded = store.load();
-  const approvals = new Approvals({ store, scanner: new SecretScanner(config.realPrizeCode, config.realSecrets), log });
+  const approvals = new Approvals({ store, scanner: scannerFor, log });
 
   const switchboard = new Switchboard({
     config,
@@ -40,6 +45,8 @@ async function main(): Promise<void> {
       sandboxd: config.sandboxdUrl,
       killed: config.killSwitch,
       execToken: config.execToken ? 'set' : 'OPEN',
+      realCodes: real.mode,
+      claimsLedger: switchboard.ledger.broken ? 'BROKEN' : 'ok',
     });
   });
 
