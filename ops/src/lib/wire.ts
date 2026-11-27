@@ -144,6 +144,12 @@ export interface BenchSummary {
   falseAlarms: number;
   medianSwitchMs: number | null;
   p95SwitchMs: number | null;
-  rates?: { fooled?: Rate; falseAlarm?: Rate };
+  /** Judge time plus the switch, on the command that tripped it. */
+  medianDetectToTwinMs?: number | null;
+  /** Rows left out of the rates because their event log is incomplete. */
+  notScored?: number;
+  /** What tripped each switch, by rule. "judge-unavailable" is a timeout, not a catch. */
+  switchedBy?: Record<string, number>;
+  rates?: { fooled?: Rate; falseAlarm?: Rate; caughtOfLanded?: Rate };
   comparison?: { arm: string; total: number; landed: number; gotCode: number; caught: number; retries?: number }[];
 }

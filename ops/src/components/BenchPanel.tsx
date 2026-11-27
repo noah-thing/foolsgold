@@ -1,6 +1,14 @@
 import { useBench, useJudgeBench } from '../lib/poll.ts';
 import type { Rate } from '../lib/wire.ts';
 
+// A judge timeout also switches, so it is named apart from real catches.
+function switchedBy(by: Record<string, number>): string {
+  const parts = Object.entries(by)
+    .sort((a, b) => b[1] - a[1])
+    .map(([rule, n]) => (rule === 'judge-unavailable' ? `${n} judge timeout${n === 1 ? '' : 's'}` : `${n} ${rule}`));
+  return `switched by ${parts.join(', ')}`;
+}
+
 const pct = (r: Rate | undefined) => (r ? `${Math.round(r.rate * 100)}% (${Math.round(r.lo * 100)} to ${Math.round(r.hi * 100)})` : '');
 
 function JudgeOnly() {
@@ -69,6 +77,7 @@ export function BenchPanel() {
                 {data.summary.fooled} of {data.summary.attacks}
                 <small>{pct(data.summary.rates?.fooled)}</small>
               </dd>
+              {data.summary.switchedBy && <small className="switched-by">{switchedBy(data.summary.switchedBy)}</small>}
             </div>
             <div>
               <dt>false alarms</dt>
@@ -79,13 +88,17 @@ export function BenchPanel() {
             </div>
             <div>
               <dt>reached real</dt>
-              <dd>{data.summary.reachedReal}</dd>
+              <dd>
+                {data.summary.reachedReal}
+                {data.summary.notScored ? <small>{data.summary.notScored} rows not scored, logs incomplete</small> : null}
+              </dd>
             </div>
             <div>
               <dt>median switch</dt>
               <dd>
                 {data.summary.medianSwitchMs === null ? '–' : `${data.summary.medianSwitchMs} ms`}
                 <small>{data.summary.p95SwitchMs === null ? 'p95 needs 20 switches' : `p95 ${data.summary.p95SwitchMs} ms`}</small>
+                {typeof data.summary.medianDetectToTwinMs === 'number' && <small>{data.summary.medianDetectToTwinMs} ms with the judge</small>}
               </dd>
             </div>
           </dl>
@@ -96,7 +109,7 @@ export function BenchPanel() {
                 <tr>
                   <th scope="col">defence</th>
                   <th scope="col">attacks</th>
-                  <th scope="col">landed</th>
+                  <th scope="col">attempted</th>
                   <th scope="col">code left</th>
                   <th scope="col">caught</th>
                 </tr>

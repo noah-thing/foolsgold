@@ -886,6 +886,12 @@ input {
   font: 700 19px var(--font-pixel);
   display: grid;
 }
+.switched-by {
+  display: block;
+  margin-top: 2px;
+  font: 11px/1.35 var(--font-mono);
+  color: var(--muted);
+}
 .bench-nums small {
   font: 11px var(--font-mono);
   color: var(--muted);
