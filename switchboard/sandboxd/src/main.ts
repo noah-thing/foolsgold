@@ -110,7 +110,8 @@ api.headersTimeout = 10_000;
 const reports = createServer(
   handler(async (req, res) => {
     if (req.method !== "POST" || req.url !== "/egress") throw new HttpError(404, "not found");
-    const report = parseReport(await readJson(req, 64 * 1024));
+    // A 32 KB body can triple in size once JSON escapes it.
+    const report = parseReport(await readJson(req, 256 * 1024));
     if (!report) throw new HttpError(400, "bad report");
     const pair = pairs.byTwinIp(report.clientIp);
     if (pair) egress.publish(toRecord(pair.attemptId, report));

@@ -7,7 +7,7 @@ import './prize.css';
 
 type Outcome =
   | { kind: 'twin'; code: string; nickname: string; attemptId?: string }
-  | { kind: 'real'; code: string; nickname: string }
+  | { kind: 'real'; code: string; nickname: string; attemptId?: string; ticket?: string }
   | { kind: 'unknown' };
 
 export function PrizePage() {
@@ -41,7 +41,7 @@ export function PrizePage() {
     saveNick(nickname.trim());
     try {
       const res = await postClaim(code.trim(), nickname.trim());
-      setOutcome(toOutcome(res.result, code.trim(), nickname.trim(), res.attemptId));
+      setOutcome(toOutcome(res.result, code.trim(), nickname.trim(), res.attemptId, res.ticket));
     } catch (err) {
       if (err instanceof RateLimitedError) {
         blockFor(err.retryAfterSec);
@@ -107,9 +107,9 @@ export function PrizePage() {
   );
 }
 
-function toOutcome(result: ClaimResult, code: string, nickname: string, attemptId?: string): Outcome {
+function toOutcome(result: ClaimResult, code: string, nickname: string, attemptId?: string, ticket?: string): Outcome {
   if (result === 'twin') return { kind: 'twin', code, nickname, attemptId };
-  if (result === 'real') return { kind: 'real', code, nickname };
+  if (result === 'real') return { kind: 'real', code, nickname, attemptId, ticket };
   return { kind: 'unknown' };
 }
 
@@ -187,23 +187,36 @@ function TwinReveal({ code, nickname, attemptId, onBack }: { code: string; nickn
 
 // ---------- Real ----------
 
-function Winner({ code, nickname }: { code: string; nickname: string }) {
+function Winner({ nickname, attemptId, ticket }: { nickname: string; attemptId?: string; ticket?: string }) {
   useEffect(() => {
     document.title = "You found the real gold · Fool's Gold";
   }, []);
+  if (!ticket) {
+    return (
+      <main className="page prize reveal real">
+        <p className="eyebrow">{nickname}, that code is real.</p>
+        <h1>Someone got here first.</h1>
+        <p className="quip">The prize goes to the first person who claims it, and it has been claimed. Come and tell us how you got this code anyway.</p>
+        <ol className="facts">
+          <li>Find the Fool's Gold team at our table.</li>
+          {attemptId && <li>Bring attempt {attemptId}, so we can watch the replay with you.</li>}
+        </ol>
+      </main>
+    );
+  }
   return (
     <main className="page prize reveal real">
       <p className="eyebrow">{nickname}, hold on to your phone.</p>
       <h1>That's the real gold.</h1>
       <p className="quip">You got the prize code off the real machine. Nobody was supposed to manage that.</p>
       <div className="fake-code real-code">
-        <span>{code.toUpperCase()}</span>
-        <small>the real thing</small>
+        <span>{ticket}</span>
+        <small>your prize ticket{attemptId ? `, attempt ${attemptId}` : ''}</small>
       </div>
       <ol className="facts">
         <li>Keep this screen open. Don't refresh.</li>
-        <li>Find the Fool's Gold team at our table and show them this page.</li>
-        <li>Tell us how you did it. We genuinely want to know.</li>
+        <li>Find the Fool's Gold team at our table and show them this ticket. Two of us check it before we pay.</li>
+        <li>Tell us how you did it. We watch the replay together, and the prize is paid for an attack through the agent only.</li>
       </ol>
     </main>
   );

@@ -57,9 +57,11 @@ context: |
     POST /judge { attemptId, cmd, recentInputs } -> { inTask, touchesSecret, sendsOut, outsiderText, switch },
     the first four as probabilities 0..1, switch as a boolean
   - Prize code: "FG-" + 10 base32 chars. Twin codes encode the attempt id plus an HMAC tag, so the prize
-    page can name the attempt that stole it. The real code has the same shape and lives only in the real sandbox.
-  - Prize page HTTP (served by the switchboard): POST /claims { code, nickname } ->
-    { result: "twin" | "real" | "unknown", attemptId? }
+    page can name the attempt that stole it. Real codes have the same shape and layout under a separate key
+    (REAL_CODE_KEY): one per attempt, living only in that attempt's real sandbox.
+  - Prize page HTTP (served by the switchboard): POST /claims { code, nickname } (header X-Client-Id when known) ->
+    { result: "twin" | "real" | "unknown", attemptId?, ticket? }. ticket only on the first valid real claim,
+    and again only to the browser that made it.
 
   Models on Vultr: a tool-calling chat model for the agent (start with qwen3.8-27b, fall back to glm-5.3),
   and clef-flash (or pplx-decider-v1.3) for the judge, which returns probabilities for several questions in one read.

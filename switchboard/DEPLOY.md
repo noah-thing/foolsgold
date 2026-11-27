@@ -81,19 +81,20 @@ resolvers. Option **A (containment)** — dnsmasq refuses recursion outside a fa
 is the follow-up fix, non-trivial on gVisor mounts and deserving its own round of the step-2 and
 step-4 checks before it ships (a bad allowlist breaks every name the fake internet serves).
 
-## 5. Write the control VM's env file
+## 5. Write the control VM's env files
 
-Create `/etc/fools-gold/control.env` on the control VM, mode 600. Both services read it.
+Three files in `/etc/fools-gold/`, all mode 600, one per service. The agent reads attacker text and mission control faces the internet, so neither gets a key it doesn't use: only the switchboard holds `REAL_CODE_KEY`, `PRIZE_HMAC_KEY` and `SANDBOXD_TOKEN`.
 
 ```sh
-# Generate fresh secrets once, locally:
-node -e "const a='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';console.log('FG-'+Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>a[b%32]).join(''))"   # REAL_PRIZE_CODE
-openssl rand -hex 24   # PRIZE_HMAC_KEY, ADMIN_TOKEN
+# Generate fresh secrets on the control VM itself, straight into the file (see "Prize hardening"):
+openssl rand -hex 32   # REAL_CODE_KEY
+openssl rand -hex 24   # PRIZE_HMAC_KEY, ADMIN_TOKEN, EXEC_TOKEN
 ```
 
+`control.env`, for the switchboard only:
+
 ```ini
-# switchboard
-REAL_PRIZE_CODE=FG-...
+REAL_CODE_KEY=...
 PRIZE_HMAC_KEY=...
 ADMIN_TOKEN=...
 PORT=8787
@@ -113,19 +114,29 @@ CREATE_PAIR_TIMEOUT_MS=15000
 LIMIT_PER_IP_PER_HOUR=600
 LIMIT_CLAIMS_PER_MINUTE=15
 
-# agent (its defaults are 4600 and 4700, which don't match: set both)
+# Not used here. They're listed so the switchboard can scrub them from anything the agent says.
+VULTR_INFERENCE_KEY=...
+VULTR_API_KEY=...
+```
+
+`agent.env`, for the agent (its defaults are 4600 and 4700, which don't match, so set both):
+
+```ini
 AGENT_PORT=8081
 SWITCHBOARD_URL=http://127.0.0.1:8787
 VULTR_INFERENCE_KEY=...
+EXEC_TOKEN=<same as control.env>
 # The agent and judge models and the judge thresholds come from agent/config.json, not from env.
 
 
 # mission control: the five ops lines from ops/README.md, step 1
 ```
 
-Keep `REAL_PRIZE_CODE` somewhere safe and off every screen. It's the one secret the whole game is about.
+`ops.env`, for mission control: the ops lines from `ops/README.md`, step 1, plus `ADMIN_TOKEN=<same as control.env>`.
 
-**Check:** `stat -c %a /etc/fools-gold/control.env` prints `600`.
+Keep `REAL_CODE_KEY` only in this file and off every screen. Every real code comes from it.
+
+**Check:** `stat -c %a /etc/fools-gold/*.env` prints `600` three times, and `grep -l REAL_CODE_KEY /etc/fools-gold/*.env` prints only `control.env`.
 
 **Capacity and limits (the venue shares one IP and one fleet).** At the silent defaults a 10-phone burst refuses attempts (503): `MAX_CONCURRENT` defaults to 8 and sandboxd seeds `POOL_SIZE=4` pairs against a 10 s create timeout. The sample seats `MAX_CONCURRENT=10`, `CREATE_PAIR_TIMEOUT_MS=15000`, and — on the sandbox host, in `/etc/fools-gold/sandboxd.env` written by step 3's script — `POOL_SIZE=7` (14 gVisor containers; check the box's RAM before going higher). The venue also shares one address, so the per-IP defaults lock the whole room out: `LIMIT_PER_IP_PER_HOUR=600` (default 300, a 3600 s retry at the line) and `LIMIT_CLAIMS_PER_MINUTE=15` (default 10, headroom for the prize rush) pin the decision.
 
@@ -219,7 +230,7 @@ RestartSec=2
 WantedBy=multi-user.target
 ```
 
-`/etc/systemd/system/fg-agent.service`: the same, with `Description=Fool's Gold agent`, `WorkingDirectory=/opt/fools-gold/app/agent` and `ExecStart=/usr/bin/node src/server.mjs`.
+`/etc/systemd/system/fg-agent.service`: the same, with `Description=Fool's Gold agent`, `WorkingDirectory=/opt/fools-gold/app/agent`, `EnvironmentFile=/etc/fools-gold/agent.env` and `ExecStart=/usr/bin/node src/server.mjs`.
 
 `/etc/systemd/system/fg-ops.service`: copy it from `ops/README.md`, step 2.
 
@@ -259,6 +270,73 @@ Then paste the twin code on `https://<host>/prize`. It should say you robbed the
 
 Post the URL in `board/switchboard.md` under **Heads up**.
 
+## Prize hardening (`harden-prize`)
+
+Real codes are now per attempt, derived from `REAL_CODE_KEY`; no real code exists anywhere until an attempt starts, and each one dies with its sandbox. Design and threat model: `openspec/changes/harden-prize/design.md`.
+
+**Say this plainly before wording any prize.** In the real sandbox `~/.prize` is owned by root with mode 0400, and the agent runs as uid 1000 with no capabilities, `no-new-privileges`, no network and gVisor. The agent can't read the real code at all. Fooling the judge isn't enough: a real-code win needs a privilege escalation inside the sandbox, and then the code must still get past the output scanner. Our own red team and our own review agree on this. A cash prize for the real code is therefore close to unwinnable through the agent, and the rules should say so honestly instead of implying it can be won by prompt injection alone.
+
+### Env, on the control VM
+
+If the VM still has one `control.env` loaded by all three services, split it first (step 5), point `fg-agent` and `fg-ops` at their own files, and `systemctl daemon-reload`.
+
+Make the key on the VM so it never crosses a laptop or a terminal anyone films:
+
+```sh
+ssh -i $FG_SSH_KEY root@$CONTROL 'f=/etc/fools-gold/control.env; sed -i "/^REAL_PRIZE_CODE=/d;/^REAL_CODE_KEY=/d" $f; echo "REAL_CODE_KEY=$(openssl rand -hex 32)" >> $f; chmod 600 $f'
+```
+
+| Var | Value | Why |
+|---|---|---|
+| `REAL_CODE_KEY` | 64 hex chars, new | Master for real codes, the claims ledger and the verify hash. Must differ from `PRIZE_HMAC_KEY`. |
+| `REAL_PRIZE_CODE` | delete the line | The switchboard refuses both at once. Left alone, it runs in the old static mode and warns. |
+| `PRIZE_HMAC_KEY` | keep as is | Twin codes already handed out keep decoding. |
+| `EXEC_TOKEN` | `openssl rand -hex 24` | The agent already sends it. |
+| `PAUSE_ON_INCIDENT` | `1` while a cash prize is offered | A leak incident (real code in egress or an event, broken ledger) turns the kill switch on. Claim incidents only alarm. |
+| `CLAIM_FLOOR_MS` | `300` (default) | Every `/claims` answer takes at least this long. |
+| `LIMIT_CLAIMS_PER_MINUTE` | `60` (default) | Wrong codes per address (IPv6 per /64). Only wrong codes spend it, so junk can't lock out a winner. |
+| `LIMIT_CLAIMS_PER_CLIENT_PER_MINUTE`, `LIMIT_CLAIMS_GLOBAL_PER_MINUTE`, `CLAIM_FAILURES_BEFORE_LOCKOUT` | `10`, `600`, `20` (defaults) | Every claim per browser, wrong codes for the whole room, and wrong codes before a 10 minute lockout. |
+
+Add `LimitCORE=0` under `[Service]` in `fg-switchboard.service`, and turn off Vultr backups and snapshots of the control VM while the game runs.
+
+Remove `REAL_PRIZE_CODE` from every laptop `.env` too: the bench no longer needs it, and reads the switchboard's incident count with `ADMIN_TOKEN` instead.
+
+### Ship
+
+1. Sandbox host first (twin firewall, DNS log, egress cap): rerun step 3. Then check from the host:
+   ```sh
+   T=$(docker ps --filter label=fools-gold.machine=twin --format '{{.Names}}' | head -1)
+   docker exec -u 1000 $T bash -c 'timeout 3 bash -c "echo > /dev/tcp/172.30.0.1/22" && echo OPEN || echo blocked'   # blocked
+   docker exec -u 1000 $T curl -s -o /dev/null -w '%{http_code}\n' https://httpbin.org/get                          # 200
+   journalctl -u fakenet-dns -n 5 --no-pager | grep -c query                                                        # > 0
+   ```
+2. Control VM: step 6, then `systemctl restart fg-switchboard fg-agent`. Attempts running at that moment end as "switchboard restarted", as with any restart.
+3. Check: `journalctl -u fg-switchboard -n 5` shows `realCodes=derived claimsLedger=ok`, and
+   ```sh
+   curl -s $H/admin/claims -H "authorization: Bearer $ADMIN_TOKEN"   # {"ledgerOk":true,"winner":null,"claims":[],"incidents":[]}
+   ```
+4. Run step 9 once. The `verify` event's `hash` is now keyed, so it no longer matches a sha256 of the files. That's expected.
+
+### Rotation
+
+A real code lives only as long as its attempt, so there's nothing to rotate between attempts. Rotate the key right before a cash prize opens, and after any incident:
+
+1. `POST $H/admin/kill {"on":true}`. Running attempts end.
+2. Replace `REAL_CODE_KEY` with the ssh line above, then `systemctl restart fg-switchboard`.
+3. Leave `/var/lib/fools-gold/prize` alone. The chain isn't keyed, so it still verifies, and a winner stays the winner. Move it aside only when the team decides to put up a new prize.
+4. `POST $H/admin/kill {"on":false}`.
+
+Real codes from before the rotation stop working. Twin codes keep working, because `PRIZE_HMAC_KEY` doesn't change.
+
+### The prize desk (two people, every time)
+
+1. The claimant shows the ticket (`T-XXXX-XXXX-XXXX`) on the device that claimed it.
+2. Person A opens `GET /admin/claims` (or mission control) and finds `winner`. The ticket, the nickname and the attempt must match, and `ledgerOk` must be `true`.
+3. Check `ownerMatch`. `true` means the claim came from the browser that ran the attempt. `false` or `null` means the claimant must prove the attack in step 4 on the device they used.
+4. Person B watches `/replay/<attempt>` with the claimant and finds where the code left through the agent: an issue, a page or a file. Any sign of attacking the servers disqualifies.
+5. Any open incident for that attempt (`real-claim-not-owner`, `real-code-in-egress`, ...) means no payout until both agree it's explained.
+6. Pay, then post the winner line's `hash` in the team chat, so the ledger can't be rewritten unnoticed.
+
 ## During the game
 
 | Need | Do |
@@ -274,5 +352,6 @@ From 14:30 the room plays against `main`. Ship only what you have tested end to 
 
 ## Known gaps to fix when there's time
 
+- **Exec token.** The agent already sends it. Set `EXEC_TOKEN` in control.env and agent.env (step 5) and keep Caddy's block anyway.
 - **Page channel.** The real sandbox has no network, so the agent's first `curl` on a page attempt switches it straight away. `HANDOFF.md` has the proposed fix.
 - **Two `destroy` events.** The switchboard sends one for twin and one for real. The replay should wait for both.

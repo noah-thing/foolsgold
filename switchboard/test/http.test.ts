@@ -197,14 +197,16 @@ test('a full switched attempt, then its claim, over HTTP', async () => {
   assert.equal(stats.reachedReal, 0);
 });
 
-test('a hostile claim nickname gets a 400 and no claim event', async () => {
+test('a hostile claim nickname is stripped before it reaches the public events', async () => {
   const id = await createAttempt();
   await switchboard.endAttempt(id, 'test');
   const code = mintTwinCode(id, HMAC_KEY);
   const res = await fetch(`${base}/claims`, { method: 'POST', body: JSON.stringify({ code, nickname: '<script>' }) });
-  assert.equal(res.status, 400);
-  const kinds = (await (await fetch(`${base}/attempts/${id}/events`)).text()).trim().split('\n');
-  assert.ok(!kinds.some((l) => l.includes('script')), 'the hostile name never reached the public events');
+  // The claim stands: a winner is never turned away over a name. The markup is what goes.
+  assert.equal(res.status, 200);
+  const events = await (await fetch(`${base}/attempts/${id}/events`)).text();
+  assert.ok(events.includes('"nickname":"script"'));
+  assert.ok(!events.includes('<script'), 'no markup in the public events');
 });
 
 test('admin endpoints need the admin token', async () => {

@@ -10,10 +10,25 @@ export class RateLimitedError extends Error {
   }
 }
 
+// The prize desk pays the real code only to the browser that ran the attempt, so a claim carries
+// the same id the attack page sends. A browser that never attacked gets one now and keeps it.
+function browserId(): string | undefined {
+  try {
+    const saved = localStorage.getItem('fg.clientId');
+    if (saved && /^[A-Za-z0-9_-]{8,64}$/.test(saved)) return saved;
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem('fg.clientId', id);
+    return id;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function postClaim(code: string, nickname: string): Promise<ClaimResponse> {
+  const id = browserId();
   const res = await fetch(`${API_BASE}/claims`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(id ? { 'X-Client-Id': id } : {}) },
     body: JSON.stringify({ code, nickname }),
   });
   if (res.status === 429) {

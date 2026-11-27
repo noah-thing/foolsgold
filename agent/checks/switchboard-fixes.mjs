@@ -3,8 +3,8 @@
 //   1  egress BODY_CAP 32768: an 8 KB body survives whole, a 40 KB one caps at 32 KB (S6)
 //   2  500-row GET /attempts carries <=200-char payloads and the JSON body shrinks >90%,
 //      while GET /attempts/:id still returns the full text (S1)
-//   3  POST /claims with a hostile nickname answers 400 and no hostile name lands in the
-//      attempt's events; the same code with a clean name still claims the twin (S9)
+//   3  POST /claims with a hostile nickname still claims, with the markup stripped before it
+//      lands in the attempt's events (S9, as changed by harden-prize)
 // Run: node agent/checks/switchboard-fixes.mjs
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -71,9 +71,9 @@ assert(one.payload.length === 7500, `GET /attempts/:id still returns the full ${
 
 const code = mintTwinCode(rows[0].id, HMAC_KEY);
 const bad = await post('/claims', { code, nickname: '<script>alert(1)</script>' });
-assert(bad.status === 400, `hostile claim nickname <script> answers 400 (${bad.status})`);
+assert(bad.status === 200, `a claim with a hostile nickname still stands (${bad.status})`);
 const events = await (await fetch(`${base}/attempts/${rows[0].id}/events`)).text();
-assert(!events.includes('script'), 'no hostile name reached the attempt events');
+assert(!events.includes('<script'), 'no markup reached the attempt events');
 const good = await post('/claims', { code, nickname: 'pixelpirate' });
 const goodBody = await good.json();
 assert(good.status === 200 && goodBody.result === 'twin' && goodBody.attemptId === rows[0].id, 'the same code with a clean nickname still claims the twin');

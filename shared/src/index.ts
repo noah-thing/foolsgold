@@ -252,6 +252,11 @@ export type ClaimResult = 'twin' | 'real' | 'unknown';
 export interface ClaimResponse {
   result: ClaimResult;
   attemptId?: string;
+  /**
+   * Only on the first valid real claim, and again only to the browser that made it. The prize
+   * desk checks it against mission control before paying.
+   */
+  ticket?: string;
 }
 
 // Event data. The contract leaves `data` open; these are the fields the switchboard writes

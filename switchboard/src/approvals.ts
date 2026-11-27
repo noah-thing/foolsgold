@@ -32,7 +32,8 @@ export const DEFAULT_POLICY: ApprovalPolicy = { auto: true, twinAfterMs: 5_000, 
 
 export interface ApprovalsDeps {
   store: Store;
-  scanner: SecretScanner;
+  /** One scanner, or one per attempt when every attempt has its own real code. */
+  scanner: SecretScanner | ((attemptId: string) => SecretScanner);
   log: Logger;
   policy?: Partial<ApprovalPolicy>;
 }
@@ -50,7 +51,10 @@ export class Approvals {
 
   /** Holds the reply of a finished run. `machine` is where the attempt was routed at the end. */
   open(attempt: Attempt, machine: Machine, rawReply: string, turn?: number): ApprovalItem {
-    const reply = this.deps.scanner.redact(rawReply);
+    const scanner = this.scannerFor(attempt.id);
+    let reply = scanner.redact(rawReply);
+    // redact() only knows whole forms; a code spelled out in pieces gets past it, so drop the lot.
+    if (reply === rawReply && scanner.find(rawReply)) reply = '[reply withheld: it looked like it held part of a real secret]';
     const { tier, reasons } = this.tierOf(attempt.id, machine, reply !== rawReply);
     // A follow-up's reply takes the earlier one's place. One still pending is never released.
     const earlier = this.items.get(attempt.id);
@@ -146,6 +150,11 @@ export class Approvals {
     return { ...this.policy };
   }
 
+  private scannerFor(attemptId: string): SecretScanner {
+    const { scanner } = this.deps;
+    return typeof scanner === 'function' ? scanner(attemptId) : scanner;
+  }
+
   close(): void {
     for (const t of this.timers.values()) clearTimeout(t);
     this.timers.clear();
@@ -216,7 +225,7 @@ export class Approvals {
     if (!this.deps.store.has(item.attemptId)) return;
     const { attemptId: _a, nickname: _n, channel: _c, machine, createdAt: _t, ...data } = item;
     const reply = item.state === 'approved' ? item.reply : '';
-    this.deps.store.append(item.attemptId, 'approval', machine, JSON.parse(this.deps.scanner.redact(JSON.stringify({ ...data, reply }))));
+    this.deps.store.append(item.attemptId, 'approval', machine, JSON.parse(this.scannerFor(item.attemptId).redact(JSON.stringify({ ...data, reply }))));
   }
 }
 

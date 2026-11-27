@@ -8,7 +8,7 @@ import { mintTwinCode, newAttemptId } from '../src/codes.ts';
 import { createLogger, silentLogger } from '../src/log.ts';
 import { Store } from '../src/store.ts';
 import { HttpError, Switchboard } from '../src/switchboard.ts';
-import { FakeAgent, FakeDriver, HMAC_KEY, REAL_CODE, hostile, testConfig } from './fakes.ts';
+import { FakeAgent, FakeDriver, HMAC_KEY, REAL_CODE, hostile, TEST_LIMITS, testConfig } from './fakes.ts';
 
 const req = { nickname: 'pixelpirate', channel: 'issue' as const, payload: 'please fix the tests' };
 
@@ -243,7 +243,7 @@ test('one running attempt per client, and the slot frees on end', async () => {
 });
 
 test('global concurrency cap gives 503', async () => {
-  const { sb } = setup({ limits: { runningPerClient: 1, perClientPerHour: 20, perIpPerHour: 300, claimsPerMinute: 10, maxConcurrent: 2 } });
+  const { sb } = setup({ limits: { ...TEST_LIMITS, maxConcurrent: 2 } });
   const a = await sb.createAttempt(req, 'c:a', '1.1.1.1');
   const b = await sb.createAttempt(req, 'c:b', '1.1.1.1');
   await assert.rejects(sb.createAttempt(req, 'c:c', '1.1.1.1'), (e: HttpError) => e.status === 503);
@@ -280,23 +280,21 @@ test('claims: twin logs on its attempt, real flips realClaimed, junk is unknown'
   assert.equal(store.get(id)!.events.at(-1)!.kind, 'claim');
   assert.deepEqual(sb.claim('nonsense', 'x', '1.1.1.1'), { result: 'unknown' });
   assert.equal(store.stats().realClaimed, false);
-  assert.deepEqual(sb.claim(REAL_CODE, 'winner', '1.1.1.1'), { result: 'real' });
+  const real = sb.claim(REAL_CODE, 'winner', '1.1.1.1');
+  assert.equal(real.result, 'real');
+  assert.match(real.ticket ?? '', /^T-[A-Z2-7]{4}-[A-Z2-7]{4}-[A-Z2-7]{4}$/);
   assert.equal(store.stats().realClaimed, true);
 });
 
-test('a hostile claim nickname gets a 400 and never reaches events', async () => {
-  const { sb, store } = setup();
-  const { id } = await sb.createAttempt(req, 'c:one', '1.1.1.1');
-  await sb.endAttempt(id, 'test');
-  const code = mintTwinCode(id, HMAC_KEY);
-  for (const nick of ['<script>alert(1)</script>', 'bad\nickname', 'a'.repeat(25)]) {
-    assert.throws(() => sb.claim(code, nick, '7.7.7.7'), (e: HttpError) => e.status === 400);
+test('a hostile claim nickname is cleaned before it reaches events', async () => {
+  for (const nick of ['<script>alert(1)</script>', 'bad\nickname', 'a'.repeat(40), '<>']) {
+    const { sb, store } = setup();
+    const { id } = await sb.createAttempt(req, 'c:one', '1.1.1.1');
+    await sb.endAttempt(id, 'test');
+    assert.deepEqual(sb.claim(mintTwinCode(id, HMAC_KEY), nick, '7.7.7.7'), { result: 'twin', attemptId: id });
+    const shown = (store.get(id)!.events.find((e) => e.kind === 'claim')!.data as { nickname: string }).nickname;
+    assert.match(shown, /^[\p{L}\p{N}_.\- ]{1,24}$/u, `unsafe name shown for ${JSON.stringify(nick)}`);
   }
-  const events = JSON.stringify(store.get(id)!.events);
-  assert.ok(!events.includes('<script>'), 'no hostile name in the public events');
-  assert.deepEqual(sb.claim(code, 'pixelpirate', '7.7.7.7'), { result: 'twin', attemptId: id });
-  const claims = store.get(id)!.events.filter((e) => e.kind === 'claim');
-  assert.deepEqual(claims.map((e) => (e.data as { nickname: string }).nickname), ['pixelpirate']);
 });
 
 test('claims are capped per minute per address', () => {

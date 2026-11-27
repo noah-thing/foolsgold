@@ -24,7 +24,8 @@ export interface FakenetReport {
   status: number;
 }
 
-const BODY_CAP = 32768;
+// Big enough that a code can't hide past the end of what the switchboard scans.
+const BODY_CAP = 32 * 1024;
 const BACKLOG = 200;
 
 function str(v: unknown, max: number): string {

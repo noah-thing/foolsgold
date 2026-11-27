@@ -36,9 +36,10 @@ open http://127.0.0.1:8790/ops/
 
 This follows `switchboard/DEPLOY.md`. `pnpm -r build` in step 6 already builds `ops/dist`.
 
-1. Add the ops lines to `/etc/fools-gold/control.env`. `ADMIN_TOKEN` is already there for the switchboard, and the ops server reads the same line.
+1. Write `/etc/fools-gold/ops.env`, mode 600. Mission control gets its own file so it never holds the switchboard's prize keys (`REAL_CODE_KEY`, `PRIZE_HMAC_KEY`, `SANDBOXD_TOKEN`). Copy `ADMIN_TOKEN` from `control.env`.
 
    ```ini
+   ADMIN_TOKEN=...           # same as control.env
    OPS_PASSWORD=...          # openssl rand -base64 18
    OPS_SESSION_SECRET=...    # openssl rand -hex 32
    OPS_COOKIE_SECURE=1
@@ -55,7 +56,7 @@ This follows `switchboard/DEPLOY.md`. `pnpm -r build` in step 6 already builds `
 
    [Service]
    WorkingDirectory=/opt/fools-gold/app/ops
-   EnvironmentFile=/etc/fools-gold/control.env
+   EnvironmentFile=/etc/fools-gold/ops.env
    Environment=SWITCHBOARD_URL=http://127.0.0.1:8787
    ExecStart=/usr/bin/node server/main.ts
    Restart=always

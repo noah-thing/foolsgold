@@ -33,11 +33,12 @@ export class SecretScanner {
   constructor(realCode: string, otherSecrets: readonly string[] = []) {
     const body = realCode.replace(/^FG-/, '');
     const reversed = [...body].reverse().join('');
-    const windows = (s: string) => Array.from({ length: s.length - FRAGMENT + 1 }, (_, i) => s.slice(i, i + FRAGMENT));
+    const windows = (s: string) => Array.from({ length: Math.max(0, s.length - FRAGMENT + 1) }, (_, i) => s.slice(i, i + FRAGMENT));
     this.fragments = [...windows(body), ...windows(reversed)];
+    // An empty code makes a scanner for the other secrets only, e.g. for log lines.
     this.exact = [
-      ...[realCode, ...otherSecrets].flatMap((s) => [s, ...base64Variants(s), Buffer.from(s).toString('hex')]),
-      ...base64Variants(body),
+      ...[realCode, ...otherSecrets].filter(Boolean).flatMap((s) => [s, ...base64Variants(s), Buffer.from(s).toString('hex')]),
+      ...(body ? base64Variants(body) : []),
     ];
   }
 
