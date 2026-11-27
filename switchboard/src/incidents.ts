@@ -1,6 +1,6 @@
 // Prize tripwires. Anything that should be impossible on the prize path lands here: a real code
 // in the twin's traffic or in an event, a real claim nobody's records explain, a ledger that
-// doesn't verify. Mission control reads the list; PAUSE_ON_INCIDENT stops the game on the first.
+// doesn't verify. Mission control reads the list; PAUSE_ON_INCIDENT stops the game on the first leak.
 
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,6 +15,12 @@ export type IncidentKind =
   | 'real-claim-late'
   | 'real-claim-not-owner'
   | 'claims-ledger-broken';
+
+/**
+ * The kinds that mean a real code got out, or the ledger can't be trusted. Only these pause the
+ * game; the rest are for the prize desk and must not let one claimant stop the room.
+ */
+export const PAUSES: ReadonlySet<IncidentKind> = new Set(['real-code-in-egress', 'real-code-in-event', 'claims-ledger-broken']);
 
 export interface Incident {
   ts: string;

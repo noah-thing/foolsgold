@@ -3,7 +3,7 @@
 // prize; nothing ever rewrites a line, so the order of claims is the order on disk.
 
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
-import { appendFileSync, closeSync, fsyncSync, mkdirSync, openSync, readFileSync, writeSync } from 'node:fs';
+import { appendFileSync, closeSync, fstatSync, fsyncSync, ftruncateSync, mkdirSync, openSync, readFileSync, truncateSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Logger } from './log.ts';
 
@@ -38,6 +38,8 @@ function lineHash(prev: string, body: Omit<ClaimRecord, 'hash'>): string {
   return createHash('sha256').update(prev).update(JSON.stringify(body)).digest('hex');
 }
 
+export type WriteFn = (fd: number, data: Buffer) => number;
+
 function sameText(a: string, b: string): boolean {
   const x = Buffer.from(a);
   const y = Buffer.from(b);
@@ -52,8 +54,12 @@ export class ClaimLedger {
   private readonly records: ClaimRecord[] = [];
   private readonly owners = new Map<string, string>();
   private brokenAt: number | null = null;
+  /** Bytes of whole, verified lines. Anything past it is a torn write and is cut before the next append. */
+  private size = 0;
+  private readonly write: WriteFn;
 
-  constructor(dataDir: string, key: string, log: Logger) {
+  constructor(dataDir: string, key: string, log: Logger, write: WriteFn = (fd, data) => writeSync(fd, data)) {
+    this.write = write;
     const dir = join(dataDir, 'prize');
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     this.file = join(dir, 'claims.jsonl');
@@ -62,29 +68,58 @@ export class ClaimLedger {
     this.log = log;
   }
 
-  /** Reads both files back. A chain that doesn't verify stops every payout until a person looks. */
+  /**
+   * Reads both files back. A torn last line is a claim that was never answered (the answer waits
+   * for the fsync), so it is cut off. A line that doesn't verify anywhere else stops every payout
+   * until a person looks.
+   */
   load(): void {
+    let buf: Buffer;
+    try {
+      buf = readFileSync(this.file);
+    } catch {
+      buf = Buffer.alloc(0);
+    }
     let prev = GENESIS;
-    for (const [i, line] of this.lines(this.file).entries()) {
-      try {
-        const r = JSON.parse(line) as ClaimRecord;
-        const { hash, ...body } = r;
-        if (r.prev !== prev || r.seq !== i || !sameText(lineHash(prev, body), hash)) throw new Error('chain mismatch');
-        this.records.push(r);
-        prev = hash;
-      } catch {
-        this.brokenAt = i;
-        this.log.error('claims ledger does not verify, payouts are frozen', { line: i });
+    let offset = 0;
+    while (offset < buf.length) {
+      const nl = buf.indexOf(10, offset);
+      const end = nl === -1 ? buf.length : nl + 1;
+      const record = this.verify(buf.subarray(offset, nl === -1 ? buf.length : nl).toString('utf8'), prev);
+      if (record && nl !== -1) {
+        this.records.push(record);
+        prev = record.hash;
+        offset = end;
+        continue;
+      }
+      if (end === buf.length) {
+        this.log.warn('claims ledger ends in a torn line, cutting it off', { line: this.records.length, bytes: end - offset });
+        truncateSync(this.file, offset);
         break;
       }
+      this.brokenAt = this.records.length;
+      this.log.error('claims ledger does not verify, payouts are frozen', { line: this.records.length });
+      break;
     }
+    this.size = offset;
     for (const line of this.lines(this.ownersFile)) {
       try {
         const o = JSON.parse(line) as { id: string; c: string };
         this.owners.set(o.id, o.c);
       } catch {
-        // A torn last line from a crash. The owner is simply unknown, which pays nothing.
+        // A torn line from a crash. That owner is unknown, which the desk checks by hand.
       }
+    }
+  }
+
+  private verify(line: string, prev: string): ClaimRecord | null {
+    try {
+      const r = JSON.parse(line) as ClaimRecord;
+      const { hash, ...body } = r;
+      if (r.prev !== prev || r.seq !== this.records.length || typeof hash !== 'string') return null;
+      return sameText(lineHash(prev, body), hash) ? r : null;
+    } catch {
+      return null;
     }
   }
 
@@ -107,7 +142,8 @@ export class ClaimLedger {
   recordOwner(attemptId: string, clientId: string): void {
     const c = this.tag('client', clientId);
     this.owners.set(attemptId, c);
-    appendFileSync(this.ownersFile, JSON.stringify({ id: attemptId, c }) + '\n', { mode: 0o600 });
+    // The leading newline keeps a line torn by an earlier crash from swallowing this one.
+    appendFileSync(this.ownersFile, '\n' + JSON.stringify({ id: attemptId, c }) + '\n', { mode: 0o600 });
   }
 
   /**
@@ -156,11 +192,25 @@ export class ClaimLedger {
     return `T-${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8)}`;
   }
 
+  /** All of the line reaches the disk, or none of it does and the claim throws. */
   private append(record: ClaimRecord): void {
+    const data = Buffer.from(JSON.stringify(record) + '\n');
     const fd = openSync(this.file, 'a', 0o600);
     try {
-      writeSync(fd, JSON.stringify(record) + '\n');
+      if (fstatSync(fd).size !== this.size) ftruncateSync(fd, this.size);
+      let written: number;
+      try {
+        written = this.write(fd, data);
+      } catch (err) {
+        ftruncateSync(fd, this.size);
+        throw err;
+      }
+      if (written !== data.length) {
+        ftruncateSync(fd, this.size);
+        throw new Error(`short write to the claims ledger (${written} of ${data.length} bytes)`);
+      }
       fsyncSync(fd);
+      this.size += data.length;
     } finally {
       closeSync(fd);
     }

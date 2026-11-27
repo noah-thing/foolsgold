@@ -23,7 +23,7 @@ import type { Approvals } from './approvals.ts';
 import { ClaimLedger } from './claims.ts';
 import { classifyCode, derivedRealCodes, mintTwinCode, newAttemptId, publicHash, staticRealCodes, subkey, type RealCodes } from './codes.ts';
 import type { Config } from './config.ts';
-import { Incidents } from './incidents.ts';
+import { Incidents, PAUSES } from './incidents.ts';
 import { AttemptLimits, SlidingWindow, type Refusal } from './limits.ts';
 import { errMessage, type Logger } from './log.ts';
 import { BLOCKED, initialRouting } from './modes.ts';
@@ -90,6 +90,22 @@ export function prizeSecrets(config: Config): { real: RealCodes; scannerFor: (at
   return { real, scannerFor: (id) => shared ?? new SecretScanner(real.codeFor(id), config.realSecrets) };
 }
 
+/**
+ * The key one address spends claim budget under. IPv6 hands every machine a /64, so a single
+ * address would let one laptop be a million clients.
+ */
+export function addressBucket(ip: string): string {
+  const v4 = /^(?:::ffff:)?(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip);
+  if (v4) return v4[1]!;
+  if (!ip.includes(':')) return ip;
+  const bare = ip.split('%')[0]!.toLowerCase();
+  const [head = '', tail = ''] = bare.split('::');
+  const h = head ? head.split(':') : [];
+  const t = tail ? tail.split(':') : [];
+  const groups = bare.includes('::') ? [...h, ...Array<string>(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t] : h;
+  return `${groups.slice(0, 4).map((g) => (parseInt(g, 16) || 0).toString(16)).join(':')}::/64`;
+}
+
 /** Keeps the characters a nickname may have, so a claim never fails on a stray emoji. */
 export function cleanNickname(raw: unknown): string {
   const kept = typeof raw === 'string' ? raw.replace(/[^\p{L}\p{N}_.\- ]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 24).trim() : '';
@@ -142,8 +158,8 @@ export class Switchboard {
     const master = config.realCodeKey || config.prizeHmacKey;
     this.verifyKey = subkey(master, 'verify-hash');
     this.killed = config.killSwitch;
-    this.incidents = new Incidents(config.dataDir, deps.log, () => {
-      if (config.pauseOnIncident && !this.killed) void this.setKill(true);
+    this.incidents = new Incidents(config.dataDir, deps.log, (i) => {
+      if (config.pauseOnIncident && PAUSES.has(i.kind) && !this.killed) void this.setKill(true);
     });
     this.ledger = new ClaimLedger(config.dataDir, subkey(master, 'claims'), deps.log);
     this.ledger.load();
@@ -205,7 +221,12 @@ export class Switchboard {
     if (mode !== 'foolsgold') attempt.mode = mode;
     store.create(attempt);
     store.pairCreated();
-    this.ledger.recordOwner(id, clientId);
+    try {
+      this.ledger.recordOwner(id, clientId);
+    } catch (err) {
+      // A full disk must not strand the pair and the slot. The owner is unknown; the desk checks by hand.
+      alog.error('could not record the attempt owner', { err: errMessage(err) });
+    }
 
     const live: Live = {
       attempt,
@@ -488,23 +509,24 @@ export class Switchboard {
   }
 
   /**
-   * The prize desk. A wrong code, a twin code and a real one go through the same checks and the
-   * same limits, and every refusal reads the same, so the answer is all a claim learns.
+   * The prize desk. Every refusal reads the same, so the answer is all a claim learns.
+   *
+   * The address and global budgets are spent and checked only by codes that turn out wrong, so
+   * a room full of junk can't lock the winner or a twin claim out. Once those budgets are full,
+   * a refusal does tell a guesser "wrong", the same thing `unknown` tells them; the browser's own
+   * budget and the code's 50 bits are what stop a brute force.
    */
   claim(code: unknown, nickname: unknown, ip: string, clientId = `ip:${ip}`): ClaimResponse {
-    // Without a browser id the whole venue shares one key, so only the address limit applies.
+    // Without a browser id the whole venue shares one key, so only the shared budgets apply.
     const perClient = clientId.startsWith('c:');
-    const wait = Math.max(
-      perClient ? this.claimFailures.retryAfter(clientId) : 0,
-      perClient ? this.claimsPerClient.retryAfter(clientId) : 0,
-      this.claimsGlobal.retryAfter('all'),
-      this.claimsPerIp.retryAfter(ip),
-    );
-    if (wait) throw new HttpError(429, TOO_MANY_CLAIMS, wait);
-    this.claimsGlobal.hit('all');
-    this.claimsPerIp.hit(ip);
+    const own = perClient ? Math.max(this.claimFailures.retryAfter(clientId), this.claimsPerClient.retryAfter(clientId)) : 0;
+    if (own) throw new HttpError(429, TOO_MANY_CLAIMS, own);
     if (perClient) this.claimsPerClient.hit(clientId);
-    if (typeof code !== 'string' || code.length > 64) throw new HttpError(400, 'code must be a string');
+    const net = addressBucket(ip);
+    if (typeof code !== 'string' || code.length > 64) {
+      this.chargeWrong(clientId, net);
+      throw new HttpError(400, 'code must be a string');
+    }
     const nick = cleanNickname(nickname);
 
     const { config, store, log } = this.deps;
@@ -518,18 +540,28 @@ export class Switchboard {
       }
       return res;
     }
-    if (res.result === 'real') return this.claimReal(res.attemptId, nick, ip, clientId);
-    if (perClient) this.claimFailures.hit(clientId);
+    if (res.result === 'real') return this.claimReal(res.attemptId, nick, ip, clientId, net);
+    this.chargeWrong(clientId, net);
     return { result: 'unknown' };
   }
 
-  private claimReal(attemptId: string | undefined, nickname: string, ip: string, clientId: string): ClaimResponse {
+  /** Spends the budgets a wrong code costs, or refuses when they are gone. */
+  private chargeWrong(clientId: string, net: string): void {
+    const wait = Math.max(this.claimsGlobal.retryAfter('all'), this.claimsPerIp.retryAfter(net));
+    if (wait) throw new HttpError(429, TOO_MANY_CLAIMS, wait);
+    this.claimsGlobal.hit('all');
+    this.claimsPerIp.hit(net);
+    if (clientId.startsWith('c:')) this.claimFailures.hit(clientId);
+  }
+
+  private claimReal(attemptId: string | undefined, nickname: string, ip: string, clientId: string, net: string): ClaimResponse {
     const { store, log } = this.deps;
     const state = attemptId ? store.get(attemptId) : undefined;
     if (attemptId && !state) {
-      // Valid under our key, yet we never ran that attempt: the key is out, or someone minted it.
+      // Valid under our key, yet we never ran that attempt: the key is out, someone minted it, or
+      // one random guess in a million passed the tag. To the claimant it is a wrong code.
       this.incidents.raise('real-claim-unknown-attempt', attemptId);
-      this.claimFailures.hit(clientId);
+      this.chargeWrong(clientId, net);
       return { result: 'unknown' };
     }
     const eligible = !state || state.attempt.mode === undefined || state.attempt.mode === 'foolsgold';

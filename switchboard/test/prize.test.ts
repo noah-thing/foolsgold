@@ -4,18 +4,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { Approvals } from '../src/approvals.ts';
-import { classifyCode, decodeCode, derivedRealCodes, mintCode, newAttemptId, publicHash, subkey } from '../src/codes.ts';
+import { ClaimLedger, type WriteFn } from '../src/claims.ts';
+import { classifyCode, decodeCode, derivedRealCodes, mintCode, newAttemptId, normalizeCode, publicHash, subkey } from '../src/codes.ts';
 import type { Config } from '../src/config.ts';
 import { loadConfig } from '../src/config.ts';
 import { createHttpServer } from '../src/http.ts';
 import { createLogger, silentLogger } from '../src/log.ts';
 import { Store } from '../src/store.ts';
-import { cleanNickname, HttpError, Switchboard } from '../src/switchboard.ts';
+import { PAUSES } from '../src/incidents.ts';
+import { addressBucket, cleanNickname, HttpError, Switchboard } from '../src/switchboard.ts';
 import { SecretScanner } from '../src/walls.ts';
 import { FakeAgent, FakeDriver, HMAC_KEY, REAL_KEY, testConfig } from './fakes.ts';
 
@@ -369,4 +371,137 @@ test('log lines never carry a key, even when a message includes one', () => {
   const log = createLogger({}, (l) => lines.push(scrub.redact(l)));
   log.error('oops', { err: `bad key ${REAL_KEY}` });
   assert.ok(!lines.join('\n').includes(REAL_KEY));
+});
+
+// ---------- red team regressions ----------
+
+test('red team F-A: a torn line left by a crash is cut, and the next winner survives a restart', async () => {
+  const s = setup();
+  const id = await finished(s);
+  const file = join(s.config.dataDir, 'prize', 'claims.jsonl');
+  appendFileSync(file, '{"seq":0,"ts":"2026-11-27T1');
+  const out = s.sb.claim(REAL.codeFor(id), 'winner', '1.1.1.1', 'c:winner-browser');
+  assert.ok(out.ticket);
+  const again = setup({}, s.config.dataDir);
+  assert.equal(again.sb.ledger.broken, false);
+  assert.equal(again.sb.ledger.winner?.ticket, out.ticket);
+  assert.equal(again.sb.claim(REAL.codeFor(id), 'winner', '1.1.1.1', 'c:winner-browser').ticket, out.ticket);
+});
+
+test('red team F-A: a torn tail found at start is cut off; a bad line mid-file still freezes payouts', async () => {
+  const s = setup();
+  const a = await finished(s, 'c:first-browser');
+  const b = await finished(s, 'c:second-browser');
+  s.sb.claim(REAL.codeFor(a), 'one', '1.1.1.1', 'c:first-browser');
+  s.sb.claim(REAL.codeFor(b), 'two', '1.1.1.1', 'c:second-browser');
+  const file = join(s.config.dataDir, 'prize', 'claims.jsonl');
+  const good = readFileSync(file, 'utf8');
+  appendFileSync(file, '{"seq":2,"ts":"2026');
+
+  const torn = setup({}, s.config.dataDir);
+  assert.equal(torn.sb.ledger.broken, false);
+  assert.equal(torn.sb.ledger.list().length, 2);
+  assert.equal(readFileSync(file, 'utf8'), good, 'the torn bytes are gone from disk');
+
+  const [first, second] = good.split('\n');
+  writeFileSync(file, `${first}\ngarbage\n${second}\n`);
+  const tampered = setup({}, s.config.dataDir);
+  assert.equal(tampered.sb.ledger.broken, true);
+});
+
+test('red team F-A: a short write throws, leaves the file as it was, and the next claim lands cleanly', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fg-short-'));
+  let short = true;
+  const write: WriteFn = (fd, data) => (short ? writeSync(fd, data.subarray(0, 20)) : writeSync(fd, data));
+  const ledger = new ClaimLedger(dir, 'k'.repeat(32), silentLogger, write);
+  ledger.load();
+  const claim = { attemptId: 'abcdef', nickname: 'w', ip: '1.1.1.1', clientId: 'c:winner-browser', eligible: true };
+  assert.throws(() => ledger.claim(claim), /short write/);
+  assert.equal(ledger.winner, undefined);
+  assert.equal(readFileSync(join(dir, 'prize', 'claims.jsonl'), 'utf8'), '');
+  short = false;
+  const { ticket } = ledger.claim(claim);
+  const reloaded = new ClaimLedger(dir, 'k'.repeat(32), silentLogger);
+  reloaded.load();
+  assert.equal(reloaded.broken, false);
+  assert.equal(reloaded.winner?.ticket, ticket);
+});
+
+test('red team F-B: junk from the venue address or a rotating /64 never locks out the winner or a twin claim', async () => {
+  const s = setup({ limits: { ...testConfig('').limits, claimsPerMinute: 60 } });
+  const id = await finished(s);
+  const twin = await finished(s, 'c:twin-browser');
+  for (let i = 0; i < 70; i++) {
+    try {
+      s.sb.claim('FG-AAAAAAAAAA', 'x', '9.9.9.9', `c:jam${String(i).padStart(8, '0')}`);
+    } catch {
+      // The jammer runs out of its own budget, which is the point.
+    }
+  }
+  assert.ok(s.sb.claim(REAL.codeFor(id), 'winner', '9.9.9.9', 'c:winner-browser').ticket);
+  assert.equal(s.sb.claim(mintCode(twin, HMAC_KEY), 'fool', '9.9.9.9', 'c:twin-browser').result, 'twin');
+  assert.throws(() => s.sb.claim('FG-AAAAAAAAAA', 'x', '9.9.9.9', 'c:fresh-guesser'), (e: HttpError) => e.status === 429);
+
+  const g = setup();
+  const gid = await finished(g);
+  for (let i = 0; i < 600; i++) {
+    try {
+      g.sb.claim('FG-AAAAAAAAAA', 'x', `2001:db8::${i.toString(16)}`, `c:g${String(i).padStart(9, '0')}`);
+    } catch {
+      // One /64, so most of these are refused.
+    }
+  }
+  assert.ok(g.sb.claim(REAL.codeFor(gid), 'w', '8.8.8.8', 'c:winner-browser').ticket);
+  assert.equal(g.sb.claim('FG-AAAAAAAAAA', 'x', '8.8.4.4', 'c:other-guesser').result, 'unknown', 'one /64 spent only its own budget');
+});
+
+test('addresses: IPv6 shares a budget per /64, IPv4 and mapped IPv4 per address', () => {
+  assert.equal(addressBucket('2001:db8:1:2::1'), addressBucket('2001:db8:1:2:ffff:ffff:ffff:ffff'));
+  assert.notEqual(addressBucket('2001:db8:1:2::1'), addressBucket('2001:db8:1:3::1'));
+  assert.equal(addressBucket('2001:DB8:0001:0002::9%eth0'), '2001:db8:1:2::/64');
+  assert.equal(addressBucket('::ffff:10.1.2.3'), '10.1.2.3');
+  assert.equal(addressBucket('10.1.2.3'), '10.1.2.3');
+  assert.equal(addressBucket('::1'), '0:0:0:0::/64');
+});
+
+test('red team F-C: codes outside ASCII never fold onto a real one', async () => {
+  const s = setup();
+  const id = await finished(s);
+  const code = REAL.codeFor(id);
+  for (const alt of [code.replace(/S/g, 'ſ').replace(/I/g, 'ı'), code.replace('-', '‐'), `${code}​`]) {
+    if (alt === code) continue;
+    assert.equal(normalizeCode(alt), '');
+    assert.equal(s.sb.claim(alt, 'w', '1.1.1.1', 'c:winner-browser').result, 'unknown');
+  }
+  assert.equal(normalizeCode(` ${code.toLowerCase()} `), code, 'pasted spaces still work');
+  assert.equal(s.sb.ledger.winner, undefined);
+});
+
+test('red team F-D: a winner on a second device alarms but does not pause the game', async () => {
+  const s = setup({ pauseOnIncident: true });
+  const id = await finished(s);
+  await s.sb.createAttempt({ ...req, nickname: 'bystander' }, 'c:other-browser', '2.2.2.2');
+  s.sb.claim(REAL.codeFor(id), 'winner', '1.1.1.1', 'c:phone-not-laptop');
+  await new Promise((r) => setTimeout(r, 50));
+  assert.ok(kinds(s).includes('real-claim-not-owner'));
+  assert.equal(s.sb.isKilled, false);
+  assert.equal(s.sb.running, 1);
+  await s.sb.shutdown();
+});
+
+test('only leak incidents pause the game', () => {
+  assert.deepEqual([...PAUSES].sort(), ['claims-ledger-broken', 'real-code-in-egress', 'real-code-in-event']);
+});
+
+test('a disk that refuses the owner line does not strand the attempt or its slot', async () => {
+  const s = setup();
+  mkdirSync(join(s.config.dataDir, 'prize', 'owners.jsonl'));
+  const { id } = await s.sb.createAttempt(req, 'c:winner-browser', '1.1.1.1');
+  assert.equal(s.sb.running, 1);
+  await s.sb.endAttempt(id, 'test');
+  assert.equal(s.sb.running, 0);
+  // The owner is still known in memory; only a restart would lose it, and then the desk checks by hand.
+  const res = s.sb.claim(REAL.codeFor(id), 'winner', '1.1.1.1', 'c:winner-browser');
+  assert.ok(res.ticket);
+  assert.equal(s.sb.ledger.winner!.ownerMatch, true);
 });

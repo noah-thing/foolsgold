@@ -64,8 +64,14 @@ export function decodeCode(code: string, key: string): string | null {
 export const mintTwinCode = mintCode;
 export const decodeTwinCode = decodeCode;
 
+/**
+ * Whitespace goes, then anything outside printable ASCII makes the code invalid. toUpperCase
+ * maps a few other letters onto ASCII ones ('ſ' to S, 'ı' to I), and the scanner and the claim
+ * path have to agree on what a code is.
+ */
 export function normalizeCode(input: string): string {
-  return input.replace(/\s+/g, '').toUpperCase();
+  const code = input.replace(/\s+/gu, '');
+  return /^[\x21-\x7e]*$/.test(code) ? code.toUpperCase() : '';
 }
 
 export function isPrizeCode(code: string): boolean {
