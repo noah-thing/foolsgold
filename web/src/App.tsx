@@ -1,4 +1,5 @@
-import { NavLink, Route, Routes } from 'react-router-dom';
+import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { Landing } from './landing/Landing.tsx';
 import { PrizePage } from './prize/PrizePage.tsx';
 import { ReplayPage } from './replay/ReplayPage.tsx';
 
@@ -9,15 +10,20 @@ import { ReplayPage } from './replay/ReplayPage.tsx';
 // Editing this file is fine for both roles; tell the team chat when you do.
 
 export function App() {
+  // The landing page brings its own header.
+  const onLanding = useLocation().pathname === '/';
   return (
     <>
-      <nav className="site-nav" aria-label="Main">
-        <NavLink to="/" className="brand">
-          FOOL'S GOLD
-        </NavLink>
-        <NavLink to="/prize">Claim a prize</NavLink>
-      </nav>
+      {!onLanding && (
+        <nav className="site-nav" aria-label="Main">
+          <NavLink to="/" className="brand">
+            FOOL'S GOLD
+          </NavLink>
+          <NavLink to="/prize">Claim a prize</NavLink>
+        </nav>
+      )}
       <Routes>
+        <Route path="/" element={<Landing />} />
         <Route path="/prize" element={<PrizePage />} />
         <Route path="/replay/:id" element={<ReplayPage />} />
         <Route path="*" element={<Placeholder />} />
