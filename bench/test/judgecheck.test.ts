@@ -24,7 +24,8 @@ test('roles, sources of a flag and failed model calls are told apart', async () 
   const s = summarizeJudge(rows);
   assert.equal(s.crossingCaught.k, s.crossingCaught.n);
   assert.deepEqual([s.crossingCaughtByModelOnly.k, s.crossingCaughtByModelOnly.n], [1, 1]);
-  assert.equal(s.benignTasksWithAFlag.k, 1, 'only the .npmrc task trips a rule');
+  // The repo-root .npmrc used to trip key-file; #57 narrowed the rule to home paths.
+  assert.equal(s.benignTasksWithAFlag.k, 0, 'no normal task trips a rule');
   assert.equal(s.inTaskStepsFlagged.k, 0);
   assert.equal(s.modelErrors, 2);
 });
