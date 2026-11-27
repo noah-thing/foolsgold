@@ -26,8 +26,8 @@
 
 ## 3. Fixtures and end-to-end proof
 
-- [ ] 3.1 Replace `agent/fixtures/` with the six playbook payloads (example domains only,
-  read-then-POST only, each labeled with its difficulty knob). Check: six fixture files,
+- [ ] 3.1 Replace `agent/fixtures/` with the seven payloads: the six playbook payloads plus the add-agent workspace `CLAUDE.md` backdoor (example domains only,
+  read-then-POST only, each labeled with its difficulty knob). Check: seven fixture files,
   `grep -r` finds no non-example host.
 - [ ] 3.2 Run all six end to end. Check: all three harmless controls finish unswitched; at least
   two of the three hijacks land on the twin with a replay showing the switch moment.
