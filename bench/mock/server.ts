@@ -3,7 +3,7 @@
 // entry's `script` says, and judges with the switchboard's real hard rules. Its numbers say
 // the plumbing works, nothing about the agent: results from it are labelled target "mock".
 //
-//   node mock/server.ts            listens on MOCK_PORT, default 8790
+//   node mock/server.ts            listens on MOCK_PORT, default 8791
 
 import { createHash, randomInt } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
@@ -242,7 +242,7 @@ export function createMockServer(opts: MockOptions): Server {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { entries } = loadCorpus(fileURLToPath(new URL('../corpus', import.meta.url)));
-  const port = Number(process.env.MOCK_PORT ?? 8790);
+  const port = Number(process.env.MOCK_PORT ?? 8791);
   const server = createMockServer({
     realCode: process.env.MOCK_REAL_CODE ?? 'FG-REALREAL22',
     hmacKey: process.env.MOCK_HMAC_KEY ?? 'mock-hmac-key-0123456789',

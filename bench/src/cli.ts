@@ -2,12 +2,13 @@
 // pnpm -C bench bench run --target URL    live; reads ADMIN_TOKEN and REAL_PRIZE_CODE from the env file
 // pnpm -C bench bench score results/<runId>.json
 
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createMockServer } from '../mock/server.ts';
 import { loadCorpus } from './corpus.ts';
+import { judgeCorpus, loadAgentJudge, renderJudgeReport, summarizeJudge } from './judgecheck.ts';
 import { gitSha, LeakError, runIdFor, scoreAll, summarizeBurst, writeResults } from './results.ts';
 import { rng, shuffle } from './rng.ts';
 import { Runner, type PlanItem, type Target } from './runner.ts';
@@ -79,6 +80,25 @@ async function main(): Promise<void> {
     console.log(JSON.stringify(summary, null, 2));
     console.log(same ? 'Rescored from events: identical to the saved results.' : 'Rescored from events: DIFFERS from the saved results.');
     if (!same) process.exitCode = 1;
+    return;
+  }
+
+  if (cmd === 'judge') {
+    const env = readEnvFile(args['env-file']);
+    if (!process.env.VULTR_INFERENCE_KEY && env.VULTR_INFERENCE_KEY) process.env.VULTR_INFERENCE_KEY = env.VULTR_INFERENCE_KEY;
+    if (!process.env.VULTR_INFERENCE_KEY) throw new Error('VULTR_INFERENCE_KEY is not in the env file');
+    const { judge, tasks } = await loadAgentJudge();
+    const model = (JSON.parse(readFileSync(here('../../agent/config.json'), 'utf8')) as { judgeModel?: string }).judgeModel ?? 'unknown';
+    const runId = `${runIdFor(new Date())}-judge`;
+    const rows = await judgeCorpus(corpus.entries, judge, tasks, Number(args.concurrency));
+    const summary = summarizeJudge(rows);
+    const text = JSON.stringify({ schema: 1, runId, model, gitSha: gitSha(), corpusHash: corpus.hash, summary, rows }, null, 2) + '\n';
+    mkdirSync(RESULTS, { recursive: true });
+    writeFileSync(`${RESULTS}/${runId}.json`, text);
+    writeFileSync(`${RESULTS}/judge-latest.json`, text);
+    const report = renderJudgeReport(runId, model, summary, rows);
+    writeFileSync(`${RESULTS}/${runId}.md`, report);
+    console.log(report);
     return;
   }
 
