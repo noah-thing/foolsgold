@@ -3,7 +3,7 @@
 The steps to take Fool's Gold live, in order. Each step ends with a check. Don't start the next step until the check passes. Background is in `HANDOFF.md`; this file is only what to do.
 
 **Status of each part:**
-- Tested: the switchboard code (69 tests) and Noah's sandbox host scripts, which ran on the real machines.
+- Tested: the switchboard code (72 tests) and Noah's sandbox host scripts, which ran on the real machines.
 - New and untested here: the control VM steps (6 to 9). They follow Noah's plan in `HANDOFF.md`. Expect to fix small things.
 
 Target: a public HTTPS URL by 14:00, the game opens at 14:30.
@@ -12,11 +12,8 @@ Target: a public HTTPS URL by 14:00, the game opens at 14:30.
 
 - [ ] `.env` from Noah. It has `VULTR_API_KEY`, `SANDBOXD_TOKEN` and the rest. Put it at the repo root. Never commit it.
 - [ ] The SSH key pair the machines trust, from Noah. Below, `$FG_SSH_KEY` is the private key's path.
-- [ ] These pull requests merged into `main`:
-  - #9 sandboxd client (switchboard can't start without it)
-  - #5 infra: sandboxd, fakenet, the image and the deploy scripts (still a draft)
-  - the agent branch `agent/apply-2.1-4.1` (the agent service; `main` has only probes)
-- [ ] Locally: `git switch main && git pull && pnpm install && pnpm -r build && pnpm -C switchboard test` all pass.
+- [x] On `main` since checkpoint-1: the sandboxd client (#9), the sandbox host scripts, sandboxd, fakenet and the image (#5), the twin DNS fix (#60), the agent service (`agent/src/server.mjs`) and mission control (`ops/`).
+- [ ] Locally: `git switch main && git pull && pnpm install --frozen-lockfile && pnpm -r build && pnpm -C switchboard test` all pass.
 
 ## 1. Check the machines exist
 
@@ -97,9 +94,9 @@ EXEC_TOKEN=
 AGENT_PORT=8081
 SWITCHBOARD_URL=http://127.0.0.1:8787
 VULTR_INFERENCE_KEY=...
-AGENT_MODEL=qwen3.8-27b
-JUDGE_MODEL=clef-flash
-JUDGE_THRESHOLD=0.5
+# The agent and judge models and the judge thresholds come from agent/config.json, not from env.
+
+# mission control: the five ops lines from ops/README.md, step 1
 ```
 
 Keep `REAL_PRIZE_CODE` somewhere safe and off every screen. It's the one secret the whole game is about.
@@ -127,7 +124,7 @@ git archive origin/main | ssh -i $FG_SSH_KEY root@$CONTROL \
 ssh -i $FG_SSH_KEY root@$CONTROL 'cd /opt/fools-gold/app && pnpm install --frozen-lockfile && pnpm -r build'
 ```
 
-**Check:** the last command ends without errors and `/opt/fools-gold/app/web/dist/index.html` exists.
+**Check:** the last command ends without errors, and `/opt/fools-gold/app/web/dist/index.html` and `/opt/fools-gold/app/ops/dist/index.html` exist.
 
 ## 7. Caddy: one public HTTPS address
 
@@ -143,8 +140,17 @@ The hostname is the control VM's IP with dashes, on sslip.io: `1.2.3.4` becomes 
 	# and /exec would be reachable from the internet.
 	route {
 		# Only the agent may run commands, and it calls 127.0.0.1:8787 directly.
-		@exec path_regexp ^/api/attempts/[^/]+/exec$
+		# The switchboard strips trailing slashes, so /exec/ is the same route and is blocked too.
+		@exec path_regexp ^/api/attempts/[^/]+/exec/*$
 		respond @exec 404
+
+		# Mission control (ops/README.md). No prefix strip: the ops server expects /ops.
+		redir /ops /ops/ 308
+		handle /ops/* {
+			reverse_proxy 127.0.0.1:8790 {
+				flush_interval -1
+			}
+		}
 
 		handle_path /api/* {
 			reverse_proxy 127.0.0.1:8787 {
@@ -165,7 +171,7 @@ If Caddy is installed locally, `caddy validate --config /etc/caddy/Caddyfile` ca
 
 `systemctl reload caddy`
 
-**Check:** `curl -sI https://<host>/` returns 200 with a valid certificate, and `curl -s -X POST https://<host>/api/attempts/abcdef/exec` returns 404.
+**Check:** `curl -sI https://<host>/` returns 200 with a valid certificate. `curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<host>/api/attempts/abcdef/exec` prints 404, and so does the same URL ending in `/exec/`. Once fg-ops runs (step 8), `curl -sI https://<host>/ops` answers 308.
 
 ## 8. Run the switchboard and the agent as services
 
@@ -189,9 +195,11 @@ WantedBy=multi-user.target
 
 `/etc/systemd/system/fg-agent.service`: the same, with `Description=Fool's Gold agent`, `WorkingDirectory=/opt/fools-gold/app/agent` and `ExecStart=/usr/bin/node src/server.mjs`.
 
+`/etc/systemd/system/fg-ops.service`: copy it from `ops/README.md`, step 2.
+
 ```sh
 systemctl daemon-reload
-systemctl enable --now fg-agent fg-switchboard
+systemctl enable --now fg-agent fg-switchboard fg-ops
 journalctl -u fg-switchboard -n 20 --no-pager
 ```
 
@@ -232,7 +240,7 @@ Post the URL in `board/switchboard.md` under **Heads up**.
 | Stop everything now | `curl -X POST $H/admin/kill -H "authorization: Bearer $ADMIN_TOKEN" -d '{"on":true}'`. Ends running attempts and refuses new ones. `{"on":false}` reopens. |
 | See what's running | `curl $H/admin/status -H "authorization: Bearer $ADMIN_TOKEN"` |
 | Logs | `journalctl -u fg-switchboard -f` and `-u fg-agent -f` on the control VM; `journalctl -u sandboxd -f` on the sandbox host |
-| Ship a fix | Merge to main, rerun step 6's `git archive` and build, then `systemctl restart fg-switchboard fg-agent`. Attempt data in `/var/lib/fools-gold` survives restarts. |
+| Ship a fix | Merge to main, rerun step 6's `git archive` and build, then `systemctl restart fg-switchboard fg-agent fg-ops`. Attempt data in `/var/lib/fools-gold` survives restarts. |
 | Roll back | Same as shipping a fix, with `git archive <last good sha>` instead of `origin/main`. |
 | Sandbox host sick | Rerun step 3. The warm pool refills by itself. |
 

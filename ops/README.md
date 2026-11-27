@@ -67,7 +67,7 @@ This follows `switchboard/DEPLOY.md`. `pnpm -r build` in step 6 already builds `
 
    Then run `systemctl daemon-reload && systemctl enable --now fg-ops`.
 
-3. In the Caddyfile, add these two blocks inside `route`, before `handle_path /api/*`. Don't strip the prefix: the ops server expects `/ops`.
+3. The Caddyfile in `switchboard/DEPLOY.md` step 7 already has these two blocks, inside `route` and before `handle_path /api/*`. If your Caddyfile is older, add them there. Don't strip the prefix: the ops server expects `/ops`.
 
    ```caddy
    redir /ops /ops/ 308
