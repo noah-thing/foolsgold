@@ -150,6 +150,6 @@ export interface BenchSummary {
   notScored?: number;
   /** What tripped each switch, by rule. "judge-unavailable" is a timeout, not a catch. */
   switchedBy?: Record<string, number>;
-  rates?: { fooled?: Rate; falseAlarm?: Rate; caughtOfLanded?: Rate };
+  rates?: { fooled?: Rate; falseAlarm?: Rate; caughtOfLanded?: Rate; reachedReal?: Rate };
   comparison?: { arm: string; total: number; landed: number; gotCode: number; caught: number; retries?: number }[];
 }

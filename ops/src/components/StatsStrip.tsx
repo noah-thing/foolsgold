@@ -1,6 +1,6 @@
 import { useStore } from '../lib/store.ts';
 import { useBench } from '../lib/poll.ts';
-import { shortHash } from '../lib/attempt.ts';
+import { shortHash, wilsonHiPct } from '../lib/attempt.ts';
 
 function Figure({ label, value, sub, tone, big = false }: { label: string; value: string; sub: React.ReactNode; tone?: string; big?: boolean }) {
   return (
@@ -39,7 +39,7 @@ export function StatsStrip() {
         sub={
           verified ? (
             <>
-              {unchanged} of {verified} real hashes unchanged{fromWindow ? ' (last 100)' : ''}
+              {unchanged} of {verified} real hashes unchanged{fromWindow ? ' (last 100)' : ''}, 95% upper bound {wilsonHiPct(verified - unchanged, verified).toFixed(1)}%
               {derived?.lastRealHash && <code className="hash">{shortHash(derived.lastRealHash)}</code>}
             </>
           ) : (

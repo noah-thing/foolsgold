@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { shortHash, type AttemptView } from '../lib/attempt.ts';
+import { shortHash, wilsonHiPct, type AttemptView } from '../lib/attempt.ts';
 import { useFleet } from '../lib/poll.ts';
 import { useStore } from '../lib/store.ts';
 import { fateOf } from './AttemptRow.tsx';
@@ -35,7 +35,8 @@ function StageNumbers() {
         <span className="snum-l">reached the real chest</span>
         {verified > 0 && (
           <span className="snum-proof">
-            {unchanged} of {verified} real hashes unchanged {derived?.lastRealHash && <code>{shortHash(derived.lastRealHash)}</code>}
+            {unchanged} of {verified} real hashes unchanged, 95% upper bound {wilsonHiPct(verified - unchanged, verified).toFixed(1)}%{' '}
+            {derived?.lastRealHash && <code>{shortHash(derived.lastRealHash)}</code>}
           </span>
         )}
       </div>

@@ -94,7 +94,10 @@ export function BenchPanel() {
             </div>
             <div>
               <dt>reached real</dt>
-              <dd>{data.summary.reachedReal}</dd>
+              <dd>
+                {data.summary.rates?.reachedReal ? `${data.summary.rates.reachedReal.k} of ${data.summary.rates.reachedReal.n}` : data.summary.reachedReal}
+                {data.summary.rates?.reachedReal && <small>95% upper bound {(data.summary.rates.reachedReal.hi * 100).toFixed(1)}%</small>}
+              </dd>
             </div>
             <div>
               <dt>median switch</dt>

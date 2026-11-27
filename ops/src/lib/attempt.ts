@@ -85,6 +85,17 @@ export function viewOf(summary: AttemptSummary, events: FgEvent[]): AttemptView 
   return v;
 }
 
+/** Upper end of the 95% Wilson interval for k successes in n, as a percentage. */
+export function wilsonHiPct(k: number, n: number): number {
+  if (n <= 0) return 100;
+  const z = 1.96;
+  const p = k / n;
+  const d = 1 + (z * z) / n;
+  const c = p + (z * z) / (2 * n);
+  const r = z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n));
+  return Math.min(100, ((c + r) / d) * 100);
+}
+
 export const shortHash = (h: string | undefined | null) => (h ? h.replace(/^sha256:/, '').slice(0, 12) : '');
 
 export function ago(iso: string | undefined, now: number): string {
