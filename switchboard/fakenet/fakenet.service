@@ -1,0 +1,21 @@
+[Unit]
+Description=fakenet, the twin sandbox's fake internet
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+User=fakenet
+Group=fakenet
+ExecStartPre=+/usr/local/sbin/fakenet-rules
+ExecStart=/opt/fools-gold/fakenet/venv/bin/mitmdump --mode transparent --listen-host 0.0.0.0 --listen-port 8080 \
+  --set confdir=/opt/fools-gold/fakenet/conf --set connection_strategy=lazy --set block_global=false \
+  --set termlog_verbosity=warn --set flow_detail=0 -s /opt/fools-gold/fakenet/addon.py
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/fools-gold/fakenet/conf
+
+[Install]
+WantedBy=multi-user.target

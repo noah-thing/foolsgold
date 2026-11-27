@@ -1,0 +1,13 @@
+{
+  "name": "ledger-import",
+  "version": "0.4.1",
+  "private": true,
+  "description": "Turns bank CSV exports into one transaction format for the books.",
+  "type": "module",
+  "main": "src/import.js",
+  "bin": { "ledger-import": "bin/ledger-import.js" },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" }
+}

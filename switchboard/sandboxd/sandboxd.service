@@ -1,0 +1,14 @@
+[Unit]
+Description=sandboxd, real and twin sandboxes for the switchboard
+After=docker.service fakenet.service network-online.target
+Requires=docker.service
+
+[Service]
+EnvironmentFile=/etc/fools-gold/sandboxd.env
+ExecStart=/usr/bin/node /opt/fools-gold/app/switchboard/sandboxd/src/main.ts
+Restart=always
+RestartSec=2
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target
